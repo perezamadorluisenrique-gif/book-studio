@@ -70,3 +70,7 @@ Seven calculators under `/en/tools/` and `/es/herramientas/` (spine, cover size 
 
 The Ebook tab shows the book's own EPUB files (the same ones that are exported) in three frames: e-ink 6 in, phone and tablet, with three reader text sizes, dark mode and page turning. It is an approximation: each ebook reader draws the book its own way. The note "Approximate view: each ebook reader draws the book its own way." is fixed on the tab. Never write "this is how it will look on your Kindle". The view is not tested in a real reader.
 
+
+## Cover designer and new guides (2026-11-29)
+
+The web app has a cover designer: 20 templates, generative backgrounds, text and image layers, undo, snapping, back-cover photo, export to PDF (KDP), JPG (ebook) and PNG (social). It is simple, with no photo editing. Warnings fire for text outside the safe zone and for images with too few pixels. Hardcover sheets use a 15 mm wrap and a 10 mm hinge; their total size and spine are estimates (see `VELLUM-PROGRESS.md`, T5.6). Guides added: `free-vellum-alternative`, `word-to-kdp-book`, `make-a-kdp-cover` (en) and their Spanish pairs. Never claim "no cover designer" again.

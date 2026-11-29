@@ -56,7 +56,7 @@ In the app, a live paged preview shows facing pages and zoom. A Problems tab lis
 
 ## What it does not do
 
-There is no full word processor: the web app has a simple chapter editor, with no comments or track changes, and you can import a Word file. There is no cover designer yet, only the full cover sheet at the size KDP expects, with the spine width. And it is a young project by one developer. If you are comparing tools, [Book Studio against Vellum, Atticus and Kindle Create](guide:vellum-atticus-kindle-create) is an honest side-by-side.
+There is no full word processor: the web app has a simple chapter editor, with no comments or track changes, and you can import a Word file. The cover designer is simple: twenty templates and layers, with no photo editing. And it is a young project by one developer. If you are comparing tools, [Book Studio against Vellum, Atticus and Kindle Create](guide:vellum-atticus-kindle-create) is an honest side-by-side.
 
 ## Pro
 
