@@ -91,7 +91,6 @@ export function composeCover(book: Book, fonts: FontSet, pages: number, opts: Co
 
   }
 
-  if (g.binding === "hardcover" && g.verified === false) findings.push({ severity: "info", message: `This hardcover cover sheet is ${g.width.toFixed(3)} × ${g.height.toFixed(3)} in. KDP's help pages give the 15 mm wrap and the 10 mm hinge but not the spine width or the total size, so check the size against KDP's cover calculator before you upload.` });
 
   // ── Barcode box ──
   const blank = meta.coverLayout?.barcode === "blank";
@@ -332,8 +331,12 @@ function guides(draws: Draw[], g: CoverGeometry): void {
   rect({ x: g.bleed, y: g.bleed, w: g.width - 2 * g.bleed, h: g.height - 2 * g.bleed }, trimLine);
   for (const panel of [g.back, g.front]) rect({ x: panel.x + SAFE, y: panel.y + SAFE, w: panel.w - 2 * SAFE, h: panel.h - 2 * SAFE }, safeLine);
   rect(g.spineBox, trimLine);
-  // The hinge: where a hardcover bends, between each panel and the spine.
-  if (g.binding === "hardcover") rect({ x: g.back.x + g.back.w, y: g.spineBox.y, w: g.front.x - g.back.x - g.back.w, h: g.spineBox.h }, safeLine);
+  // A hardcover: the boards' edges, and the hinge on each board beside the spine, where it bends.
+  if (g.boards && g.hinge) {
+    for (const board of [g.boards.back, g.boards.front]) rect(board, trimLine);
+    rect({ x: g.spineBox.x - g.hinge, y: g.boards.back.y, w: g.hinge, h: g.boards.back.h }, safeLine);
+    rect({ x: g.spineBox.x + g.spine, y: g.boards.front.y, w: g.hinge, h: g.boards.front.h }, safeLine);
+  }
   if (g.spine > 2 * SPINE_SAFE) rect({ x: g.spineBox.x + SPINE_SAFE, y: g.spineBox.y, w: g.spine - 2 * SPINE_SAFE, h: g.spineBox.h }, safeLine);
   rect(g.barcode, [0.1, 0.1, 0.1]);
 }

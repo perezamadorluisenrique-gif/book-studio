@@ -1,0 +1,1834 @@
+{
+  "checked": "2026-11-29",
+  "source": "https://kdp.amazon.com/cover-calculator",
+  "how": "POST cover-calculator/measurements-table, as the calculator page does; inches, rounded by KDP to 3 decimals. Written by tools/kdp-calculator.mjs.",
+  "rows": [
+    {
+      "binding": "hardcover",
+      "trim": "5.5x8.5",
+      "paper": "white",
+      "pages": 75,
+      "fullCover": [
+        12.933,
+        9.917
+      ],
+      "frontCover": [
+        5.697,
+        8.736
+      ],
+      "spine": 0.358,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "5.5x8.5",
+      "paper": "white",
+      "pages": 200,
+      "fullCover": [
+        13.214,
+        9.917
+      ],
+      "frontCover": [
+        5.697,
+        8.736
+      ],
+      "spine": 0.639,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "5.5x8.5",
+      "paper": "white",
+      "pages": 550,
+      "fullCover": [
+        14.002,
+        9.917
+      ],
+      "frontCover": [
+        5.697,
+        8.736
+      ],
+      "spine": 1.428,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "5.5x8.5",
+      "paper": "cream",
+      "pages": 75,
+      "fullCover": [
+        12.951,
+        9.917
+      ],
+      "frontCover": [
+        5.697,
+        8.736
+      ],
+      "spine": 0.376,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "5.5x8.5",
+      "paper": "cream",
+      "pages": 200,
+      "fullCover": [
+        13.264,
+        9.917
+      ],
+      "frontCover": [
+        5.697,
+        8.736
+      ],
+      "spine": 0.689,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "5.5x8.5",
+      "paper": "cream",
+      "pages": 550,
+      "fullCover": [
+        14.139,
+        9.917
+      ],
+      "frontCover": [
+        5.697,
+        8.736
+      ],
+      "spine": 1.564,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "5.5x8.5",
+      "paper": "color",
+      "pages": 75,
+      "fullCover": [
+        12.94,
+        9.917
+      ],
+      "frontCover": [
+        5.697,
+        8.736
+      ],
+      "spine": 0.365,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "5.5x8.5",
+      "paper": "color",
+      "pages": 200,
+      "fullCover": [
+        13.233,
+        9.917
+      ],
+      "frontCover": [
+        5.697,
+        8.736
+      ],
+      "spine": 0.658,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "5.5x8.5",
+      "paper": "color",
+      "pages": 550,
+      "fullCover": [
+        14.055,
+        9.917
+      ],
+      "frontCover": [
+        5.697,
+        8.736
+      ],
+      "spine": 1.48,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6x9",
+      "paper": "white",
+      "pages": 75,
+      "fullCover": [
+        13.933,
+        10.417
+      ],
+      "frontCover": [
+        6.197,
+        9.236
+      ],
+      "spine": 0.358,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6x9",
+      "paper": "white",
+      "pages": 200,
+      "fullCover": [
+        14.214,
+        10.417
+      ],
+      "frontCover": [
+        6.197,
+        9.236
+      ],
+      "spine": 0.639,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6x9",
+      "paper": "white",
+      "pages": 550,
+      "fullCover": [
+        15.002,
+        10.417
+      ],
+      "frontCover": [
+        6.197,
+        9.236
+      ],
+      "spine": 1.428,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6x9",
+      "paper": "cream",
+      "pages": 75,
+      "fullCover": [
+        13.951,
+        10.417
+      ],
+      "frontCover": [
+        6.197,
+        9.236
+      ],
+      "spine": 0.376,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6x9",
+      "paper": "cream",
+      "pages": 200,
+      "fullCover": [
+        14.264,
+        10.417
+      ],
+      "frontCover": [
+        6.197,
+        9.236
+      ],
+      "spine": 0.689,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6x9",
+      "paper": "cream",
+      "pages": 550,
+      "fullCover": [
+        15.139,
+        10.417
+      ],
+      "frontCover": [
+        6.197,
+        9.236
+      ],
+      "spine": 1.564,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6x9",
+      "paper": "color",
+      "pages": 75,
+      "fullCover": [
+        13.94,
+        10.417
+      ],
+      "frontCover": [
+        6.197,
+        9.236
+      ],
+      "spine": 0.365,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6x9",
+      "paper": "color",
+      "pages": 200,
+      "fullCover": [
+        14.233,
+        10.417
+      ],
+      "frontCover": [
+        6.197,
+        9.236
+      ],
+      "spine": 0.658,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6x9",
+      "paper": "color",
+      "pages": 550,
+      "fullCover": [
+        15.055,
+        10.417
+      ],
+      "frontCover": [
+        6.197,
+        9.236
+      ],
+      "spine": 1.48,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6.14x9.21",
+      "paper": "white",
+      "pages": 75,
+      "fullCover": [
+        14.213,
+        10.627
+      ],
+      "frontCover": [
+        6.337,
+        9.446
+      ],
+      "spine": 0.358,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6.14x9.21",
+      "paper": "white",
+      "pages": 200,
+      "fullCover": [
+        14.494,
+        10.627
+      ],
+      "frontCover": [
+        6.337,
+        9.446
+      ],
+      "spine": 0.639,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6.14x9.21",
+      "paper": "white",
+      "pages": 550,
+      "fullCover": [
+        15.282,
+        10.627
+      ],
+      "frontCover": [
+        6.337,
+        9.446
+      ],
+      "spine": 1.428,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6.14x9.21",
+      "paper": "cream",
+      "pages": 75,
+      "fullCover": [
+        14.231,
+        10.627
+      ],
+      "frontCover": [
+        6.337,
+        9.446
+      ],
+      "spine": 0.376,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6.14x9.21",
+      "paper": "cream",
+      "pages": 200,
+      "fullCover": [
+        14.544,
+        10.627
+      ],
+      "frontCover": [
+        6.337,
+        9.446
+      ],
+      "spine": 0.689,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6.14x9.21",
+      "paper": "cream",
+      "pages": 550,
+      "fullCover": [
+        15.419,
+        10.627
+      ],
+      "frontCover": [
+        6.337,
+        9.446
+      ],
+      "spine": 1.564,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6.14x9.21",
+      "paper": "color",
+      "pages": 75,
+      "fullCover": [
+        14.22,
+        10.627
+      ],
+      "frontCover": [
+        6.337,
+        9.446
+      ],
+      "spine": 0.365,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6.14x9.21",
+      "paper": "color",
+      "pages": 200,
+      "fullCover": [
+        14.513,
+        10.627
+      ],
+      "frontCover": [
+        6.337,
+        9.446
+      ],
+      "spine": 0.658,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "6.14x9.21",
+      "paper": "color",
+      "pages": 550,
+      "fullCover": [
+        15.335,
+        10.627
+      ],
+      "frontCover": [
+        6.337,
+        9.446
+      ],
+      "spine": 1.48,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "7x10",
+      "paper": "white",
+      "pages": 75,
+      "fullCover": [
+        15.933,
+        11.417
+      ],
+      "frontCover": [
+        7.197,
+        10.236
+      ],
+      "spine": 0.358,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "7x10",
+      "paper": "white",
+      "pages": 200,
+      "fullCover": [
+        16.214,
+        11.417
+      ],
+      "frontCover": [
+        7.197,
+        10.236
+      ],
+      "spine": 0.639,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "7x10",
+      "paper": "white",
+      "pages": 550,
+      "fullCover": [
+        17.002,
+        11.417
+      ],
+      "frontCover": [
+        7.197,
+        10.236
+      ],
+      "spine": 1.428,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "7x10",
+      "paper": "cream",
+      "pages": 75,
+      "fullCover": [
+        15.951,
+        11.417
+      ],
+      "frontCover": [
+        7.197,
+        10.236
+      ],
+      "spine": 0.376,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "7x10",
+      "paper": "cream",
+      "pages": 200,
+      "fullCover": [
+        16.264,
+        11.417
+      ],
+      "frontCover": [
+        7.197,
+        10.236
+      ],
+      "spine": 0.689,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "7x10",
+      "paper": "cream",
+      "pages": 550,
+      "fullCover": [
+        17.139,
+        11.417
+      ],
+      "frontCover": [
+        7.197,
+        10.236
+      ],
+      "spine": 1.564,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "7x10",
+      "paper": "color",
+      "pages": 75,
+      "fullCover": [
+        15.94,
+        11.417
+      ],
+      "frontCover": [
+        7.197,
+        10.236
+      ],
+      "spine": 0.365,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "7x10",
+      "paper": "color",
+      "pages": 200,
+      "fullCover": [
+        16.233,
+        11.417
+      ],
+      "frontCover": [
+        7.197,
+        10.236
+      ],
+      "spine": 0.658,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "7x10",
+      "paper": "color",
+      "pages": 550,
+      "fullCover": [
+        17.055,
+        11.417
+      ],
+      "frontCover": [
+        7.197,
+        10.236
+      ],
+      "spine": 1.48,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "8.25x11",
+      "paper": "white",
+      "pages": 75,
+      "fullCover": [
+        18.433,
+        12.417
+      ],
+      "frontCover": [
+        8.447,
+        11.236
+      ],
+      "spine": 0.358,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "8.25x11",
+      "paper": "white",
+      "pages": 200,
+      "fullCover": [
+        18.714,
+        12.417
+      ],
+      "frontCover": [
+        8.447,
+        11.236
+      ],
+      "spine": 0.639,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "8.25x11",
+      "paper": "white",
+      "pages": 550,
+      "fullCover": [
+        19.502,
+        12.417
+      ],
+      "frontCover": [
+        8.447,
+        11.236
+      ],
+      "spine": 1.428,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "8.25x11",
+      "paper": "cream",
+      "pages": 75,
+      "fullCover": [
+        18.451,
+        12.417
+      ],
+      "frontCover": [
+        8.447,
+        11.236
+      ],
+      "spine": 0.376,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "8.25x11",
+      "paper": "cream",
+      "pages": 200,
+      "fullCover": [
+        18.764,
+        12.417
+      ],
+      "frontCover": [
+        8.447,
+        11.236
+      ],
+      "spine": 0.689,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "8.25x11",
+      "paper": "cream",
+      "pages": 550,
+      "fullCover": [
+        19.639,
+        12.417
+      ],
+      "frontCover": [
+        8.447,
+        11.236
+      ],
+      "spine": 1.564,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "8.25x11",
+      "paper": "color",
+      "pages": 75,
+      "fullCover": [
+        18.44,
+        12.417
+      ],
+      "frontCover": [
+        8.447,
+        11.236
+      ],
+      "spine": 0.365,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "8.25x11",
+      "paper": "color",
+      "pages": 200,
+      "fullCover": [
+        18.733,
+        12.417
+      ],
+      "frontCover": [
+        8.447,
+        11.236
+      ],
+      "spine": 0.658,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "hardcover",
+      "trim": "8.25x11",
+      "paper": "color",
+      "pages": 550,
+      "fullCover": [
+        19.555,
+        12.417
+      ],
+      "frontCover": [
+        8.447,
+        11.236
+      ],
+      "spine": 1.48,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.375
+      ],
+      "wrap": 0.591,
+      "hinge": 0.394,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "5x8",
+      "paper": "white",
+      "pages": 24,
+      "fullCover": [
+        10.304,
+        8.25
+      ],
+      "frontCover": [
+        5,
+        8
+      ],
+      "spine": 0.054,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "5x8",
+      "paper": "white",
+      "pages": 300,
+      "fullCover": [
+        10.926,
+        8.25
+      ],
+      "frontCover": [
+        5,
+        8
+      ],
+      "spine": 0.676,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "5x8",
+      "paper": "white",
+      "pages": 828,
+      "fullCover": [
+        12.115,
+        8.25
+      ],
+      "frontCover": [
+        5,
+        8
+      ],
+      "spine": 1.865,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "5x8",
+      "paper": "cream",
+      "pages": 24,
+      "fullCover": [
+        10.31,
+        8.25
+      ],
+      "frontCover": [
+        5,
+        8
+      ],
+      "spine": 0.06,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "5x8",
+      "paper": "cream",
+      "pages": 300,
+      "fullCover": [
+        11,
+        8.25
+      ],
+      "frontCover": [
+        5,
+        8
+      ],
+      "spine": 0.75,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "5x8",
+      "paper": "cream",
+      "pages": 828,
+      "fullCover": [
+        12.32,
+        8.25
+      ],
+      "frontCover": [
+        5,
+        8
+      ],
+      "spine": 2.07,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "5x8",
+      "paper": "color",
+      "pages": 24,
+      "fullCover": [
+        10.306,
+        8.25
+      ],
+      "frontCover": [
+        5,
+        8
+      ],
+      "spine": 0.056,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "5x8",
+      "paper": "color",
+      "pages": 300,
+      "fullCover": [
+        10.954,
+        8.25
+      ],
+      "frontCover": [
+        5,
+        8
+      ],
+      "spine": 0.704,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "5x8",
+      "paper": "color",
+      "pages": 828,
+      "fullCover": [
+        12.193,
+        8.25
+      ],
+      "frontCover": [
+        5,
+        8
+      ],
+      "spine": 1.943,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "6x9",
+      "paper": "white",
+      "pages": 24,
+      "fullCover": [
+        12.304,
+        9.25
+      ],
+      "frontCover": [
+        6,
+        9
+      ],
+      "spine": 0.054,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "6x9",
+      "paper": "white",
+      "pages": 300,
+      "fullCover": [
+        12.926,
+        9.25
+      ],
+      "frontCover": [
+        6,
+        9
+      ],
+      "spine": 0.676,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "6x9",
+      "paper": "white",
+      "pages": 828,
+      "fullCover": [
+        14.115,
+        9.25
+      ],
+      "frontCover": [
+        6,
+        9
+      ],
+      "spine": 1.865,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "6x9",
+      "paper": "cream",
+      "pages": 24,
+      "fullCover": [
+        12.31,
+        9.25
+      ],
+      "frontCover": [
+        6,
+        9
+      ],
+      "spine": 0.06,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "6x9",
+      "paper": "cream",
+      "pages": 300,
+      "fullCover": [
+        13,
+        9.25
+      ],
+      "frontCover": [
+        6,
+        9
+      ],
+      "spine": 0.75,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "6x9",
+      "paper": "cream",
+      "pages": 828,
+      "fullCover": [
+        14.32,
+        9.25
+      ],
+      "frontCover": [
+        6,
+        9
+      ],
+      "spine": 2.07,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "6x9",
+      "paper": "color",
+      "pages": 24,
+      "fullCover": [
+        12.306,
+        9.25
+      ],
+      "frontCover": [
+        6,
+        9
+      ],
+      "spine": 0.056,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "6x9",
+      "paper": "color",
+      "pages": 300,
+      "fullCover": [
+        12.954,
+        9.25
+      ],
+      "frontCover": [
+        6,
+        9
+      ],
+      "spine": 0.704,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "6x9",
+      "paper": "color",
+      "pages": 828,
+      "fullCover": [
+        14.193,
+        9.25
+      ],
+      "frontCover": [
+        6,
+        9
+      ],
+      "spine": 1.943,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.5x11",
+      "paper": "white",
+      "pages": 24,
+      "fullCover": [
+        17.304,
+        11.25
+      ],
+      "frontCover": [
+        8.5,
+        11
+      ],
+      "spine": 0.054,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.5x11",
+      "paper": "white",
+      "pages": 300,
+      "fullCover": [
+        17.926,
+        11.25
+      ],
+      "frontCover": [
+        8.5,
+        11
+      ],
+      "spine": 0.676,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.5x11",
+      "paper": "white",
+      "pages": 828,
+      "fullCover": [
+        19.115,
+        11.25
+      ],
+      "frontCover": [
+        8.5,
+        11
+      ],
+      "spine": 1.865,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.5x11",
+      "paper": "cream",
+      "pages": 24,
+      "fullCover": [
+        17.31,
+        11.25
+      ],
+      "frontCover": [
+        8.5,
+        11
+      ],
+      "spine": 0.06,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.5x11",
+      "paper": "cream",
+      "pages": 300,
+      "fullCover": [
+        18,
+        11.25
+      ],
+      "frontCover": [
+        8.5,
+        11
+      ],
+      "spine": 0.75,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.5x11",
+      "paper": "cream",
+      "pages": 828,
+      "fullCover": [
+        19.32,
+        11.25
+      ],
+      "frontCover": [
+        8.5,
+        11
+      ],
+      "spine": 2.07,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.5x11",
+      "paper": "color",
+      "pages": 24,
+      "fullCover": [
+        17.306,
+        11.25
+      ],
+      "frontCover": [
+        8.5,
+        11
+      ],
+      "spine": 0.056,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.5x11",
+      "paper": "color",
+      "pages": 300,
+      "fullCover": [
+        17.954,
+        11.25
+      ],
+      "frontCover": [
+        8.5,
+        11
+      ],
+      "spine": 0.704,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.5x11",
+      "paper": "color",
+      "pages": 828,
+      "fullCover": [
+        19.193,
+        11.25
+      ],
+      "frontCover": [
+        8.5,
+        11
+      ],
+      "spine": 1.943,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.27x11.69",
+      "paper": "white",
+      "pages": 24,
+      "fullCover": [
+        16.844,
+        11.94
+      ],
+      "frontCover": [
+        8.27,
+        11.69
+      ],
+      "spine": 0.054,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.27x11.69",
+      "paper": "white",
+      "pages": 300,
+      "fullCover": [
+        17.466,
+        11.94
+      ],
+      "frontCover": [
+        8.27,
+        11.69
+      ],
+      "spine": 0.676,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.27x11.69",
+      "paper": "white",
+      "pages": 828,
+      "fullCover": [
+        18.655,
+        11.94
+      ],
+      "frontCover": [
+        8.27,
+        11.69
+      ],
+      "spine": 1.865,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.27x11.69",
+      "paper": "cream",
+      "pages": 24,
+      "fullCover": [
+        16.85,
+        11.94
+      ],
+      "frontCover": [
+        8.27,
+        11.69
+      ],
+      "spine": 0.06,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.27x11.69",
+      "paper": "cream",
+      "pages": 300,
+      "fullCover": [
+        17.54,
+        11.94
+      ],
+      "frontCover": [
+        8.27,
+        11.69
+      ],
+      "spine": 0.75,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.27x11.69",
+      "paper": "cream",
+      "pages": 828,
+      "fullCover": [
+        18.86,
+        11.94
+      ],
+      "frontCover": [
+        8.27,
+        11.69
+      ],
+      "spine": 2.07,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.27x11.69",
+      "paper": "color",
+      "pages": 24,
+      "fullCover": [
+        16.846,
+        11.94
+      ],
+      "frontCover": [
+        8.27,
+        11.69
+      ],
+      "spine": 0.056,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.27x11.69",
+      "paper": "color",
+      "pages": 300,
+      "fullCover": [
+        17.494,
+        11.94
+      ],
+      "frontCover": [
+        8.27,
+        11.69
+      ],
+      "spine": 0.704,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    },
+    {
+      "binding": "paperback",
+      "trim": "8.27x11.69",
+      "paper": "color",
+      "pages": 828,
+      "fullCover": [
+        18.733,
+        11.94
+      ],
+      "frontCover": [
+        8.27,
+        11.69
+      ],
+      "spine": 1.943,
+      "spineMargin": 0.062,
+      "barcodeMargin": [
+        0.25,
+        0.25
+      ],
+      "bleed": 0.125,
+      "margin": 0.125
+    }
+  ]
+}
