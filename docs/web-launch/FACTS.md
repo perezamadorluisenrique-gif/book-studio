@@ -74,3 +74,4 @@ The Ebook tab shows the book's own EPUB files (the same ones that are exported) 
 ## Cover designer and new guides (2026-11-29)
 
 The web app has a cover designer: 20 templates, generative backgrounds, text and image layers, undo, snapping, back-cover photo, export to PDF (KDP), JPG (ebook) and PNG (social). It is simple, with no photo editing. Warnings fire for text outside the safe zone and for images with too few pixels. Hardcover sheets use a 15 mm wrap and a 10 mm hinge; their total size and spine are estimates (see `VELLUM-PROGRESS.md`, T5.6). Guides added: `free-vellum-alternative`, `word-to-kdp-book`, `make-a-kdp-cover` (en) and their Spanish pairs. Never claim "no cover designer" again.
+- Template page `book-templates` / `plantillas-libro-kdp`: links carry `?start=import&trim=..&theme=..` (free themes only, `src/project/start-link.ts`).
