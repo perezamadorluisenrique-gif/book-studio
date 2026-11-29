@@ -29,7 +29,7 @@ There are twenty templates and generative backgrounds. You can add layers of tex
 
 ## 4. Check the guides and warnings
 
-Spine text is only reliable from 79 pages, so Book Studio warns you below that. Keep text inside the safe zone. Hardcovers use a different sheet, with a 15 mm wrap and a 10 mm hinge: choose the binding in the book's details. For hardcovers the total width and the spine are estimates, so confirm them in KDP's own calculator.
+Spine text is only reliable from 79 pages, so Book Studio warns you below that. Keep text inside the safe zone. Hardcovers use a different sheet, with a 15 mm wrap and a 10 mm hinge: choose the binding in the book's details. The hardcover sheet's total size and spine match KDP's own cover calculator: the spine adds 4.8 mm for the case.
 
 ## 5. Export
 

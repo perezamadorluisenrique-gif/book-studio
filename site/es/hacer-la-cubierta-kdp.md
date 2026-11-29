@@ -29,7 +29,7 @@ Hay veinte plantillas y fondos generativos. Puedes añadir capas de texto e imá
 
 ## 4. Revisa las guías y los avisos
 
-El texto del lomo solo es fiable desde 79 páginas, y Book Studio te avisa por debajo. Mantén el texto dentro de la zona segura. La tapa dura usa otra hoja, con 15 mm de envoltura y 10 mm de bisagra: elige la encuadernación en los datos del libro. En tapa dura el ancho total y el lomo son estimaciones, así que confírmalos en la calculadora de KDP.
+El texto del lomo solo es fiable desde 79 páginas, y Book Studio te avisa por debajo. Mantén el texto dentro de la zona segura. La tapa dura usa otra hoja, con 15 mm de envoltura y 10 mm de bisagra: elige la encuadernación en los datos del libro. En tapa dura el tamaño total y el lomo coinciden con la calculadora de cubiertas de KDP: el lomo suma 4,8 mm por la tapa.
 
 ## 5. Exporta
 

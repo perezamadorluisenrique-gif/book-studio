@@ -4,6 +4,11 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## Unreleased
+
+- Hardcover cover sheets now match KDP's own cover calculator for every hardcover size, paper and page count: the spine is 4.8 mm thicker than before (the case), the boards are 5 mm wider and 6 mm taller than the trim, and the barcode box sits 0.25 in from the hinge as in KDP's template. The cover no longer asks you to check its size in KDP's calculator.
+- The site build also checks each sample's paperback and hardcover cover PDF (one page, KDP's size, fonts embedded), and the interior's bleed box when bleed is on.
+
 ## 0.3.0
 
 - Mermaid diagrams: a ```mermaid block prints as a figure in the PDF and the EPUB (black-and-white theme, scaled to the text block, 300 ppi or more), with `accTitle`/`accDescr` as its description. A diagram Mermaid can't read stays as code with its message in Problems. Obsidian uses its own Mermaid; the web app downloads it only for books that have diagrams and caches it then for offline use.
