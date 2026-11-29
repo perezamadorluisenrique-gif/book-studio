@@ -20,3 +20,5 @@ Files made by other programs (T3.4), read by `importFile` and tested in `tests/i
 
 Not covered: a file saved by Microsoft Word itself or downloaded from Google Docs (neither was available when these were made). Add one when you have it. RTF pictures are not read.
 Regenerate the expected files with `npx vitest run tests/import-docx.test.ts tests/import-sources.test.ts -u` and read the diff.
+
+Horizontal line (scene break), made for real: `pandoc-rule.docx` (pandoc, from `---`: an old-format shape), `lo-pandoc-rule.docx` (the same saved by LibreOffice: a drawn line), `word-rule.docx` (python-docx, a paragraph with a bottom border, how Word and Google Docs write "Insert → Horizontal line"). Footnote and italics in the first two.
