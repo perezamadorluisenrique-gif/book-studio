@@ -85,6 +85,20 @@ describe("free and Pro EPUBs", () => {
     expect(opf).toContain(">Checker Co</meta>");
   });
 
+  it("Pro: every page-list entry points at a page break that exists, including those in nav.xhtml itself", async () => {
+    const { data } = await exportEpub(built, fonts, "pro", { claim: true });
+    const { zip, nav } = await unzip(data);
+    const list = nav.slice(nav.indexOf('epub:type="page-list"'));
+    const links = [...list.matchAll(/<a href="([^"#]*)#([^"]+)"/g)];
+    expect(links.length).toBeGreaterThan(0);
+    for (const [, file, id] of links) {
+      // A bare "#id" would break in readers that resolve the page list outside nav.xhtml (Ace does).
+      expect(file, `entry ${id}`).not.toBe("");
+      const doc = await zip.file(file === "nav.xhtml" ? "EPUB/nav.xhtml" : `EPUB/${file}`)?.async("string");
+      expect(doc, `${file} for ${id}`).toContain(`id="${id}"`);
+    }
+  });
+
   it("Pro: no claim when the author turns it off", async () => {
     const { opf } = await unzip((await exportEpub(built, fonts, "pro", { claim: false })).data);
     expect(opf).toContain("schema:accessMode");

@@ -16,6 +16,7 @@
     "quality": "esbuild tools/quality.ts --bundle --platform=node --format=esm --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\" --outfile=out/quality.mjs --log-level=warning && node out/quality.mjs",
     "downloads": "esbuild tools/downloads.ts --bundle --platform=node --format=esm --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\" --outfile=out/downloads.mjs --log-level=warning && node out/downloads.mjs",
     "epubcheck": "bash tools/epubcheck.sh",
+    "check:epub": "npm run -s downloads && bash tools/epubcheck.sh && EPUBCHECK_REQUIRED=1 vitest run tests/epubcheck.test.ts && bash tools/ace.sh",
     "version": "node version-bump.mjs && git add manifest.json versions.json CHANGELOG.md",
     "e2e": "vitest run --config vitest.e2e.config.ts",
     "landing-shots": "esbuild tools/landing-shots.ts --bundle --platform=node --format=esm --external:playwright --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\" --outfile=out/landing-shots.mjs --log-level=warning && node out/landing-shots.mjs"

@@ -786,7 +786,7 @@ export async function epubParts(book: Book, opts: EpubOptions): Promise<Map<stri
   navBody += `<nav epub:type="landmarks" id="landmarks" hidden="hidden">\n<ol>\n${landmarks.map(([type, href, label]) => `  <li><a epub:type="${type}" href="${href}">${esc(label)}</a></li>\n`).join("")}</ol>\n</nav>\n`;
   const pageList = markers.written;
   if (pageList.length) {
-    navBody += `<nav epub:type="page-list" id="page-list" hidden="hidden">\n<ol>\n${pageList.map((p) => `  <li><a href="${p.href === "nav.xhtml" ? "" : p.href}#page-${esc(p.label)}">${esc(p.label)}</a></li>\n`).join("")}</ol>\n</nav>\n`;
+    navBody += `<nav epub:type="page-list" id="page-list" hidden="hidden">\n<ol>\n${pageList.map((p) => `  <li><a href="${p.href}#page-${esc(p.label)}">${esc(p.label)}</a></li>\n`).join("")}</ol>\n</nav>\n`;
   }
   const navDoc: XDoc = { id: "nav", href: "nav.xhtml", content: xhtml(s.contents, lang, navBody, { matter: "front", cssHref: "css/book.css" }), linear: settings.toc, properties: "nav" };
   docs.splice(navIndex, 0, navDoc);
