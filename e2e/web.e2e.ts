@@ -1747,6 +1747,30 @@ describe("free KDP tools", () => {
     await context.close();
   });
 
+  it("opens the app with the size and style of a template page already set", async () => {
+    const context = await browser.newContext({ locale: "en-US" });
+    const page = await context.newPage();
+    await page.goto(`${base}en/book-templates/`);
+    await page.getByRole("link", { name: "Start a memoir" }).click();
+    await page.waitForURL(/\?start=import&trim=5\.5x8\.5&theme=memoir$/);
+    await page.getByLabel("Or paste the text").fill("# One\n\nA first chapter.\n");
+    await page.getByRole("button", { name: "Import as a new book" }).click();
+    await page.locator("#ed-text").waitFor();
+    const settings = await page.evaluate(
+      () =>
+        new Promise<Record<string, string>>((ok) => {
+          const open = indexedDB.open("book-studio");
+          open.onsuccess = () => {
+            const all = open.result.transaction("projects").objectStore("projects").getAll();
+            all.onsuccess = () => ok((all.result[0] as { settings: Record<string, string> }).settings);
+          };
+        }),
+    );
+    expect(settings.trim).toBe("5.5x8.5");
+    expect(settings.theme).toBe("memoir");
+    await context.close();
+  });
+
   it("calculates the cost and royalty, checks an ISBN with its barcode, estimates pages and picks a size", async () => {
     const context = await browser.newContext({ acceptDownloads: true, locale: "en-US" });
     const page = await context.newPage();

@@ -2,6 +2,7 @@
 // calculators on the site hand over the size and paper they worked out. Only known values get through.
 
 import { TRIMS } from "../engine/trims";
+import { FREE_THEMES } from "../engine/entitlements";
 
 const PAPERS = ["white", "cream", "color"];
 
@@ -13,5 +14,8 @@ export function startSettings(search: string): Record<string, string> {
   if (TRIMS.some((t) => t.id === trim)) out.trim = trim;
   const paper = p.get("paper") ?? "";
   if (PAPERS.includes(paper)) out.paper = paper;
+  // Only the free styles: a link must never open a book in a style that needs Pro.
+  const theme = p.get("theme") ?? "";
+  if (FREE_THEMES.includes(theme)) out.theme = theme;
   return out;
 }

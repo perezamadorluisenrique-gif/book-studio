@@ -45,14 +45,14 @@ describe("guide pages", () => {
   const built = buildSite("site", out);
   const files = htmlFiles(out).filter((f) => f !== join(out, "index.html"));
 
-  it("has 9 guides and a landing page in each language, all passing the audit", () => {
+  it("has 10 guides and a landing page in each language, all passing the audit", () => {
     expect(auditPages(pages)).toEqual([]);
     for (const lang of ["en", "es"]) {
-      expect(pages.filter((p) => p.lang === lang && p.type !== "landing")).toHaveLength(9);
+      expect(pages.filter((p) => p.lang === lang && p.type !== "landing")).toHaveLength(10);
       expect(pages.filter((p) => p.lang === lang && p.type === "landing")).toHaveLength(1);
     }
-    expect(built.pages).toBe(36); // 20 guides and landing pages, 14 tool pages, 2 tools indexes
-    expect(files).toHaveLength(36);
+    expect(built.pages).toBe(38); // 22 guides and landing pages, 14 tool pages, 2 tools indexes
+    expect(files).toHaveLength(38);
   });
 
   it("links only to pages and files that exist, and loads nothing from another host", () => {
@@ -105,7 +105,7 @@ describe("guide pages", () => {
 
   it("writes a sitemap with every page and a robots.txt that points to it", () => {
     const map = readFileSync(join(out, "sitemap.xml"), "utf8");
-    expect(map.match(/<loc>/g)).toHaveLength(37); // the app and 36 pages
+    expect(map.match(/<loc>/g)).toHaveLength(39); // the app and 38 pages
     expect(readFileSync(join(out, "robots.txt"), "utf8")).toContain(`Sitemap: ${SITE}sitemap.xml`);
   });
 });
