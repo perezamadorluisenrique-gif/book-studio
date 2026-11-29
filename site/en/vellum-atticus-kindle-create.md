@@ -47,7 +47,7 @@ Kindle Create is free from Amazon and has a direct path to KDP. You import a DOC
 ## Book Studio's limits
 
 - No full word processor. The web app has a simple chapter editor (no comments, no track changes, no tables); you can also write in Obsidian or another Markdown editor, or import a Word file.
-- No cover designer yet. It builds the full cover sheet at the size KDP expects and reports the spine width for your designer.
+- A simple cover designer: twenty templates and layers, with no photo editing. It builds the full cover sheet at the size KDP expects and reports the spine width.
 - Fewer themes than Vellum.
 - The free plan prints all 16 trims in KDP's help and includes the full cover and footnotes. Book Studio Pro adds genre themes, an index, box sets and the accessible-EPUB pack (one-time purchase): [see Pro](pro:).
 - It is a young project by one developer.

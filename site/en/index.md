@@ -26,7 +26,7 @@ compare:
     - ["Price", "Free, unlimited books", "249.99 USD (Press); 199.99 USD (Ebooks)", "147 USD, one time", "Free"]
     - ["Where it runs", "Any modern browser", "Mac only", "Browser, Windows, Mac, Linux and Chromebook", "Windows and Mac"]
     - ["Needs an account", "No", "Its site doesn't say", "Yes, a login", "An Amazon account for KDP"]
-    - ["Full wraparound cover", "Yes: sheet with spine, bleed and barcode area (no designer yet)", "Its site doesn't say", "Its site doesn't say", "Its site doesn't say"]
+    - ["Full wraparound cover", "Yes: sheet with spine, bleed and barcode area, plus a simple designer", "Its site doesn't say", "Its site doesn't say", "Its site doesn't say"]
     - ["In Spanish", "Yes: interface, hyphenation and typography", "Its site doesn't say", "Its site doesn't say", "Its site doesn't say"]
 faq:
   - { q: "Is it really free?", a: "Yes. The web app is free and MIT licensed, with no account, no watermark and no limit on books or pages. All sixteen KDP trim sizes, nine styles, footnotes, the full cover and the KDP preflight are free for good. [Book Studio Pro](pro:) adds genre styles, a back-of-book index, box sets and the accessible EPUB pack." }

@@ -56,7 +56,7 @@ En la app, una vista previa paginada muestra páginas enfrentadas y zoom. Una pe
 
 ## Lo que no hace
 
-No es un procesador de textos completo: la app web tiene un editor de capítulos sencillo, sin comentarios ni control de cambios, y puedes importar un archivo de Word. Aún no hay diseñador de cubiertas, solo la hoja de cubierta completa al tamaño que KDP espera, con el ancho del lomo. Y es un proyecto joven, de un solo desarrollador. Si comparas herramientas, [Book Studio frente a Vellum, Atticus y Kindle Create](guide:vellum-atticus-kindle-create) es una comparación honesta.
+No es un procesador de textos completo: la app web tiene un editor de capítulos sencillo, sin comentarios ni control de cambios, y puedes importar un archivo de Word. El diseñador de cubiertas es sencillo: veinte plantillas y capas, sin edición de fotos. Y es un proyecto joven, de un solo desarrollador. Si comparas herramientas, [Book Studio frente a Vellum, Atticus y Kindle Create](guide:vellum-atticus-kindle-create) es una comparación honesta.
 
 ## Pro
 
