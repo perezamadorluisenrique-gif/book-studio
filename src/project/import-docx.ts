@@ -226,6 +226,8 @@ function paragraphBlock(c: Ctx, p: El): Block[] {
   pieces.forEach((piece, idx) => {
     if (idx > 0) blocks.push({ kind: "pageBreak", text: "" });
     const text = cleanText(render(c, piece).trim());
+    // A ruled line (Insert > Horizontal line in Word and Google Docs) is a paragraph with no text and a border: a scene break.
+    if (!text && idx === pieces.length - 1 && pieces.length === 1 && !segs.length && (child(child(ppr, "pBdr"), "bottom") || child(child(ppr, "pBdr"), "top"))) return void blocks.push({ kind: "paragraph", text: "* * *" });
     if (!text) return;
     const heading = /^heading\s*(\d)$/i.exec(style) ?? /^t[ií]tulo\s*(\d)$/i.exec(style);
     const outline = attr(child(ppr, "outlineLvl"), "val");

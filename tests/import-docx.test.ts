@@ -63,6 +63,19 @@ describe("importDocx", () => {
     expect(r.chapters.map((c) => c.kind ?? "")).toEqual(["dedication", "", "part", "", "", "part", "", "", "", "about-the-author"]);
   });
 
+  it("a ruled line (empty paragraph with a border, as Google Docs and Word write it) becomes a scene break", async () => {
+    const { default: JSZip } = await import("jszip");
+    const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    const rule = '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="auto"/></w:pBdr></w:pPr></w:p>';
+    const para = (t: string) => `<w:p><w:r><w:t>${t}</w:t></w:r></w:p>`;
+    const doc = `<?xml version="1.0"?><w:document ${NS}><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Uno</w:t></w:r></w:p>${para("Antes de la raya.")}${rule}${para("Después de la raya.")}</w:body></w:document>`;
+    const z = new JSZip();
+    z.file("[Content_Types].xml", '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    z.file("word/document.xml", doc);
+    const r = await importDocx(await z.generateAsync({ type: "uint8array" }), parseXml, "raya.docx");
+    expect(r.chapters[0].body).toMatch(/Antes de la raya\.\s+\* \* \*\s+Después de la raya\./);
+  });
+
   it("rejects a file that is not a .docx", async () => {
     await expect(importDocx(new Uint8Array([1, 2, 3]), parseXml)).rejects.toThrow("docx.notDocx");
   });
