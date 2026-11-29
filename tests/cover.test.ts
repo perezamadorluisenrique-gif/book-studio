@@ -220,30 +220,36 @@ describe("cover PDF", () => {
 });
 
 describe("hardcover cover sheet", () => {
-  it("wraps 15 mm past the edge and keeps a 10 mm hinge, panels the size of the trim", () => {
+  it("wraps 15 mm round boards 5 mm wider and 6 mm taller than the trim, with a 10 mm hinge on each board", () => {
     const trim = trimById("6x9")!;
     const g = coverGeometry(trim, 300, "white", "hardcover");
+    const mm = 1 / 25.4;
     expect(g.binding).toBe("hardcover");
-    expect(g.verified).toBe(false);
-    expect(g.back.x).toBeCloseTo(0.591, 3);
-    expect(g.width).toBeCloseTo(2 * 6 + 300 * 0.002252 + 0.394 + 2 * 0.591, 3);
-    expect(g.height).toBeCloseTo(9 + 0.236 + 2 * 0.591, 3);
-    expect(g.front.x - (g.back.x + g.back.w)).toBeCloseTo(0.394 + g.spine, 3);
-    expect(g.spineBox.x + g.spineBox.w / 2).toBeCloseTo(g.width / 2, 3);
-    expect(g.front.x + g.front.w + 0.591).toBeCloseTo(g.width, 3);
-    // The barcode stays at least 0.25 in from the hinge and 0.76 in from the bottom of the sheet.
-    expect(g.back.x + g.back.w - (g.barcode.x + g.barcode.w)).toBeGreaterThan(0.2499);
-    expect(g.height - (g.barcode.y + g.barcode.h)).toBeGreaterThanOrEqual(0.76);
+    expect(g.back.x).toBeCloseTo(15 * mm, 6);
+    expect(g.boards!.back).toMatchObject({ x: 15 * mm, y: 15 * mm });
+    expect(g.boards!.back.w).toBeCloseTo(6 + 5 * mm, 6);
+    expect(g.boards!.back.h).toBeCloseTo(9 + 6 * mm, 6);
+    expect(g.spine).toBeCloseTo(300 * 0.002252 + 4.8 * mm, 6);
+    expect(g.width).toBeCloseTo(2 * 15 * mm + 2 * (6 + 5 * mm) + g.spine, 6);
+    expect(g.height).toBeCloseTo(9 + 6 * mm + 2 * 15 * mm, 6);
+    expect(g.hinge).toBeCloseTo(10 * mm, 6);
+    expect(g.spineBox.x + g.spineBox.w / 2).toBeCloseTo(g.width / 2, 6);
+    expect(g.front.x + g.front.w + 15 * mm).toBeCloseTo(g.width, 6);
+    // The text panels stay out of the hinge once their 0.25 in safe margin is taken off.
+    expect(g.back.x + g.back.w - 0.25).toBeLessThan(g.spineBox.x - g.hinge!);
+    expect(g.front.x + 0.25).toBeGreaterThan(g.spineBox.x + g.spine + g.hinge!);
+    // The barcode: 0.25 in from the hinge, 0.375 in above the bottom of the board (KDP's template).
+    expect(g.spineBox.x - g.hinge! - (g.barcode.x + g.barcode.w)).toBeCloseTo(0.25, 6);
+    expect(g.boards!.back.y + g.boards!.back.h - (g.barcode.y + g.barcode.h)).toBeCloseTo(0.375, 6);
   });
 
-  it("is the paperback sheet unless the book asks for a hardcover, and says what it could not verify", async () => {
+  it("is the paperback sheet unless the book asks for a hardcover, and is measured, not estimated", async () => {
     const trim = trimById("6x9")!;
     expect(coverGeometry(trim, 300, "white")).toEqual(coverGeometry(trim, 300, "white", "paperback"));
     const built = await buildBook(vault({ binding: "hardcover", trim: "6x9" }), "Book.md", fonts);
     const cover = composeCover(built.book, fonts, 120);
     expect(cover.geometry.binding).toBe("hardcover");
-    expect(cover.findings.find((f) => /KDP's cover calculator/.test(f.message))?.severity).toBe("info");
-    const paper = composeCover((await buildBook(vault({ trim: "6x9" }), "Book.md", fonts)).book, fonts, 120);
-    expect(paper.findings.some((f) => /cover calculator/.test(f.message))).toBe(false);
+    // Measured against KDP's calculator, so the cover no longer asks the author to check its size there.
+    expect(cover.findings.some((f) => /cover calculator/.test(f.message))).toBe(false);
   });
 });

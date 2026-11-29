@@ -5,7 +5,8 @@
 // the sample PDFs, and by the tests.
 
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef } from "pdf-lib";
-import { BLEED, KDP_MIN_PAGES, kdpMinInside, trimMaxPages, type Trim } from "../src/engine/trims";
+import type { CoverGeometry } from "../src/engine/cover/geometry";
+import { BLEED, HARDCOVER, KDP_MIN_PAGES, kdpMinInside, trimMaxPages, type Trim } from "../src/engine/trims";
 
 export interface KdpCheck {
   pages: number;
@@ -63,6 +64,10 @@ export async function checkKdpPdf(bytes: Uint8Array, trim: Trim, opts: { bleed: 
   const wantH = (trim.height + (opts.bleed ? 2 * BLEED : 0)) * PT;
   const unembedded = new Set<string>();
   pages.forEach((page, i) => {
+    if (opts.bleed) {
+      const bleedBox = page.getBleedBox();
+      if (!near(bleedBox.width, wantW) || !near(bleedBox.height, wantH)) errors.push(`Page ${i + 1} bleed box is ${fmt(bleedBox.width)} × ${fmt(bleedBox.height)}; expected the whole page with bleed.`);
+    }
     const { width, height } = page.getMediaBox();
     if (!near(width, wantW) || !near(height, wantH)) errors.push(`Page ${i + 1} is ${fmt(width)} × ${fmt(height)}; expected ${fmt(wantW)} × ${fmt(wantH)}.`);
     const trimBox = page.getTrimBox();
@@ -78,4 +83,31 @@ export async function checkKdpPdf(bytes: Uint8Array, trim: Trim, opts: { bleed: 
     if (opts.insideMarginPt + 0.01 < min) errors.push(`Inside margin ${fmt(opts.insideMarginPt)} is under KDP's ${fmt(min)} for ${n} pages.`);
   }
   return { pages: n, errors };
+}
+
+/**
+ * Check `bytes` as the one-page wraparound cover KDP prints from: the sheet `geometry` describes (bleed or, for a
+ * hardcover, wrap included), every font embedded, not encrypted. The sizes come from KDP's cover calculator
+ * (tests/kdp-calculator.test.ts holds the engine to its readings).
+ */
+export async function checkKdpCoverPdf(bytes: Uint8Array, geometry: CoverGeometry): Promise<KdpCheck> {
+  const errors: string[] = [];
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  if (doc.isEncrypted) errors.push("The cover PDF is encrypted; KDP rejects protected files.");
+  const pages = doc.getPages();
+  if (pages.length !== 1) errors.push(`The cover PDF has ${pages.length} pages; KDP wants the back, spine and front on one page.`);
+  const wantW = geometry.width * PT;
+  const wantH = geometry.height * PT;
+  const kind = geometry.binding === "hardcover" ? "hardcover" : "paperback";
+  if (geometry.binding === "hardcover" && (geometry.pages < HARDCOVER.minPages || geometry.pages > HARDCOVER.maxPages)) errors.push(`${geometry.pages} pages; KDP hardcovers have ${HARDCOVER.minPages} to ${HARDCOVER.maxPages}.`);
+  const unembedded = new Set<string>();
+  pages.forEach((page) => {
+    const { width, height } = page.getMediaBox();
+    if (!near(width, wantW) || !near(height, wantH)) errors.push(`The cover is ${fmt(width)} × ${fmt(height)}; KDP's calculator gives ${fmt(wantW)} × ${fmt(wantH)} for this ${kind} at ${geometry.pages} pages.`);
+    for (const font of fontDicts(doc, page.node.Resources())) {
+      if (!isEmbedded(font)) unembedded.add(font.lookupMaybe(PDFName.of("BaseFont"), PDFName)?.decodeText() ?? "unnamed font");
+    }
+  });
+  for (const name of unembedded) errors.push(`Font ${name} is not embedded in the cover; KDP requires every font embedded.`);
+  return { pages: pages.length, errors };
 }

@@ -156,7 +156,7 @@ Apuntar aquí lo que se hizo distinto y por qué, y las metas no alcanzadas.
 
 ## Siguiente paso
 
-Hilos A a E2 terminados (T5.7 fusionada el 2026-11-17). Siguiente: hilo F (T6.1 a T6.3, lanzamiento). Pendiente de verificar con la calculadora de KDP: el tamaño total y el lomo de la cubierta de tapa dura. Lo Pro de la fase 5 queda aplazado y fuera de este repositorio.
+Hilos A a E2 terminados (T5.7 fusionada el 2026-11-17). Siguiente: hilo F (T6.1 a T6.3, lanzamiento). El tamaño total y el lomo de la cubierta de tapa dura se midieron contra la calculadora de KDP el 2026-11-30 (el lomo era 4,8 mm más fino de lo debido; corregido). Lo Pro de la fase 5 queda aplazado y fuera de este repositorio.
 - 2026-11-10: T0 hecha. `npm run quality` imprime la tabla de 5 libros; `tests/quality-baseline.json` guarda la línea base y `tests/quality.test.ts` impide empeorarla; páginas doradas en `tests/golden/`.
 - 2026-11-10: T1.1 hecha. `breakParagraph` con `maxHyphenRun`, `finalHyphenDemerits`, `lastLineMin`/`runtDemerits` y `lineCount`; estrategia nueva de `ParagraphSetter.set()` y `variant()` (lo usará T1.3). Escaleras 0 en los cinco libros; hay que recuperar `loose` (ver desviaciones).
 - 2026-11-10: T1.2 hecha. Cajas con `stretch`/`shrink`/`pl`/`pr` en `linebreak.ts`, saliente óptico y letras elásticas (2 %) en `inline.ts`, `TextDraw.scale` en el PDF y en la vista previa.
