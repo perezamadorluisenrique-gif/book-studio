@@ -76,6 +76,13 @@ describe("importDocx", () => {
     expect(r.chapters[0].body).toMatch(/Antes de la raya\.\s+\* \* \*\s+Después de la raya\./);
   });
 
+  it.each(["pandoc-rule", "lo-pandoc-rule", "word-rule"])("%s.docx: the horizontal line in each program's own format is a scene break", async (name) => {
+    const r = await importDocx(await load(name), parseXml, `${name}.docx`);
+    const body = r.chapters[0].body;
+    expect(body).toMatch(/Antes de la \*?raya\*?\.[^]*\* \* \*\s+Después de la raya\./);
+    if (name !== "word-rule") expect(body).toContain("[^1]: Una nota.");
+  });
+
   it("rejects a file that is not a .docx", async () => {
     await expect(importDocx(new Uint8Array([1, 2, 3]), parseXml)).rejects.toThrow("docx.notDocx");
   });

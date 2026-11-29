@@ -147,7 +147,9 @@ function runSegments(c: Ctx, p: El, out: Seg[], fmt = { b: false, i: false }): v
           const type = attr(part, "type");
           if (type === "page") out.push({ text: `\uE000PB`, b: false, i: false });
           else if (!type || type === "textWrapping") out.push({ text: "\uE000BR", b: false, i: false });
-        } else if (k === "drawing") out.push({ text: `\uE000RAW${imageFor(c, part)}\uE000`, b: false, i: false });
+        } else if (k === "drawing" && isRuleShape(part)) out.push({ text: "\uE000RAW* * *\uE000", b: false, i: false });
+        else if (k === "AlternateContent" && Array.from(part.getElementsByTagNameNS(W, "drawing")).some(isRuleShape)) out.push({ text: "\uE000RAW* * *\uE000", b: false, i: false });
+        else if (k === "drawing") out.push({ text: `\uE000RAW${imageFor(c, part)}\uE000`, b: false, i: false });
         else if (k === "pict" || k === "object") {
           // A horizontal rule drawn as an old-format shape is a scene break.
           const rule = Array.from(part.getElementsByTagName("*")).some((e) => e.localName === "rect" && (e.getAttribute("o:hr") === "t" || e.getAttributeNS("urn:schemas-microsoft-com:office:office", "hr") === "t"));
@@ -191,6 +193,15 @@ function noteText(c: Ctx, note: El): string {
     .filter(Boolean);
   c.inNote = saved;
   return parts.join(" ");
+}
+
+/** A thin line drawn as a shape (LibreOffice saves a horizontal rule this way): no picture, no text, under about 3 pt high. */
+function isRuleShape(drawing: El): boolean {
+  const all = Array.from(drawing.getElementsByTagName("*"));
+  if (!all.some((e) => e.localName === "wsp") || all.some((e) => e.localName === "blip" || e.localName === "txbxContent")) return false;
+  const ext = all.find((e) => e.localName === "extent");
+  const cy = Number(ext?.getAttribute("cy"));
+  return Number.isFinite(cy) && cy > 0 && cy <= 40000;
 }
 
 function paragraphSegs(c: Ctx, p: El): Seg[] {
