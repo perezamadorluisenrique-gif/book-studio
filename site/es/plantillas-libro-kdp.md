@@ -20,6 +20,10 @@ Elige qué tipo de libro escribes y Book Studio se abre con el tamaño y el esti
 | Álbum cuadrado | 8,5 × 8,5 in | Modern | [Empezar un libro cuadrado](app:?start=import&trim=8.5x8.5&theme=modern) |
 | Letra grande | 6 × 9 in | Large Print | [Empezar un libro de letra grande](app:?start=import&trim=6x9&theme=large-print) |
 
+## Plantillas con los capítulos ya puestos
+
+En la app, **Mis libros → Nuevo libro** ofrece también libros ya montados: novela, memorias, no ficción, libro de poemas y cuaderno de ejercicios. Cada uno trae el tamaño y el estilo adecuados, una dedicatoria, las páginas previas y finales habituales y capítulos que dicen qué va en cada sitio. Sustituye el texto por el tuyo. Son gratis, en español o en inglés, y puedes reordenar, renombrar o borrar cualquier capítulo.
+
 ## Qué pasa al hacer clic
 
 La app abre su primera pantalla con tu tamaño y tu estilo elegidos. Suelta un archivo de Word, Markdown o texto, o empieza a escribir. La guía del primer libro te lleva por el estilo, los datos y la descarga. No se sube nada.

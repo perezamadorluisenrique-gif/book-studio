@@ -8,10 +8,11 @@ import { t, tn, getLocale } from "../app/ui-i18n";
 import type { DocxReport } from "../project/import-docx";
 import { DOCUMENT_EXTENSION } from "../project/import-file";
 import type { Project } from "../project/model";
+import { TEMPLATE_IDS, isTemplateId, type TemplateId } from "../project/templates";
 
 export interface ProjectsDeps {
   list(): Promise<Project[]>;
-  create(name: string, template: boolean): Promise<Project>;
+  create(name: string, template: boolean | TemplateId): Promise<Project>;
   /** Make a book from a manuscript: pasted text, or a file (`bytes` for a .docx, .odt or .rtf, `text` for .md/.txt). */
   importManuscript(input: { text?: string; bytes?: Uint8Array; fileName: string; name: string; guide?: boolean }): Promise<{ project: Project; notes: string[]; report?: DocxReport }>;
   rename(p: Project, name: string): Promise<void>;
@@ -142,7 +143,8 @@ export async function renderProjects(box: HTMLElement, deps: ProjectsDeps, focus
       on: {
         submit: (ev: Event) => {
           ev.preventDefault();
-          const template = (form.querySelector<HTMLInputElement>("input[name=proj-kind]:checked")?.value ?? "blank") === "template";
+          const picked = form.querySelector<HTMLInputElement>("input[name=proj-kind]:checked")?.value ?? "blank";
+          const template = picked === "template" ? "starter" : isTemplateId(picked) ? picked : false;
           const name = nameInput.value.trim() || t("proj.defaultName");
           deps.create(name, template).then(
             (p) => {
@@ -157,7 +159,7 @@ export async function renderProjects(box: HTMLElement, deps: ProjectsDeps, focus
     h("h3", { text: t("proj.newTitle"), attr: { id: "proj-new-title" } }),
     h("label", { attr: { for: "proj-name" }, text: t("proj.name") }),
     nameInput,
-    h("fieldset", null, h("legend", { text: t("proj.startFrom") }), radio("blank", t("proj.blank"), true), radio("template", t("proj.template"), false)),
+    h("fieldset", null, h("legend", { text: t("proj.startFrom") }), radio("blank", t("proj.blank"), true), ...TEMPLATE_IDS.map((id) => radio(id === "starter" ? "template" : id, t(`proj.tpl.${id}`), false))),
     h("button", { cls: "mod-cta", text: t("proj.create"), attr: { type: "submit" } }),
   );
 
