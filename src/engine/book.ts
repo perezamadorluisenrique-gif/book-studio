@@ -268,6 +268,10 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
       const t = fmString(parsed.frontmatter, "title") ?? titleFromFilename(path);
       title = [{ kind: "text", text: smart(t) ?? t, style: {} }];
     }
+    if (title.some((i) => i.kind === "noteRef")) {
+      warnings.push({ message: "A footnote on a chapter title can't be printed; move its [^…] marker into the text.", src: { file: path, line: 1 } });
+      title = title.filter((i) => i.kind !== "noteRef");
+    }
     const titleText = inlineText(title).trim();
     // A `section:` value that is not a known type (such as "dedication" from the Starter Book) is ignored, not trusted.
     const asked = fmString(parsed.frontmatter, "section", "epub-type")?.trim().toLowerCase();

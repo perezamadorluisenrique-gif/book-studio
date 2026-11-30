@@ -479,27 +479,27 @@ export class FlowBuilder {
   }
 
   private table(b: Extract<Block, { kind: "table" }>, frame: Frame): VItem[] {
-    const L = this.L;
     const cols = Math.max(b.header.length, ...b.rows.map((r) => r.length));
     if (!cols) return [];
-    const size = this.env.bodySize * 0.88;
+    const { size, widths, breakable } = this.tableColumns(b, frame, cols);
+    const L = this.L * (size / (this.env.bodySize * 0.88));
     const body: RunStyle = { ...frame.base, size };
     const head: RunStyle = { ...body, bold: true };
     const pad = size * 0.6;
-    const natural = new Array<number>(cols).fill(0);
-    const measure = (cells: Inline[][], st: RunStyle) =>
-      cells.forEach((c, i) => {
-        const text = c.map((x) => (x.kind === "text" ? x.text : "")).join("");
-        natural[i] = Math.max(natural[i], this.textWidth(text, st) + pad);
-      });
-    measure(b.header, head);
-    b.rows.forEach((r) => measure(r, body));
-    const sum = natural.reduce((a, c) => a + c, 0);
-    const widths = sum <= frame.width ? natural.map((w) => w + (frame.width - sum) / cols) : natural.map((w) => Math.max(size * 3, (w / sum) * frame.width));
-    const scale = frame.width / widths.reduce((a, c) => a + c, 0);
-    for (let i = 0; i < cols; i++) widths[i] *= scale;
     const rowBox = (cells: Inline[][], st: RunStyle, isHead: boolean): VBox => {
-      const sets = widths.map((w, i) => this.env.setter.set(cells[i] ?? [], st, { width: w - pad, align: b.align[i] ?? "left", noteNumber: this.env.noteNumber }));
+      const sets = widths.map((w, i) => {
+        const cell = cells[i] ?? [];
+        const room = w - pad;
+        const set = (c: Inline[]) => this.env.setter.set(c, st, { width: room, align: b.align[i] ?? "left", noteNumber: this.env.noteNumber });
+        if (!breakable[i]) return set(cell);
+        // The words are measured in the cell's plain face; bold or code is wider, so try again more eagerly if a line still sticks out.
+        let out: SetParagraph | undefined;
+        for (const share of [1, 0.6, 0]) {
+          out = set(breakAnywhere(cell, (word) => this.textWidth(word, st) > room * share));
+          if (!out.lines.some((l) => l.overfull)) break;
+        }
+        return out!;
+      });
       const lines = Math.max(1, ...sets.map((s) => s.lines.length));
       const draws: Draw[] = [];
       let x = frame.left;
@@ -525,4 +525,64 @@ export class FlowBuilder {
     items.push({ type: "space", height: L * 0.5 });
     return items;
   }
+
+  /**
+   * Column widths for a table that never lets one cell run into the next. Each column gets at least its
+   * longest word; what is left goes to the columns with the most text. When even the longest words don't fit,
+   * the table is set smaller (down to about 72 % of its usual size), and as a last resort the words that are
+   * still too long may break anywhere.
+   */
+  private tableColumns(b: Extract<Block, { kind: "table" }>, frame: Frame, cols: number): { size: number; widths: number[]; breakable: boolean[] } {
+    const W = frame.width;
+    const first = this.env.bodySize * 0.88;
+    const sizes = [first, first * 0.92, first * 0.84, Math.max(6, first * 0.76)];
+    const lineWidth = (s: SetParagraph) => Math.max(0, ...s.lines.map((l) => l.pieces.reduce((m, p) => Math.max(m, p.x + p.width), 0)));
+    let natural: number[] = [];
+    let min: number[] = [];
+    let size = first;
+    let pad = 0;
+    for (size of sizes) {
+      const body: RunStyle = { ...frame.base, size };
+      const head: RunStyle = { ...body, bold: true };
+      pad = size * 0.6;
+      natural = new Array<number>(cols).fill(pad);
+      min = new Array<number>(cols).fill(pad);
+      const measure = (cells: Inline[][], st: RunStyle) =>
+        cells.forEach((c, i) => {
+          const set = (width: number) => lineWidth(this.env.setter.set(c, st, { width, align: "left", noteNumber: this.env.noteNumber }));
+          natural[i] = Math.max(natural[i], set(1e6) + pad);
+          min[i] = Math.max(min[i], set(0.01) + pad);
+        });
+      measure(b.header, head);
+      b.rows.forEach((r) => measure(r, body));
+      if (min.reduce((a, c) => a + c, 0) <= W) break;
+    }
+    const sum = (xs: number[]) => xs.reduce((a, c) => a + c, 0);
+    let widths: number[];
+    // One giant word (a URL, a chemical name) may not starve the other columns: past this, it breaks.
+    const cap = Math.max(W / cols, W * 0.3);
+    let breakable = min.map((m) => cols > 1 && m > cap);
+    min = min.map((m) => (cols > 1 ? Math.min(m, cap) : m));
+    if (sum(natural) <= W) {
+      widths = natural.map((w) => w + (W - sum(natural)) / cols);
+    } else if (sum(min) <= W) {
+      const spare = W - sum(min);
+      const want = natural.map((n, i) => n - min[i]);
+      const total = sum(want);
+      widths = min.map((m, i) => m + (total > 0 ? (spare * want[i]) / total : spare / cols));
+    } else {
+      // Even the longest words don't fit: share the width by the text each column holds, and let words break.
+      const floor = size * 3 + pad;
+      widths = natural.map((w) => Math.max(floor, (w / sum(natural)) * W));
+      const scale = W / sum(widths);
+      widths = widths.map((w) => w * scale);
+      breakable = min.map((m, i) => breakable[i] || m > widths[i] + 0.01);
+    }
+    return { size, widths, breakable };
+  }
+}
+
+/** The same cell text with a break opportunity (U+200B) after every letter of each word too wide for its column. */
+function breakAnywhere(cell: Inline[], tooWide: (word: string) => boolean): Inline[] {
+  return cell.map((i) => (i.kind === "text" ? { ...i, text: i.text.replace(/\S+/gu, (w) => (tooWide(w) ? [...w].join("\u200B") : w)) } : i));
 }

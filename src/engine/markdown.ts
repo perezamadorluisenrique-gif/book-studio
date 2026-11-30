@@ -12,6 +12,8 @@ import { smartenInlines } from "./typography";
 
 const NOTE_OPEN = "";
 const NOTE_CLOSE = "";
+/** Marks where an inline footnote `^[` starts while its matching `]` is found. */
+const INLINE_NOTE = "\uE0F0";
 const EMBED_OPEN = "";
 const EMBED_CLOSE = "";
 
@@ -86,7 +88,8 @@ export function preprocess(body: string, noteDefs: Map<string, NoteDef>, warning
   let inComment = false;
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i];
-    const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line);
+    // A fence may sit inside a quote or callout ("> ```mermaid"); its lines are code there too.
+    const fenceMatch = /^(?:[ \t]*>)*[ \t]*(`{3,}|~{3,})/.exec(line);
     if (fence) {
       if (fenceMatch && fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length) fence = null;
       out.push(line);
@@ -118,21 +121,32 @@ export function preprocess(body: string, noteDefs: Map<string, NoteDef>, warning
       }
     }
     // %% comments %%, possibly spanning lines.
+    // `50%%` in a code span is code, not the start of a comment.
     let kept = "";
-    let rest = line;
-    while (rest.length) {
-      const idx = rest.indexOf("%%");
-      if (idx < 0) {
-        if (!inComment) kept += rest;
-        break;
+    for (let k = 0; k < line.length; ) {
+      if (line.startsWith("%%", k)) {
+        inComment = !inComment;
+        k += 2;
+        continue;
       }
-      if (!inComment) kept += rest.slice(0, idx);
-      inComment = !inComment;
-      rest = rest.slice(idx + 2);
+      if (!inComment && line[k] === "`") {
+        const run = /^`+/.exec(line.slice(k))![0];
+        const close = line.indexOf(run, k + run.length);
+        if (close > 0) {
+          kept += line.slice(k, close + run.length);
+          k = close + run.length;
+          continue;
+        }
+        kept += run;
+        k += run.length;
+        continue;
+      }
+      if (!inComment) kept += line[k];
+      k++;
     }
     line = kept;
     // Footnote definitions (with indented continuation lines).
-    const def = /^\[\^([^\]\s]+)\]:\s?(.*)$/.exec(line);
+    const def = /^ {0,3}\[\^([^\]\s]+)\]:\s?(.*)$/.exec(line);
     if (def) {
       let text = def[2];
       let j = i + 1;
@@ -151,12 +165,14 @@ export function preprocess(body: string, noteDefs: Map<string, NoteDef>, warning
         .replace(/(?<![\\$])\$\$?(?![\s$])((?:\\.|[^$\\\n])+?)(?<![\s\\])\$\$?(?!\d)/g, (_m, latex: string) => math(latex, i + 1))
         // HTML comments on one line, except page-break markers.
         .replace(/<!--(?!\s*page-?break\s*-->)[\s\S]*?-->/gi, "")
-        // Inline footnotes ^[text]
-        .replace(/\^\[([^\]]+)\]/g, (_m, text: string) => {
+        // Inline footnotes ^[text], which may hold links and wikilinks of their own.
+        .replace(/\^\[/g, INLINE_NOTE)
+        .replace(/\uE0F0((?:\[\[[^\]\n]*\]\]|\[[^\]\n]*\]|[^\]\uE0F0])+)\]/g, (_m, text: string) => {
           const id = `inline-${++inlineNoteCounter}`;
           noteDefs.set(id, { text, line: i + 1 });
           return NOTE_OPEN + id + NOTE_CLOSE;
         })
+        .replace(/\uE0F0/g, "^[")
         .replace(/\[\^([^\]\s]+)\]/g, (_m, id: string) => NOTE_OPEN + id + NOTE_CLOSE)
         // Embeds: images become Markdown images, notes become transclusion placeholders.
         .replace(/!\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g, (_m, target: string, alias: string | undefined) => {
@@ -574,7 +590,8 @@ export async function parseMarkdown(text: string, ctx: ParseContext): Promise<Pa
 
 /** Parse a footnote definition (Markdown) into blocks. */
 export async function parseNoteText(text: string, ctx: ParseContext, line: number): Promise<Block[]> {
-  const tokens = new Lexer({ gfm: true }).lex(text);
+  // Wikilinks, formulas, highlights and comments inside a note read as they do in the text.
+  const tokens = new Lexer({ gfm: true }).lex(preprocess(text, new Map(), ctx.warnings, ctx.file));
   const blocks = await convertBlocks(tokens, ctx, line);
   if (ctx.smart) smartenBlocks(blocks, ctx.lang);
   return blocks;
