@@ -20,6 +20,10 @@ Pick the kind of book you are writing and Book Studio opens with the trim size a
 | Square picture book | 8.5 × 8.5 in | Modern | [Start a square book](app:?start=import&trim=8.5x8.5&theme=modern) |
 | Large print | 6 × 9 in | Large Print | [Start a large print book](app:?start=import&trim=6x9&theme=large-print) |
 
+## Templates with chapters already in place
+
+In the app, **My books → New book** also offers ready-made books: a novel, a memoir, a non-fiction book, a poetry collection and a workbook. Each comes with the right size and style, a dedication, the usual front and back matter and chapters that say what goes where. Replace the text with your own. They are free, in English or Spanish, and you can reorder, rename or delete any chapter.
+
 ## What happens when you click
 
 The app opens its first screen with your size and style chosen. Drop a Word, Markdown or text file on it, or start writing. The first-book guide then takes you through the style, the details and the download. Nothing is uploaded.
