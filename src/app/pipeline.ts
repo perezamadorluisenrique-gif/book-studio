@@ -85,7 +85,8 @@ export async function exportEpub(built: Built, fonts: FontSet, plan: Plan, choic
   const data = await writeEpub(built.book, {
     accessiblePack: pack,
     layout: printable ? built.layout : undefined,
-    audit: pack ? built.audit : undefined,
+    // Print page numbers are only claimed when the page list is really written (pack and a printable edition).
+    audit: pack && printable ? built.audit : auditBook(built.book, { pageList: false }),
     claimConformance: pack && choices.claim,
     certifiedBy: choices.certifiedBy || undefined,
     fonts,

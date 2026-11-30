@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildBook, type Built } from "../src/app/pipeline";
+import { auditBook } from "../src/engine/a11y";
 import { writeEpub } from "../src/engine/epub";
 import type { FontSet } from "../src/engine/fonts";
 import { epubcheck, epubcheckAvailable, epubcheckRequired } from "./helpers/epubcheck";
@@ -133,7 +134,7 @@ describe.runIf(run)("EPUBCheck", () => {
   });
 
   it("passes on a book that uses every feature (free)", async () => {
-    await check("features-free.epub", await writeEpub(built.book, { accessiblePack: false, fonts }));
+    await check("features-free.epub", await writeEpub(built.book, { accessiblePack: false, audit: auditBook(built.book, { pageList: false }), fonts }));
   }, 120_000);
 
   it("passes with the accessibility pack, page list and conformance claim", async () => {
@@ -141,7 +142,7 @@ describe.runIf(run)("EPUBCheck", () => {
   }, 120_000);
 
   it("passes without embedded fonts", async () => {
-    await check("features-nofonts.epub", await writeEpub(built.book, { accessiblePack: false }));
+    await check("features-nofonts.epub", await writeEpub(built.book, { accessiblePack: false, audit: auditBook(built.book, { pageList: false }) }));
   }, 120_000);
 
   for (const language of ["es", "de", "fr", "ja", "pt-BR"]) {
@@ -163,7 +164,7 @@ describe.runIf(run)("EPUBCheck", () => {
       if (!statSync(dir).isDirectory() || !readdirSync(dir).length) throw new Error(`${dir} is missing`);
       const b = await buildBook(fsVault(dir), manifest, fonts);
       const id = dir.split("/").pop()!;
-      await check(`${id}-free.epub`, await writeEpub(b.book, { accessiblePack: false, fonts }));
+      await check(`${id}-free.epub`, await writeEpub(b.book, { accessiblePack: false, audit: auditBook(b.book, { pageList: false }), fonts }));
       await check(`${id}-pack.epub`, await pack(b, fonts));
     }, 240_000);
   }
