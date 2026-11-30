@@ -65,14 +65,17 @@ describe("EPUB container", () => {
 });
 
 describe("free and Pro EPUBs", () => {
-  it("free: structure and navigation, but no accessibility metadata or page list", async () => {
+  it("free: structure, navigation and the schema.org accessibility metadata, but no page list or conformance claim", async () => {
     const { data } = await exportEpub(built, fonts, "free", { claim: true });
     const { opf, nav } = await unzip(data);
     expect(nav).toContain('epub:type="toc"');
     expect(nav).toContain('epub:type="landmarks"');
     expect(nav).not.toContain('epub:type="page-list"');
-    expect(opf).not.toContain("schema:accessMode");
+    for (const p of ["accessMode", "accessModeSufficient", "accessibilityFeature", "accessibilityHazard", "accessibilitySummary"]) expect(opf).toContain(`schema:${p}`);
+    expect(opf).not.toContain("printPageNumbers");
+    expect(opf).not.toContain("Page numbers from the print edition");
     expect(opf).not.toContain("dcterms:conformsTo");
+    expect(opf).not.toContain("a11y:certifiedBy");
   });
 
   it("Pro: metadata, print page list and the conformance claim", async () => {
