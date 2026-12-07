@@ -23,7 +23,9 @@ import { replaceAll } from "../project/search";
 import { Workspace } from "./workspace";
 import { projectToVault, type ProjectVault } from "../project/to-vault";
 import type { Project } from "../project/model";
+import { webFetch } from "./net";
 import { fetchPost } from "./post";
+import { readLocal, writeLocal } from "./storage";
 import { renderProjects } from "./projects";
 import { mountCatalogPanel } from "../app/catalog-panel";
 import { openCoverEditor } from "./cover-editor";
@@ -109,7 +111,7 @@ function sampleName(): string {
 
 async function sampleFolder(): Promise<Folder> {
   const base = new URL(`sample/${sampleName()}/`, doc.baseURI);
-  const res = await fetch(new URL("files.json", base));
+  const res = await webFetch(new URL("files.json", base));
   if (!res.ok) throw new Error(t("web.sampleFailed"));
   const paths = (await res.json()) as string[];
   return {
@@ -117,7 +119,7 @@ async function sampleFolder(): Promise<Folder> {
     sample: true,
     paths,
     file: async (p) => {
-      const r = await fetch(new URL(p.split("/").map(encodeURIComponent).join("/"), base));
+      const r = await webFetch(new URL(p.split("/").map(encodeURIComponent).join("/"), base));
       if (!r.ok) throw new Error(t("web.missingSample", { path: p }));
       return r.blob();
     },
@@ -156,7 +158,7 @@ function localStore(): Store {
   const KEY = "book-studio";
   let data: Record<string, unknown> = {};
   try {
-    data = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, unknown>;
+    data = JSON.parse(readLocal(KEY) ?? "{}") as Record<string, unknown>;
   } catch {
     data = {};
   }
@@ -165,19 +167,17 @@ function localStore(): Store {
     set: (k, v) => {
       if (v === undefined) delete data[k];
       else data[k] = v;
-      try {
-        localStorage.setItem(KEY, JSON.stringify(data));
-      } catch {
-        // Storage full or blocked: settings last for this visit only.
-      }
+      writeLocal(KEY, JSON.stringify(data));
     },
   };
 }
 
 // ── UI pieces ──
 
-// Namespaced creation gives the same HTML elements; Obsidian's createEl helper isn't on the web.
-setElementFactory((tag) => doc.createElementNS("http://www.w3.org/1999/xhtml", tag) as HTMLElementTagNameMap[typeof tag]);
+// The web host's element factory, and the one place the web app creates elements. Obsidian's createEl helper
+// does not exist in a browser, so the DOM API is the right call here (the directory scan reads src/web/ as
+// plugin code and reports it; this app is not part of the plugin).
+setElementFactory((tag) => doc.createElement(tag));
 
 const $ = <T extends HTMLElement>(id: string) => doc.getElementById(id) as T;
 const dialog = $<HTMLDialogElement>("dialog");
@@ -238,7 +238,7 @@ const host: StudioHost = {
     return mermaid;
   }),
   loadFont: async (f: FontFile) => {
-    const res = await fetch(new URL(`fonts/${f}.ttf`, doc.baseURI));
+    const res = await webFetch(new URL(`fonts/${f}.ttf`, doc.baseURI));
     if (!res.ok) throw new Error(t("web.fontFailed", { font: f }));
     return new Uint8Array(await res.arrayBuffer());
   },

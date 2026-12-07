@@ -363,7 +363,7 @@ ${page.type === "tool" ? `<script src="${root}tools/tools.js" defer></script>\n`
 <a class="cta" href="${root}${page.lang === "es" ? "?sample=leyendas" : ""}">${ui.app}</a>
 </nav>
 </header>
-<main id="main">
+<main id="main"${page.type === "landing" ? ' class="landing-main"' : ""}>
 <article${page.type === "landing" ? ' class="landing"' : ""}>
 ${page.type === "landing" ? heroBlock(page, ctx) : `<h1>${esc(page.h1 ?? page.title)}</h1>\n${updated}`}
 ${body}
