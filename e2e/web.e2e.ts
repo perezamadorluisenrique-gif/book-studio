@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PRO_INCLUDED } from "../src/edition";
 import { trimById } from "../src/engine/trims";
 import { imageSize } from "../src/project/cover-image";
-import { checkKdpPdf } from "../tools/kdp-check";
+import { checkKdpPdf } from "../scripts/kdp-check";
 import { serve } from "./serve";
 
 let browser: Browser;

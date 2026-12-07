@@ -117,7 +117,7 @@ beforeAll(async () => {
 
 const OUT = "out/epub-check";
 
-/** Validates one EPUB and keeps it in out/epub-check/ so tools/ace.sh can check its accessibility too. */
+/** Validates one EPUB and keeps it in out/epub-check/ so scripts/ace.sh can check its accessibility too. */
 async function check(name: string, data: Uint8Array): Promise<void> {
   mkdirSync(OUT, { recursive: true });
   writeFileSync(`${OUT}/${name}`, data);

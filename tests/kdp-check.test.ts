@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildBook, exportCover, exportPdf } from "../src/app/pipeline";
 import { coverGeometry } from "../src/engine/cover/geometry";
 import { trimById } from "../src/engine/trims";
-import { checkKdpCoverPdf, checkKdpPdf } from "../tools/kdp-check";
+import { checkKdpCoverPdf, checkKdpPdf } from "../scripts/kdp-check";
 import { testFonts } from "./helpers/fonts";
 import { fsVault } from "./helpers/fsVault";
 

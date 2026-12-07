@@ -13,7 +13,7 @@ export default defineConfig([
     languageOptions: {
       parserOptions: {
         projectService: {
-          allowDefaultProject: ["eslint.config.mjs", "esbuild.config.mjs", "tools/*.mjs"],
+          allowDefaultProject: ["eslint.config.mjs", "esbuild.config.mjs", "scripts/*.mjs"],
         },
       },
     },
@@ -30,7 +30,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["*.mjs", "tools/**", "tests/**", "e2e/**"],
+    files: ["*.mjs", "scripts/**", "tests/**", "e2e/**"],
     languageOptions: { globals: { process: "readonly", console: "readonly", Buffer: "readonly" } },
   },
   {
@@ -39,7 +39,7 @@ export default defineConfig([
     rules: { "no-undef": "off" },
   },
   {
-    files: ["src/web/**", "site/**", "tests/**", "tools/**", "e2e/**", "*.mjs"],
+    files: ["src/web/**", "site/**", "tests/**", "scripts/**", "e2e/**", "*.mjs"],
     rules: {
       "obsidianmd/prefer-create-el": "off",
       "obsidianmd/prefer-active-doc": "off",
@@ -56,7 +56,7 @@ export default defineConfig([
   },
   {
     // A command-line tool reports on the console.
-    files: ["tools/**"],
+    files: ["scripts/**"],
     rules: { "obsidianmd/rule-custom-message": "off" },
   },
 ]);

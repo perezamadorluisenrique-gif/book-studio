@@ -1,6 +1,6 @@
 // The static guide pages around the web app: Markdown in site/<lang>/, HTML
 // out in dist/web/<lang>/. No JavaScript on these pages, no requests to any
-// other host, no analytics. `node tools/site.mjs` builds them after
+// other host, no analytics. `node scripts/site.mjs` builds them after
 // `esbuild.config.mjs` has built the app; the tests import the pure parts.
 //
 // Links inside the Markdown use short schemes the generator resolves:

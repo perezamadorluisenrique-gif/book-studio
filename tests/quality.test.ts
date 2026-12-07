@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { FontSet } from "../src/engine/fonts";
-import { baselineOf, BENCH_BOOKS, DEFECTS, measureAll, measureBook, measureStyles, styleBaselineOf, TABLE_BOOK, type BenchResult, type StyleResult } from "../tools/quality-books";
+import { baselineOf, BENCH_BOOKS, DEFECTS, measureAll, measureBook, measureStyles, styleBaselineOf, TABLE_BOOK, type BenchResult, type StyleResult } from "../scripts/quality-books";
 import { testFonts } from "./helpers/fonts";
 
 // The bench sets every book and compares its defect counts with tests/quality-baseline.json.
@@ -52,7 +52,7 @@ describe("tables", () => {
   });
 
   it("the overlap count does see an overlap", async () => {
-    const { overlapsOf } = await import("../tools/quality-books");
+    const { overlapsOf } = await import("../scripts/quality-books");
     const page = { draws: [
       { kind: "text", x: 10, y: 100, text: "Electroencephalographic", face: "CrimsonPro-Regular", size: 10 },
       { kind: "text", x: 40, y: 100, text: "The", face: "CrimsonPro-Regular", size: 10 },

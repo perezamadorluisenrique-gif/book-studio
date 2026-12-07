@@ -3,7 +3,7 @@
 // zip of the Markdown source folder. Every PDF must pass the KDP check, or the
 // build fails and the site is not deployed. So must their cover sheets (paperback,
 // and hardcover where KDP prints one). EPUBCheck runs separately
-// (tools/epubcheck.sh) because it needs Java.
+// (scripts/epubcheck.sh) because it needs Java.
 //
 //   npm run downloads            # writes dist/web/downloads/
 //   npm run downloads -- out/x   # another folder

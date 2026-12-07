@@ -3,8 +3,8 @@
 // compare the engine's cover sheet with those readings, so a change on KDP's side shows up as a failing test
 // once the fixture is read again (a test asks for that every 180 days).
 //
-//   node tools/kdp-calculator.mjs            read the calculator and rewrite the fixture
-//   node tools/kdp-calculator.mjs --check    read it and fail if the fixture no longer matches
+//   node scripts/kdp-calculator.mjs            read the calculator and rewrite the fixture
+//   node scripts/kdp-calculator.mjs --check    read it and fail if the fixture no longer matches
 //
 // Needs network access to kdp.amazon.com. Behind a proxy, run it with NODE_USE_ENV_PROXY=1.
 
@@ -72,7 +72,7 @@ for (const c of CASES) {
 const fixture = {
   checked: new Date().toISOString().slice(0, 10),
   source: "https://kdp.amazon.com/cover-calculator",
-  how: "POST cover-calculator/measurements-table, as the calculator page does; inches, rounded by KDP to 3 decimals. Written by tools/kdp-calculator.mjs.",
+  how: "POST cover-calculator/measurements-table, as the calculator page does; inches, rounded by KDP to 3 decimals. Written by scripts/kdp-calculator.mjs.",
   rows,
 };
 

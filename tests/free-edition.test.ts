@@ -13,6 +13,6 @@ describe.runIf(!PRO_INCLUDED)("the free edition holds no Pro code", () => {
   });
 
   it("ships no licence code", () => {
-    for (const f of ["src/engine/license-offline.ts", "src/engine/license-keys.ts", "tools/license.mjs"]) expect(existsSync(f), f).toBe(false);
+    for (const f of ["src/engine/license-offline.ts", "src/engine/license-keys.ts", "scripts/license.mjs"]) expect(existsSync(f), f).toBe(false);
   });
 });

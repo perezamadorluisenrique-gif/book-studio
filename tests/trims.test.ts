@@ -7,7 +7,7 @@ import { averageLineLength, MAX_LINE_CHARS, runPreflight } from "../src/engine/p
 import { FREE_TRIMS, TRIMS, trimMaxPages, trimsFor } from "../src/engine/trims";
 import { settingsFromFrontmatter } from "../src/engine/manifest";
 import { testFonts } from "./helpers/fonts";
-import { checkKdpPdf } from "../tools/kdp-check";
+import { checkKdpPdf } from "../scripts/kdp-check";
 import { trimById } from "../src/engine/trims";
 import { memVault } from "./helpers/memVault";
 

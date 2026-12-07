@@ -1,7 +1,7 @@
 // Checks a print PDF against the Amazon KDP paperback rules that can be read
 // from the file itself. Source: KDP "Set trim size, bleed, and margins"
 // (https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6) and "Paperback
-// submission guidelines". Used by `tools/downloads.ts` before the site ships
+// submission guidelines". Used by `scripts/downloads.ts` before the site ships
 // the sample PDFs, and by the tests.
 
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef } from "pdf-lib";

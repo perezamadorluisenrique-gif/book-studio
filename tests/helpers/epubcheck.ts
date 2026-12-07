@@ -1,5 +1,5 @@
 // Runs W3C EPUBCheck (needs Java and the jar that `npm run epubcheck` downloads
-// into out/). Warnings count as failures, like in tools/epubcheck.sh.
+// into out/). Warnings count as failures, like in scripts/epubcheck.sh.
 
 import { execFile } from "node:child_process";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
