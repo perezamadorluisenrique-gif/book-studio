@@ -4,6 +4,10 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.4.1
+
+- Cleaner code for the directory review: build scripts moved to scripts/, no !important or :has in the styles.
+
 ## 0.4.0
 
 - Hardcover cover sheets now match KDP's own cover calculator for every hardcover size, paper and page count: the spine is 4.8 mm thicker than before (the case), the boards are 5 mm wider and 6 mm taller than the trim, and the barcode box sits 0.25 in from the hinge as in KDP's template. The cover no longer asks you to check its size in KDP's calculator.
