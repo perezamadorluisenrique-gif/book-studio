@@ -2,6 +2,8 @@
 // The build (esbuild.config.mjs) fills in the build hash and the list of files to keep below,
 // so every release gets its own cache and the old one is deleted. It never takes over a running page by itself:
 // the page asks (message "skip-waiting") once the person agrees to reload.
+// It is browser code, not Obsidian code: a service worker answers the browser's own `fetch` events, so `fetch` is the right call
+// here (the directory scan reports it because it reads src/web/ as plugin code).
 
 const BUILD = "__BUILD__";
 const CORE = `bs-core-${BUILD}`;

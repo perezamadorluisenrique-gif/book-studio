@@ -3,7 +3,7 @@
 // template, edit texts and pictures, and see the checks live. Every change is a step that can be undone.
 // The rules are in engine/cover/* and project/cover-ops.ts; this file only draws and listens.
 
-import { clear, h } from "../app/dom";
+import { clear, h, isHtmlElement, isInput, isSelect, isTextArea } from "../app/dom";
 import { getLocale, t } from "../app/ui-i18n";
 import { exportCover, type Built } from "../app/pipeline";
 import type { OutputFile } from "../app/host";
@@ -204,7 +204,7 @@ class CoverEditor {
 
   private keys(ev: KeyboardEvent): void {
     const target = ev.target as HTMLElement;
-    const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+    const typing = isInput(target) || isTextArea(target) || isSelect(target);
     if ((ev.ctrlKey || ev.metaKey) && !typing) {
       const k = ev.key.toLowerCase();
       if (k === "z" && !ev.shiftKey) {
@@ -254,7 +254,7 @@ class CoverEditor {
     const cover = this.cover;
     if (!cover) return;
     const g = cover.geometry;
-    const keepFocus = document.activeElement instanceof HTMLElement && this.handles.contains(document.activeElement) ? document.activeElement.dataset.layer : null;
+    const keepFocus = isHtmlElement(document.activeElement) && this.handles.contains(document.activeElement) ? document.activeElement.dataset.layer : null;
     clear(this.handles);
     for (const l of this.design.layers) {
       const b = layerBox(g, l);

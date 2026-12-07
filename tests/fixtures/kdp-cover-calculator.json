@@ -1,7 +1,7 @@
 {
   "checked": "2026-11-29",
   "source": "https://kdp.amazon.com/cover-calculator",
-  "how": "POST cover-calculator/measurements-table, as the calculator page does; inches, rounded by KDP to 3 decimals. Written by tools/kdp-calculator.mjs.",
+  "how": "POST cover-calculator/measurements-table, as the calculator page does; inches, rounded by KDP to 3 decimals. Written by scripts/kdp-calculator.mjs.",
   "rows": [
     {
       "binding": "hardcover",

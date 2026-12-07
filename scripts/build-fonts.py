@@ -1,6 +1,6 @@
 """Rebuild the bundled OFL fonts in ../fonts from Google Fonts' variable sources.
 
-Usage: python3 tools/build-fonts.py <download-dir>
+Usage: python3 scripts/build-fonts.py <download-dir>
 
 <download-dir> must hold the files listed in SOURCES (fetched from
 https://raw.githubusercontent.com/google/fonts/main/ofl/<family>/<file>).

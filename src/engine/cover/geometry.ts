@@ -41,7 +41,7 @@ export const BARCODE = { w: 2, h: 1.2 } as const;
 // GDTKFJPNQCBTMRV6) gives the 15 mm wrap and the 10 mm hinge and sends authors to the cover calculator for the rest.
 // Measured on 2026-11-30 against that calculator (kdp.amazon.com/cover-calculator) and its downloaded template, for
 // the five hardcover sizes, the three papers and 75 to 550 pages: tests/fixtures/kdp-cover-calculator.json, re-read
-// with `node tools/kdp-calculator.mjs`. Every reading matches these figures to KDP's 3 decimals:
+// with `node scripts/kdp-calculator.mjs`. Every reading matches these figures to KDP's 3 decimals:
 //   - each board is the trim plus 5 mm across and 6 mm up and down, centred on the pages;
 //   - the sheet runs 15 mm past every edge of the boards (the wrap);
 //   - the spine is the paperback spine for the paper plus 4.8 mm for the case;

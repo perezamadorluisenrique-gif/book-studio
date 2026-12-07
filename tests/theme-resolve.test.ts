@@ -14,7 +14,7 @@ const walk = (dir: string): string[] =>
 describe("resolveTheme is the one place a style is decided", () => {
   it("nobody outside themes.ts looks a style up by id", () => {
     const call = "themeById" + "(";
-    const offenders = [...walk("src"), ...walk("tests"), ...walk("tools")].filter((f) => !f.endsWith("themes.ts") && !f.endsWith("theme-resolve.test.ts") && readFileSync(f, "utf8").includes(call));
+    const offenders = [...walk("src"), ...walk("tests"), ...walk("scripts")].filter((f) => !f.endsWith("themes.ts") && !f.endsWith("theme-resolve.test.ts") && readFileSync(f, "utf8").includes(call));
     expect(offenders).toEqual([]);
   });
 

@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync
 import { tmpdir } from "node:os";
 import { dirname, join, normalize, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { auditPages, buildSite, loadPages, SITE } from "../tools/site.mjs";
+import { auditPages, buildSite, loadPages, SITE } from "../scripts/site.mjs";
 
 const books = ["oz", "leyendas"].map((id) => ({
   id,

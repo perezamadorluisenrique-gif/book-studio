@@ -1,6 +1,6 @@
 // The static guide pages around the web app: Markdown in site/<lang>/, HTML
 // out in dist/web/<lang>/. No JavaScript on these pages, no requests to any
-// other host, no analytics. `node tools/site.mjs` builds them after
+// other host, no analytics. `node scripts/site.mjs` builds them after
 // `esbuild.config.mjs` has built the app; the tests import the pure parts.
 //
 // Links inside the Markdown use short schemes the generator resolves:
@@ -363,7 +363,7 @@ ${page.type === "tool" ? `<script src="${root}tools/tools.js" defer></script>\n`
 <a class="cta" href="${root}${page.lang === "es" ? "?sample=leyendas" : ""}">${ui.app}</a>
 </nav>
 </header>
-<main id="main">
+<main id="main"${page.type === "landing" ? ' class="landing-main"' : ""}>
 <article${page.type === "landing" ? ' class="landing"' : ""}>
 ${page.type === "landing" ? heroBlock(page, ctx) : `<h1>${esc(page.h1 ?? page.title)}</h1>\n${updated}`}
 ${body}

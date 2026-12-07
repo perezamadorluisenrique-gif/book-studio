@@ -47,6 +47,15 @@ export function append(parent: Node, ...children: Child[]): void {
   }
 }
 
+/**
+ * Element checks by tag, not by constructor. `instanceof HTMLInputElement` is false for an element that
+ * belongs to another window (an Obsidian pop-out), so the tag is the safe test in the plugin and the web app.
+ */
+export const isHtmlElement = (n: unknown): n is HTMLElement => typeof n === "object" && n !== null && (n as Node).nodeType === 1 && "dataset" in n;
+export const isInput = (n: unknown): n is HTMLInputElement => isHtmlElement(n) && n.tagName === "INPUT";
+export const isTextArea = (n: unknown): n is HTMLTextAreaElement => isHtmlElement(n) && n.tagName === "TEXTAREA";
+export const isSelect = (n: unknown): n is HTMLSelectElement => isHtmlElement(n) && n.tagName === "SELECT";
+
 export function clear(el: Element): void {
   while (el.firstChild) el.removeChild(el.firstChild);
 }

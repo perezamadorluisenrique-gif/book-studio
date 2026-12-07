@@ -3,6 +3,7 @@
 
 import type { Cover } from "../engine/cover/cover";
 import type { PagePainter } from "../preview/canvas";
+import { h as make } from "../app/dom";
 
 export const EBOOK_SIZE = { w: 1600, h: 2560 } as const;
 export const SOCIAL_SIZE = { w: 1200, h: 630 } as const;
@@ -27,7 +28,7 @@ export function coverContain(sw: number, sh: number, dw: number, dh: number): { 
 export const WHOLE_FRONT_ASPECT = 1;
 
 async function sheet(cover: Cover, painter: PagePainter, pxPerPt: number): Promise<HTMLCanvasElement> {
-  const canvas = document.createElement("canvas");
+  const canvas = make("canvas");
   await painter.paint(canvas, cover.layout, cover.layout.pages[0], { scale: pxPerPt, dpr: 1, paper: "#ffffff" });
   return canvas;
 }
@@ -43,7 +44,7 @@ export async function ebookCoverJpeg(cover: Cover, painter: PagePainter, backgro
   const g = cover.geometry;
   const k = Math.max(EBOOK_SIZE.h / (g.trim.height * 72), EBOOK_SIZE.w / (g.trim.width * 72));
   const full = await sheet(cover, painter, k);
-  const out = document.createElement("canvas");
+  const out = make("canvas");
   out.width = EBOOK_SIZE.w;
   out.height = EBOOK_SIZE.h;
   const ctx = out.getContext("2d")!;
@@ -68,7 +69,7 @@ export async function socialPng(cover: Cover, painter: PagePainter, background: 
   const g = cover.geometry;
   const k = 3;
   const full = await sheet(cover, painter, k);
-  const out = document.createElement("canvas");
+  const out = make("canvas");
   out.width = SOCIAL_SIZE.w;
   out.height = SOCIAL_SIZE.h;
   const ctx = out.getContext("2d")!;

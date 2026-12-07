@@ -1,6 +1,6 @@
 /// <reference types="node" />
 // The cover sheet against KDP's own cover calculator. The readings in the fixture come from
-// kdp.amazon.com/cover-calculator (tools/kdp-calculator.mjs writes them); KDP rounds to 3 decimals,
+// kdp.amazon.com/cover-calculator (scripts/kdp-calculator.mjs writes them); KDP rounds to 3 decimals,
 // so every figure must agree to within half a thousandth of an inch.
 
 import { readFileSync } from "node:fs";
@@ -28,7 +28,7 @@ describe("KDP's cover calculator readings", () => {
   it("are dated, come from KDP and are not older than 180 days", () => {
     expect(fixture.source).toBe("https://kdp.amazon.com/cover-calculator");
     const age = (Date.now() - Date.parse(fixture.checked)) / DAY;
-    expect(age, `read on ${fixture.checked}: run node tools/kdp-calculator.mjs (NODE_USE_ENV_PROXY=1 behind a proxy) and commit the fixture`).toBeLessThan(180);
+    expect(age, `read on ${fixture.checked}: run node scripts/kdp-calculator.mjs (NODE_USE_ENV_PROXY=1 behind a proxy) and commit the fixture`).toBeLessThan(180);
   });
 
   it("cover every hardcover size and paper, and paperbacks from 24 to 828 pages", () => {

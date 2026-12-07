@@ -6,6 +6,7 @@ import { FontSet, type FontFile } from "../engine/fonts";
 import { loadHyphenator } from "../engine/hyphenate";
 import { layoutBook, LayoutCache, type Layout } from "../engine/layout/index";
 import type { Book } from "../engine/model";
+import { webFetch } from "./net";
 
 export interface LayoutRequest {
   id: number;
@@ -21,7 +22,7 @@ let fonts: Promise<FontSet> | null = null;
 const cache = new LayoutCache();
 
 const loadFont = async (f: FontFile): Promise<Uint8Array> => {
-  const res = await fetch(new URL(`fonts/${f}.ttf`, scope.location.href));
+  const res = await webFetch(new URL(`fonts/${f}.ttf`, scope.location.href));
   if (!res.ok) throw new Error(`Could not load the font ${f}`);
   return new Uint8Array(await res.arrayBuffer());
 };

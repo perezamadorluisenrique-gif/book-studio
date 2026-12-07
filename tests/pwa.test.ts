@@ -1,8 +1,8 @@
 // Tests for the offline app files: the manifest is installable (and is not the Obsidian manifest.json) and the
-// service worker template is intact. The built worker and the offline behaviour are checked in e2e/web.e2e.ts.
+// service worker template is intact. The built worker and the offline behaviour are checked in tests/e2e/web.e2e.ts.
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { lazyChunks } from "../tools/lazy-chunks.mjs";
+import { lazyChunks } from "../scripts/lazy-chunks.mjs";
 
 const manifest = JSON.parse(readFileSync("src/web/app.webmanifest", "utf8")) as { icons: { src: string; sizes: string; type: string }[]; start_url: string; scope: string; display: string; name: string };
 

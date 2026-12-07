@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds fonts/STIXTwoMath-Regular.ttf and -Italic.ttf from STIX Two Math (SIL OFL 1.1).
 
-Usage: python3 tools/make-math-fonts.py path/to/STIXTwoMath-Regular.ttf
+Usage: python3 scripts/make-math-fonts.py path/to/STIXTwoMath-Regular.ttf
 (the npm package @fontsource/stix-two-math ships it as a .woff; fonttools opens both).
 Needs: pip install fonttools brotli
 
