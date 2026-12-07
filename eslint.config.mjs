@@ -30,7 +30,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["*.mjs", "scripts/**", "tests/**", "e2e/**"],
+    files: ["*.mjs", "scripts/**", "tests/**"],
     languageOptions: { globals: { process: "readonly", console: "readonly", Buffer: "readonly" } },
   },
   {
@@ -39,7 +39,7 @@ export default defineConfig([
     rules: { "no-undef": "off" },
   },
   {
-    files: ["src/web/**", "site/**", "tests/**", "scripts/**", "e2e/**", "*.mjs"],
+    files: ["src/web/**", "site/**", "tests/**", "scripts/**", "*.mjs"],
     rules: {
       "obsidianmd/prefer-create-el": "off",
       "obsidianmd/prefer-active-doc": "off",

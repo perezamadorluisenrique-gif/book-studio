@@ -20,7 +20,7 @@ import type { Layout, LayoutPage } from "../src/engine/layout/types";
 import { isManifestFrontmatter } from "../src/engine/manifest";
 import { splitFrontmatter } from "../src/engine/markdown";
 import { fsVault } from "../tests/helpers/fsVault";
-import { serve } from "../e2e/serve";
+import { serve } from "../tests/e2e/serve";
 
 const OUT = "site/img";
 const say = (line: string): void => void process.stdout.write(`${line}\n`);

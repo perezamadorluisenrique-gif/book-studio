@@ -9,10 +9,10 @@ import { deflateSync, crc32 } from "node:zlib";
 import JSZip from "jszip";
 import { chromium, type Browser, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { PRO_INCLUDED } from "../src/edition";
-import { trimById } from "../src/engine/trims";
-import { imageSize } from "../src/project/cover-image";
-import { checkKdpPdf } from "../scripts/kdp-check";
+import { PRO_INCLUDED } from "../../src/edition";
+import { trimById } from "../../src/engine/trims";
+import { imageSize } from "../../src/project/cover-image";
+import { checkKdpPdf } from "../../scripts/kdp-check";
 import { serve } from "./serve";
 
 let browser: Browser;
@@ -829,7 +829,7 @@ describe("web app, import a manuscript", () => {
     const page = await context.newPage();
     await page.goto(base);
     await page.getByRole("button", { name: "My books" }).click();
-    await page.getByLabel("Text file").setInputFiles(new URL(`../tests/fixtures/docx/${file}`, import.meta.url).pathname);
+    await page.getByLabel("Text file").setInputFiles(new URL(`../fixtures/docx/${file}`, import.meta.url).pathname);
     await page.getByRole("button", { name: "Import as a new book" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
@@ -845,7 +845,7 @@ describe("web app, import a manuscript", () => {
     const page = await context.newPage();
     await page.goto(base);
     await page.getByRole("button", { name: "My books" }).click();
-    await page.getByLabel("Text file").setInputFiles(new URL("../tests/fixtures/docx/word-like.docx", import.meta.url).pathname);
+    await page.getByLabel("Text file").setInputFiles(new URL("../fixtures/docx/word-like.docx", import.meta.url).pathname);
     await page.getByRole("button", { name: "Import as a new book" }).click();
     // The report lists the word count, what was kept and what was left out.
     const dialog = page.getByRole("dialog");
@@ -905,7 +905,7 @@ describe("web app, import a manuscript", () => {
 });
 
 describe("web app, first screen", () => {
-  const DOCX = new URL("../tests/fixtures/docx/spanish-patterns.docx", import.meta.url).pathname;
+  const DOCX = new URL("../fixtures/docx/spanish-patterns.docx", import.meta.url).pathname;
 
   it("turns a Word file dropped on the empty first screen into a book with its preview and a working PDF button", async () => {
     const context = await browser.newContext({ locale: "es-ES" });
@@ -1624,7 +1624,7 @@ describe("web app, cover designer", () => {
     const page = await (await browser.newContext({ locale: "en-US" })).newPage();
     await startBook(page, "Cover picture");
     const dialog = await openDesigner(page);
-    await dialog.locator("#cv-file").setInputFiles(new URL("../sample/oz/images/cover.jpg", import.meta.url).pathname);
+    await dialog.locator("#cv-file").setInputFiles(new URL("../../sample/oz/images/cover.jpg", import.meta.url).pathname);
     await dialog.locator("#cv-zoom").waitFor();
     await dialog.locator("#cv-zoom").fill("2");
     await dialog.locator("#cv-dim").fill("0.4");

@@ -24,7 +24,6 @@
     "src/**/*.ts",
     "tests/**/*.ts",
     "scripts/**/*.ts",
-    "e2e/**/*.ts",
     "vitest.e2e.config.ts",
     "src/types.d.ts",
     "site/**/*.ts"
