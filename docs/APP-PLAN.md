@@ -12,7 +12,7 @@ Lo que ya existe y se reutiliza tal cual:
 - **Studio compartido** (`src/app/studio.ts`, 833 líneas): selector de libro, ajustes (tema, corte), vista previa paginada con zoom, pestañas Problemas / KDP / Accesibilidad, exportación PDF/EPUB, puertas de plan (`gate`). Solo depende de `StudioHost` (`src/app/host.ts`): `source()`, `listBooks()`, `save()`, `store`, `ask()`, `notify()`, `openSource?()`, `renderEmpty?()`.
 - **Host web** (`src/web/main.ts`): abre una carpeta (File System Access en Chromium, `<input webkitdirectory>` en el resto), recuerda el handle en IndexedDB (`book-studio` v1, store `handles`), ajustes en `localStorage`, descargas con `<a download>`. Muestras `oz` y `leyendas`.
 - **Pestaña KDP** (`src/app/kdp-panel.ts`): preflight, portada completa (lomo, sangrado, código de barras; `engine/cover/`) y hoja de metadatos KDP (`engine/kdp-sheet.ts`). Las tres son Pro (`entitlements.ts`), verlas es gratis.
-- **Calidad**: 19 ficheros vitest, `tools/kdp-check.ts`, `npm run epubcheck` (EPUBCheck 5.2.1) en `pages.yml`, plantilla `templates/starter-book/`.
+- **Calidad**: 19 ficheros vitest, `scripts/kdp-check.ts`, `npm run epubcheck` (EPUBCheck 5.2.1) en `pages.yml`, plantilla `templates/starter-book/`.
 
 Huecos que impiden ser «app completa»:
 
@@ -150,7 +150,7 @@ Total: 11 PRs, ~15–18 sesiones. A y B pueden ir en paralelo tras A3 (B depende
 - **Unit (vitest, Node)**: todo `src/project/` (ops, to/from vault, zip, importadores, checklist); paridad de diccionarios en/es; migración IndexedDB con `fake-indexeddb` (devDependency) para `web/store.ts`.
 - **Equivalencia con el motor**: el mismo libro abierto como carpeta (`tests/helpers/fsVault.ts`) y como proyecto debe dar el mismo número de páginas y el mismo texto de página (`pageText` de `layout/index.ts`).
 - **e2e Playwright** (Chromium en CI; WebKit manual antes de anunciar): (1) nuevo libro → 3 capítulos → reordenar → metadatos → portada → recargar → exportar PDF y EPUB; (2) importar docx; (3) offline; (4) idioma es; (5) móvil 390 px.
-- **kdp-check** (`tools/kdp-check.ts`) sobre cada PDF que descarga el e2e; **EPUBCheck** (`npm run epubcheck`) sobre cada EPUB: 0 errores, 0 avisos.
+- **kdp-check** (`scripts/kdp-check.ts`) sobre cada PDF que descarga el e2e; **EPUBCheck** (`npm run epubcheck`) sobre cada EPUB: 0 errores, 0 avisos.
 - **axe** en cada pantalla nueva (proyectos, editor, metadatos, diálogos), escritorio y 390 px: 0 violaciones serias/críticas; objetivos táctiles ≥24 px (hay una deuda conocida con casillas en móvil: arreglarla en A4).
 - **Puertas existentes en cada PR**: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` (plugin), `npm run build:web`, `epubcheck`. `tests/release-build.test.ts` y `tests/entitlements.test.ts` no se editan.
 
@@ -170,6 +170,6 @@ Total: 11 PRs, ~15–18 sesiones. A y B pueden ir en paralelo tras A3 (B depende
 
 ## 8. Tres ideas nuevas
 
-1. **«Libro como código»**: CLI `npx book-studio build <carpeta>` y una GitHub Action que genera PDF+EPUB y pasa kdp-check/EPUBCheck en cada push. Reutiliza `tools/render-sample.ts`; nicho de autores-desarrolladores, cero soporte de UI, encaja con Claimable/plugin-inspector.
+1. **«Libro como código»**: CLI `npx book-studio build <carpeta>` y una GitHub Action que genera PDF+EPUB y pasa kdp-check/EPUBCheck en cada push. Reutiliza `scripts/render-sample.ts`; nicho de autores-desarrolladores, cero soporte de UI, encaja con Claimable/plugin-inspector.
 2. **Exportar «muestra para lectores beta (ARC)»**: un EPUB/PDF con los N primeros capítulos, marca «Copia de lectura» y una página final con enlace a la tienda. Un botón, reutiliza el pipeline y las ediciones.
 3. **Revisión de estilo offline**: palabras repetidas cercanas, comillas/rayas mezcladas, nombres de personajes con grafías distintas, capítulos muy desiguales; listado en la pestaña Problemas con salto a la línea del editor. Todo local, en/es, sin IA ni red.

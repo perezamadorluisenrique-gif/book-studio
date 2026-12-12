@@ -3,7 +3,7 @@ import { builtinModules } from "node:module";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { lazyChunks } from "./tools/lazy-chunks.mjs";
+import { lazyChunks } from "./scripts/lazy-chunks.mjs";
 
 const production = process.argv[2] === "production";
 const only = process.argv[3]; // "plugin" | "web" | undefined (both)

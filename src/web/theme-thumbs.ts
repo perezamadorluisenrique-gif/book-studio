@@ -9,6 +9,7 @@ import { bookOrder } from "../project/ops";
 import { chapterById, type Project } from "../project/model";
 import { projectToVault } from "../project/to-vault";
 import { PagePainter } from "../preview/canvas";
+import { h } from "../app/dom";
 
 /** How much of the chapter is set: enough to fill a page in any style. */
 const EXCERPT = 3500;
@@ -36,7 +37,7 @@ export async function themeThumbnail(p: Project, theme: string, trim: string, fo
     const layout = layoutBook(book, fonts, { hyphenator: book.settings.hyphenate ? await loadHyphenator(book.meta.language) : null });
     const page = layout.pages.find((pg) => pg.role === "opener") ?? layout.pages.find((pg) => pg.role === "body");
     if (!page) return null;
-    const canvas = document.createElement("canvas");
+    const canvas = h("canvas");
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     await new PagePainter(fonts, book.images).paint(canvas, layout, page, { scale: width / layout.widthPt, dpr });
     canvas.style.width = `${width}px`;

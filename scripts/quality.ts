@@ -11,7 +11,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { FontSet } from "../src/engine/fonts";
-import { baselineOf, DEFECTS, measureAll, measureStyles, styleBaselineOf } from "./quality-books";
+import { baselineOf, DEFECTS, measureAll, measureBook, measureStyles, styleBaselineOf, TABLE_BOOK } from "./quality-books";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const say = (line: string): void => void process.stdout.write(`${line}\n`);
@@ -27,6 +27,12 @@ for (const r of results) {
   const q = r.quality;
   say(`| ${r.book} | ${r.pages} | ${q.lines} | ${DEFECTS.map((d) => q[d]).slice(0, 8).join(" | ")} | ${q.hyphens} | ${q.longPages} | ${r.ms} |`);
 }
+
+const tables = await measureBook(root, TABLE_BOOK, fonts);
+say("");
+say(`| Book | Pages | Overlapping words |`);
+say(`|---|---|---|`);
+for (const r of [...results, tables]) say(`| ${r.book} | ${r.pages} | ${r.overlaps} |`);
 
 const styles = await measureStyles(root, fonts);
 say("");

@@ -7,6 +7,7 @@ import type { CoverDesign } from "../engine/cover/design";
 import { coverInfo, templateById } from "../engine/cover/templates";
 import type { FontSet } from "../engine/fonts";
 import { PagePainter } from "../preview/canvas";
+import { h } from "../app/dom";
 
 export interface CoverBase {
   built: Built;
@@ -31,13 +32,13 @@ export async function coverThumbnail(base: CoverBase, id: string, width: number)
     const cover = composeCover(withDesign, base.fonts, base.built.layout.pages.length);
     const g = cover.geometry;
     // Paint the whole sheet, then keep the front panel (without bleed).
-    const sheet = document.createElement("canvas");
+    const sheet = h("canvas");
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const scale = width / (g.front.w * 72);
     const painter = new PagePainter(base.fonts, book.images);
     await painter.paint(sheet, cover.layout, cover.layout.pages[0], { scale, dpr, paper: "#ffffff" });
     painter.dispose();
-    const out = document.createElement("canvas");
+    const out = h("canvas");
     out.width = Math.round(g.front.w * 72 * scale * dpr);
     out.height = Math.round(g.front.h * 72 * scale * dpr);
     out.getContext("2d")?.drawImage(sheet, g.front.x * 72 * scale * dpr, g.front.y * 72 * scale * dpr, out.width, out.height, 0, 0, out.width, out.height);

@@ -39,6 +39,13 @@ const COVER_WIDTH = 120;
 const LANGUAGES = ["en", "es", "fr", "de", "it", "pt", "ca", "gl", "nl"];
 const THUMB_WIDTH = 110;
 
+/** Keeps `is-checked` on the label whose radio is chosen, so the style picker needs no `:has()` selector. */
+function markChecked(grid: HTMLElement): void {
+  grid.addEventListener("change", () => {
+    for (const label of Array.from(grid.children)) label.classList.toggle("is-checked", !!label.querySelector("input:checked"));
+  });
+}
+
 export class Wizard {
   /** What the Word import left out, shown on step 1 (kept for this visit only). */
   private report: string[] = [];
@@ -132,6 +139,7 @@ export class Wizard {
     const options = THEMES.filter((x) => themeAllowed(plan, x.id));
     const trim = p.settings.trim || DEFAULT_TRIM;
     const grid = h("div", { cls: "wiz-styles" });
+    markChecked(grid);
     const fieldset = h("fieldset", { cls: "wiz-group" }, h("legend", { text: t("wiz.styleLegend") }), grid);
     const gen = this.gen;
     for (const th of options) {
@@ -142,7 +150,7 @@ export class Wizard {
         if (now && input.checked) this.deps.change(setSetting(now, "theme", th.id, Date.now()), ["theme"]);
       });
       const slot = h("span", { cls: "wiz-thumb", attr: { "aria-hidden": "true" } });
-      grid.append(h("label", { cls: "wiz-style" }, h("span", { cls: "wiz-style-name" }, input, ` ${th.name}`), slot));
+      grid.append(h("label", { cls: ["wiz-style", input.checked && "is-checked"] }, h("span", { cls: "wiz-style-name" }, input, ` ${th.name}`), slot));
       void this.deps.thumbnail(p, th.id, trim, THUMB_WIDTH).then((canvas) => {
         if (canvas && gen === this.gen) slot.append(canvas);
       });
@@ -190,6 +198,7 @@ export class Wizard {
   private step4(body: HTMLElement, p: Project): void {
     const current = p.coverDesign?.template ?? "";
     const grid = h("div", { cls: "wiz-styles wiz-covers" });
+    markChecked(grid);
     const gen = this.gen;
     for (const id of GUIDE_COVERS) {
       const tpl = COVER_TEMPLATES.find((x) => x.id === id);
@@ -205,7 +214,7 @@ export class Wizard {
         });
       });
       const slot = h("span", { cls: "wiz-thumb", attr: { "aria-hidden": "true" } });
-      grid.append(h("label", { cls: "wiz-style" }, h("span", { cls: "wiz-style-name" }, input, ` ${name}`), slot));
+      grid.append(h("label", { cls: ["wiz-style", input.checked && "is-checked"] }, h("span", { cls: "wiz-style-name" }, input, ` ${name}`), slot));
       void this.deps.coverThumbnail(id, COVER_WIDTH).then((canvas) => {
         if (canvas && gen === this.gen) slot.append(canvas);
       });

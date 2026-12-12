@@ -1,5 +1,5 @@
 Bundled fonts (all SIL Open Font License 1.1, no Reserved Font Names).
-Rebuilt by tools/build-fonts.py: pinned to static weights and subset to Latin.
+Rebuilt by scripts/build-fonts.py: pinned to static weights and subset to Latin.
 
 == ebgaramond ==
 Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
@@ -115,5 +115,5 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 == stixtwomath ==
 Copyright 2001-2021 The STIX Fonts Project Authors (https://github.com/stipub/stixfonts)
-Subset to formula glyphs by tools/make-math-fonts.py (the Italic file points the Latin letters and
+Subset to formula glyphs by scripts/make-math-fonts.py (the Italic file points the Latin letters and
 lower-case Greek at the Mathematical Italic glyphs).

@@ -37,20 +37,19 @@ export const SAFE = 0.25;
 export const SPINE_SAFE = 0.0625;
 export const BARCODE = { w: 2, h: 1.2 } as const;
 
-// Hardcover (case laminate) cover sheet. Checked on 2026-11-17 against KDP's "Create a Hardcover Cover" help
-// (kdp.amazon.com/en_US/help/topic/GDTKFJPNQCBTMRV6) and "Hardcover print elements" (GKZVNAAFYWVKZWL8):
-//   - the cover file wraps around a 2 mm case board: the file runs 15 mm (0.591 in) past the edge of the cover.
-//     The page prints "0.51"" next to "(15 mm)"; we follow the millimetres, which agree with 0.591;
-//   - 10 mm (0.394 in) of hinge between the spine and the safe area on the front and back covers;
-//   - barcode 2 in × 1.2 in, at least 0.76 in from the bottom and 0.25 in from the hinge; same size in the
-//     lower right of the back cover when KDP assigns the ISBN;
-//   - a black-and-white headband on the spine from 120 pages.
-// NOT on those pages (they send the author to KDP's cover calculator): the spine width per page for a hardcover,
-// the sheet's total width and height, and the spine text minimum. Unverified, from a third-party calculator that
-// matches the 15 mm and 10 mm above: sheet width = 2 trim + spine + 0.394 + 2 × 0.591, height = trim + 0.236 +
-// 2 × 0.591 (the board is a little taller than the pages); the paperback spine factors are reused. Until the
-// numbers are checked against KDP's own template the cover says so in its findings.
-export const HARDCOVER_COVER = { wrap: 0.591, hinge: 0.394, boardExtra: 0.236, verified: false } as const;
+// Hardcover (case laminate) cover sheet. KDP's help ("Create a Hardcover Cover", kdp.amazon.com/en_US/help/topic/
+// GDTKFJPNQCBTMRV6) gives the 15 mm wrap and the 10 mm hinge and sends authors to the cover calculator for the rest.
+// Measured on 2026-11-30 against that calculator (kdp.amazon.com/cover-calculator) and its downloaded template, for
+// the five hardcover sizes, the three papers and 75 to 550 pages: tests/fixtures/kdp-cover-calculator.json, re-read
+// with `node scripts/kdp-calculator.mjs`. Every reading matches these figures to KDP's 3 decimals:
+//   - each board is the trim plus 5 mm across and 6 mm up and down, centred on the pages;
+//   - the sheet runs 15 mm past every edge of the boards (the wrap);
+//   - the spine is the paperback spine for the paper plus 4.8 mm for the case;
+//   - the 10 mm hinge lies on each board beside the spine: no text and no barcode there;
+//   - the barcode box sits 0.25 in from the hinge and 0.375 in above the bottom of the board.
+// NOT given by KDP for hardcovers: the spine text minimum; the paperback one is kept.
+const MM = 1 / 25.4;
+export const HARDCOVER_COVER = { wrap: 15 * MM, hinge: 10 * MM, boardWidthExtra: 5 * MM, boardExtra: 6 * MM, spineExtra: 4.8 * MM, barcodeFromHinge: 0.25, barcodeFromBottom: 0.375 } as const;
 
 export const spineWidth = (pages: number, paper: Paper = "white"): number => pages * SPINE_PER_PAGE[paper];
 
@@ -80,8 +79,9 @@ export interface CoverGeometry {
   spineText: boolean;
   /** "hardcover" for a case-laminate sheet; absent for a paperback. */
   binding?: Binding;
-  /** False when the sheet's figures come from no KDP page (hardcover). */
-  verified?: boolean;
+  /** Hardcover: the boards the sheet wraps round, and the hinge on each beside the spine (inches). */
+  boards?: { back: Box; front: Box };
+  hinge?: number;
 }
 
 export function coverGeometry(trim: Trim, pages: number, paper: Paper = "white", binding: Binding = "paperback"): CoverGeometry {
@@ -102,16 +102,25 @@ export function coverPixels(g: CoverGeometry, ppi = 300): { width: number; heigh
   return { width: Math.ceil(g.width * ppi), height: Math.ceil(g.height * ppi) };
 }
 
+/** Spine of a hardcover: the pages plus the case. */
+export const hardcoverSpineWidth = (pages: number, paper: Paper = "white"): number => spineWidth(pages, paper) + HARDCOVER_COVER.spineExtra;
+
 function hardcoverGeometry(trim: Trim, pages: number, paper: Paper): CoverGeometry {
-  const { wrap, hinge, boardExtra, verified } = HARDCOVER_COVER;
-  const spine = spineWidth(pages, paper);
-  const width = 2 * wrap + 2 * trim.width + hinge + spine;
-  const height = trim.height + boardExtra + 2 * wrap;
+  const { wrap, hinge, boardWidthExtra, boardExtra, barcodeFromHinge, barcodeFromBottom } = HARDCOVER_COVER;
+  const spine = hardcoverSpineWidth(pages, paper);
+  const boardW = trim.width + boardWidthExtra;
+  const boardH = trim.height + boardExtra;
+  const width = 2 * wrap + 2 * boardW + spine;
+  const height = boardH + 2 * wrap;
+  // Panels are trim-sized, on the boards: flush with the outer edge, 5 mm short of the spine, centred up and down.
   const y = wrap + boardExtra / 2;
+  const backBoard: Box = { x: wrap, y: wrap, w: boardW, h: boardH };
+  const spineBox: Box = { x: wrap + boardW, y, w: spine, h: trim.height };
+  const frontBoard: Box = { x: spineBox.x + spine, y: wrap, w: boardW, h: boardH };
   const back: Box = { x: wrap, y, w: trim.width, h: trim.height };
-  const spineBox: Box = { x: wrap + trim.width + hinge / 2, y, w: spine, h: trim.height };
-  const front: Box = { x: wrap + trim.width + hinge + spine, y, w: trim.width, h: trim.height };
-  const frontBleed: Box = { x: front.x, y: 0, w: trim.width + wrap, h: height };
-  const barcode: Box = { x: back.x + back.w - SAFE - BARCODE.w, y: back.y + back.h - SAFE - BARCODE.h, w: BARCODE.w, h: BARCODE.h };
-  return { pages, paper, trim, bleed: wrap, spine, width, height, back, spineBox, front, frontBleed, barcode, spineText: pages >= SPINE_TEXT_MIN_PAGES, binding: "hardcover", verified };
+  const front: Box = { x: frontBoard.x + boardWidthExtra, y, w: trim.width, h: trim.height };
+  // The front image runs from the spine fold over the whole board and its wrap, or the hinge shows a strip of the back.
+  const frontBleed: Box = { x: frontBoard.x, y: 0, w: boardW + wrap, h: height };
+  const barcode: Box = { x: spineBox.x - hinge - barcodeFromHinge - BARCODE.w, y: wrap + boardH - barcodeFromBottom - BARCODE.h, w: BARCODE.w, h: BARCODE.h };
+  return { pages, paper, trim, bleed: wrap, spine, width, height, back, spineBox, front, frontBleed, barcode, spineText: pages >= SPINE_TEXT_MIN_PAGES, binding: "hardcover", boards: { back: backBoard, front: frontBoard }, hinge };
 }

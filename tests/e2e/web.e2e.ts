@@ -9,10 +9,10 @@ import { deflateSync, crc32 } from "node:zlib";
 import JSZip from "jszip";
 import { chromium, type Browser, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { PRO_INCLUDED } from "../src/edition";
-import { trimById } from "../src/engine/trims";
-import { imageSize } from "../src/project/cover-image";
-import { checkKdpPdf } from "../tools/kdp-check";
+import { PRO_INCLUDED } from "../../src/edition";
+import { trimById } from "../../src/engine/trims";
+import { imageSize } from "../../src/project/cover-image";
+import { checkKdpPdf } from "../../scripts/kdp-check";
 import { serve } from "./serve";
 
 let browser: Browser;
@@ -829,7 +829,7 @@ describe("web app, import a manuscript", () => {
     const page = await context.newPage();
     await page.goto(base);
     await page.getByRole("button", { name: "My books" }).click();
-    await page.getByLabel("Text file").setInputFiles(new URL(`../tests/fixtures/docx/${file}`, import.meta.url).pathname);
+    await page.getByLabel("Text file").setInputFiles(new URL(`../fixtures/docx/${file}`, import.meta.url).pathname);
     await page.getByRole("button", { name: "Import as a new book" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
@@ -845,7 +845,7 @@ describe("web app, import a manuscript", () => {
     const page = await context.newPage();
     await page.goto(base);
     await page.getByRole("button", { name: "My books" }).click();
-    await page.getByLabel("Text file").setInputFiles(new URL("../tests/fixtures/docx/word-like.docx", import.meta.url).pathname);
+    await page.getByLabel("Text file").setInputFiles(new URL("../fixtures/docx/word-like.docx", import.meta.url).pathname);
     await page.getByRole("button", { name: "Import as a new book" }).click();
     // The report lists the word count, what was kept and what was left out.
     const dialog = page.getByRole("dialog");
@@ -905,7 +905,7 @@ describe("web app, import a manuscript", () => {
 });
 
 describe("web app, first screen", () => {
-  const DOCX = new URL("../tests/fixtures/docx/spanish-patterns.docx", import.meta.url).pathname;
+  const DOCX = new URL("../fixtures/docx/spanish-patterns.docx", import.meta.url).pathname;
 
   it("turns a Word file dropped on the empty first screen into a book with its preview and a working PDF button", async () => {
     const context = await browser.newContext({ locale: "es-ES" });
@@ -1751,7 +1751,7 @@ describe("web app, cover designer", () => {
     const page = await (await browser.newContext({ locale: "en-US" })).newPage();
     await startBook(page, "Cover picture");
     const dialog = await openDesigner(page);
-    await dialog.locator("#cv-file").setInputFiles(new URL("../sample/oz/images/cover.jpg", import.meta.url).pathname);
+    await dialog.locator("#cv-file").setInputFiles(new URL("../../sample/oz/images/cover.jpg", import.meta.url).pathname);
     await dialog.locator("#cv-zoom").waitFor();
     await dialog.locator("#cv-zoom").fill("2");
     await dialog.locator("#cv-dim").fill("0.4");
@@ -1871,6 +1871,30 @@ describe("free KDP tools", () => {
     const [pdfBook] = await Promise.all([page.waitForEvent("download", { timeout: 90_000 }), page.getByRole("button", { name: "Export print PDF" }).click()]);
     const r = await checkKdpPdf(new Uint8Array(await readFile(await pdfBook.path())), trimById("7x10")!, { bleed: false });
     expect(r.errors).toEqual([]);
+    await context.close();
+  });
+
+  it("opens the app with the size and style of a template page already set", async () => {
+    const context = await browser.newContext({ locale: "en-US" });
+    const page = await context.newPage();
+    await page.goto(`${base}en/book-templates/`);
+    await page.getByRole("link", { name: "Start a memoir" }).click();
+    await page.waitForURL(/\?start=import&trim=5\.5x8\.5&theme=memoir$/);
+    await page.getByLabel("Or paste the text").fill("# One\n\nA first chapter.\n");
+    await page.getByRole("button", { name: "Import as a new book" }).click();
+    await page.locator("#ed-text").waitFor();
+    const settings = await page.evaluate(
+      () =>
+        new Promise<Record<string, string>>((ok) => {
+          const open = indexedDB.open("book-studio");
+          open.onsuccess = () => {
+            const all = open.result.transaction("projects").objectStore("projects").getAll();
+            all.onsuccess = () => ok((all.result[0] as { settings: Record<string, string> }).settings);
+          };
+        }),
+    );
+    expect(settings.trim).toBe("5.5x8.5");
+    expect(settings.theme).toBe("memoir");
     await context.close();
   });
 

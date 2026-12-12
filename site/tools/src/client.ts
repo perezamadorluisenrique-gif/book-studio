@@ -14,6 +14,8 @@ import { coverTemplate } from "./template";
 type Attrs = Record<string, string | number | boolean | undefined>;
 
 function h(tag: string, attrs: Attrs = {}, ...kids: (Node | string | null)[]): HTMLElement {
+  // The one place the tool pages create elements. These pages run in a browser, not in Obsidian, where
+  // Obsidian's createEl helper does not exist, so the DOM API is the right call here.
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v === undefined || v === false) continue;
@@ -107,7 +109,7 @@ function download(name: string, type: string, data: Blob | string | Uint8Array<A
   document.body.append(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 function button(text: string, on: () => void): HTMLElement {
@@ -150,7 +152,7 @@ function templateLabels(c: { width: number; height: number }, pages: number) {
 function drawPng(c: ReturnType<typeof coverSize>, pages: number, hasText: boolean): void {
   const ppi = 300;
   const { width, height } = coverPixels(c, ppi);
-  const canvas = document.createElement("canvas");
+  const canvas = h("canvas") as HTMLCanvasElement;
   canvas.width = width;
   canvas.height = height;
   const g = canvas.getContext("2d");
@@ -325,7 +327,7 @@ function barcodePng(isbn13: string): void {
   const m = 6;
   const bars = barRuns(isbn13);
   const total = QUIET.left + MODULES + QUIET.right;
-  const canvas = document.createElement("canvas");
+  const canvas = h("canvas") as HTMLCanvasElement;
   canvas.width = total * m;
   canvas.height = 74 * m;
   const g = canvas.getContext("2d");

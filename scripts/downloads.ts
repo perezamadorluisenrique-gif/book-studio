@@ -1,8 +1,9 @@
 // Builds the site's sample downloads: for each book in sample/, the print PDF
 // and the EPUB (free plan, so they show what anyone gets without paying) and a
 // zip of the Markdown source folder. Every PDF must pass the KDP check, or the
-// build fails and the site is not deployed. EPUBCheck runs separately
-// (tools/epubcheck.sh) because it needs Java.
+// build fails and the site is not deployed. So must their cover sheets (paperback,
+// and hardcover where KDP prints one). EPUBCheck runs separately
+// (scripts/epubcheck.sh) because it needs Java.
 //
 //   npm run downloads            # writes dist/web/downloads/
 //   npm run downloads -- out/x   # another folder
@@ -10,12 +11,14 @@
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import JSZip from "jszip";
-import { buildBook, ebookBlockers, exportEpub, exportPdf, pdfBlockers } from "../src/app/pipeline";
+import { buildBook, ebookBlockers, exportCover, exportEpub, exportPdf, pdfBlockers } from "../src/app/pipeline";
+import { coverGeometry } from "../src/engine/cover/geometry";
 import { FontSet } from "../src/engine/fonts";
 import { isManifestFrontmatter } from "../src/engine/manifest";
 import { splitFrontmatter } from "../src/engine/markdown";
 import { fsVault } from "../tests/helpers/fsVault";
-import { checkKdpPdf } from "./kdp-check";
+import { HARDCOVER } from "../src/engine/trims";
+import { checkKdpCoverPdf, checkKdpPdf } from "./kdp-check";
 
 const say = (line: string): void => void process.stdout.write(`${line}\n`);
 const out = process.argv[2] ?? "dist/web/downloads";
@@ -68,6 +71,17 @@ for (const id of readdirSync("sample").sort()) {
   for (const e of check.errors) say(`  KDP error in ${id}: ${e}`);
   if (check.errors.length) failed = true;
   save("pdf", pdf.name, pdf.data);
+
+  // The cover sheets are checked but not published: the paperback one, and the hardcover one when KDP prints this
+  // book as a hardcover. Their sizes are KDP's cover calculator's (tests/kdp-calculator.test.ts).
+  const sheets = [coverGeometry(layout.trim, layout.pages.length, book.settings.paper)];
+  if (HARDCOVER.trims.includes(layout.trim.id) && layout.pages.length >= HARDCOVER.minPages && layout.pages.length <= HARDCOVER.maxPages) sheets.push(coverGeometry(layout.trim, layout.pages.length, book.settings.paper, "hardcover"));
+  for (const geometry of sheets) {
+    const cover = await exportCover(built, fonts, { geometry });
+    const c = await checkKdpCoverPdf(cover.data, geometry);
+    for (const e of c.errors) say(`  KDP cover error in ${id} (${geometry.binding ?? "paperback"}): ${e}`);
+    if (c.errors.length) failed = true;
+  }
 
   const epub = await exportEpub(built, fonts, "free", { claim: true });
   save("epub", epub.name, epub.data);

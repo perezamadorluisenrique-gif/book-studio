@@ -3,14 +3,14 @@
 // are passed in, so these functions always give the same result for the same input.
 
 import { SECTION_ORDER, type Project, type ProjectChapter, type ProjectSection, type SectionKind } from "./model";
-import { starterBook } from "./starter";
+import { isTemplateId, templateBook, type TemplateId } from "./templates";
 
 export interface NewProject {
   id: string;
   name: string;
   now: number;
-  /** Start from the Starter Book template instead of an empty book. */
-  template?: boolean;
+  /** Start from a template instead of an empty book: `true` is the Starter Book, or the id of a template (novel, memoir…). */
+  template?: boolean | TemplateId;
   language?: string;
   /** The title of the single chapter of an empty book. */
   firstChapterTitle?: string;
@@ -19,7 +19,7 @@ export interface NewProject {
 export function createProject(o: NewProject): Project {
   const name = o.name.trim() || "Untitled";
   if (o.template) {
-    const s = starterBook();
+    const s = templateBook(isTemplateId(o.template) ? o.template : "starter", o.language);
     return { id: o.id, name, ...s, meta: { ...s.meta, title: name }, updatedAt: o.now };
   }
   const first: ProjectChapter = { id: "c1", title: o.firstChapterTitle ?? "Chapter One", body: "" };

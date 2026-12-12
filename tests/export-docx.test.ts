@@ -9,7 +9,7 @@ import { vaultToProjects, type ImportFiles } from "../src/project/from-vault";
 import { importDocx } from "../src/project/import-docx";
 import { projectFromImport, importText } from "../src/project/import-text";
 import { pngHeader } from "./helpers/png";
-import { BENCH_BOOKS } from "../tools/quality-books";
+import { BENCH_BOOKS } from "../scripts/quality-books";
 import { parseXml } from "./docx-helper";
 
 const root = new URL("..", import.meta.url).pathname;

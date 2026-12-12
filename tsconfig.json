@@ -23,8 +23,7 @@
   "include": [
     "src/**/*.ts",
     "tests/**/*.ts",
-    "tools/**/*.ts",
-    "e2e/**/*.ts",
+    "scripts/**/*.ts",
     "vitest.e2e.config.ts",
     "src/types.d.ts",
     "site/**/*.ts"

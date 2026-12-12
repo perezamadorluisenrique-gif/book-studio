@@ -4,6 +4,20 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.4.1
+
+- Cleaner code for the directory review: build scripts moved to scripts/, no !important or :has in the styles.
+
+## 0.4.0
+
+- Hardcover cover sheets now match KDP's own cover calculator for every hardcover size, paper and page count: the spine is 4.8 mm thicker than before (the case), the boards are 5 mm wider and 6 mm taller than the trim, and the barcode box sits 0.25 in from the hinge as in KDP's template. The cover no longer asks you to check its size in KDP's calculator.
+- The site build also checks each sample's paperback and hardcover cover PDF (one page, KDP's size, fonts embedded), and the interior's bleed box when bleed is on.
+- Footnotes: wikilinks, formulas and highlights inside a note print as text, inline notes ^[...] may hold links, and a %% in a code span or a Mermaid comment in a callout no longer hides the rest of the chapter (its footnotes included). A footnote on a chapter title gets a warning. With footnotes: page, every note prints at the foot of its page.
+- Tables: a cell never runs into the next one. Each column gets at least its longest word, a table too wide for the page is set a little smaller, and as a last resort a word too long for its column breaks.
+- New book offers five ready-made templates: novel, memoir, non-fiction, poetry and workbook.
+- Every EPUB, free too, carries the schema.org accessibility metadata.
+- Ruled lines from Word and Google Docs become scene breaks.
+
 ## 0.3.0
 
 - Mermaid diagrams: a ```mermaid block prints as a figure in the PDF and the EPUB (black-and-white theme, scaled to the text block, 300 ppi or more), with `accTitle`/`accDescr` as its description. A diagram Mermaid can't read stays as code with its message in Problems. Obsidian uses its own Mermaid; the web app downloads it only for books that have diagrams and caches it then for offline use.

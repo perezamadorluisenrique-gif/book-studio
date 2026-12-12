@@ -39,7 +39,7 @@ After a Word, Markdown or text file is dropped on the first screen, a four-step 
 
 ## Landing pages (2026-11-10)
 
-`/es/` and `/en/` are sales pages built by `tools/site.mjs` from `site/<lang>/index.md`. Their comparison table uses only the facts above; where this file has no fact about a competitor (cover, Spanish), it says "Its site doesn't say". Their before/after picture is the engine set in `plain` mode against the normal one, same book and same font (`tools/landing-shots.ts`): it shows what the engine adds, not a screenshot of any word processor. Never claim "editorial quality" or "same as Vellum".
+`/es/` and `/en/` are sales pages built by `scripts/site.mjs` from `site/<lang>/index.md`. Their comparison table uses only the facts above; where this file has no fact about a competitor (cover, Spanish), it says "Its site doesn't say". Their before/after picture is the engine set in `plain` mode against the normal one, same book and same font (`scripts/landing-shots.ts`): it shows what the engine adds, not a screenshot of any word processor. Never claim "editorial quality" or "same as Vellum".
 
 ## Sample books on the site
 
@@ -64,7 +64,7 @@ The app opens Oz by default; `app:?sample=leyendas` opens the Spanish one.
 
 ## Free KDP tools (2026-11-11)
 
-Seven calculators under `/en/tools/` and `/es/herramientas/` (spine, cover size with PDF/PNG template, printing cost and royalty, margins, trim chooser, ISBN and barcode, words to pages). Code in `site/tools/src/`, pages in `site/tools/<lang>/`, bundled into `tools/tools.js` by `tools/site.mjs`. Their numbers live only in `site/tools/data/kdp-figures.json` with the date read from KDP's four help pages (Amazon.com, USD); a test fails when that date is over 180 days old: re-read the pages and update the file. The tool pages show that date. Printing cost and royalty are Amazon.com only. The barcode box on the template is a guide: KDP's help does not publish its size. Genre lists in the trim chooser are editorial, not KDP rules. Links carry `?trim=…&paper=…` into the app (`src/project/start-link.ts`); pages cannot be passed, they come from the text.
+Seven calculators under `/en/tools/` and `/es/herramientas/` (spine, cover size with PDF/PNG template, printing cost and royalty, margins, trim chooser, ISBN and barcode, words to pages). Code in `site/tools/src/`, pages in `site/tools/<lang>/`, bundled into `tools/tools.js` by `scripts/site.mjs`. Their numbers live only in `site/tools/data/kdp-figures.json` with the date read from KDP's four help pages (Amazon.com, USD); a test fails when that date is over 180 days old: re-read the pages and update the file. The tool pages show that date. Printing cost and royalty are Amazon.com only. The barcode box on the template is a guide: KDP's help does not publish its size. Genre lists in the trim chooser are editorial, not KDP rules. Links carry `?trim=…&paper=…` into the app (`src/project/start-link.ts`); pages cannot be passed, they come from the text.
 
 Each tool page ends with the block "Do the whole book with Book Studio" (`wholeBook()` in `tools/site.mjs`): one button to the free web app with `?ref=kdp-tools` (the app ignores the parameter). It never links to Pro and the "Typeset with Book Studio" signature is not approved, so there is none.
 
@@ -72,3 +72,8 @@ Each tool page ends with the block "Do the whole book with Book Studio" (`wholeB
 
 The Ebook tab shows the book's own EPUB files (the same ones that are exported) in three frames: e-ink 6 in, phone and tablet, with three reader text sizes, dark mode and page turning. It is an approximation: each ebook reader draws the book its own way. The note "Approximate view: each ebook reader draws the book its own way." is fixed on the tab. Never write "this is how it will look on your Kindle". The view is not tested in a real reader.
 
+
+## Cover designer and new guides (2026-11-29)
+
+The web app has a cover designer: 20 templates, generative backgrounds, text and image layers, undo, snapping, back-cover photo, export to PDF (KDP), JPG (ebook) and PNG (social). It is simple, with no photo editing. Warnings fire for text outside the safe zone and for images with too few pixels. Hardcover sheets use a 15 mm wrap and a 10 mm hinge; their total size, spine (paperback spine plus 4.8 mm), boards (trim plus 5 mm across, 6 mm up and down) and barcode place were measured against KDP's cover calculator on 2026-11-30 (`tests/fixtures/kdp-cover-calculator.json`, re-read with `node scripts/kdp-calculator.mjs`). Guides added: `free-vellum-alternative`, `word-to-kdp-book`, `make-a-kdp-cover` (en) and their Spanish pairs. Never claim "no cover designer" again.
+- Template page `book-templates` / `plantillas-libro-kdp`: links carry `?start=import&trim=..&theme=..` (free themes only, `src/project/start-link.ts`).

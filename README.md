@@ -205,9 +205,9 @@ npm test               # Vitest: parsing, layout, EPUB, audit, KDP check, guide 
 npm run sample         # render the sample book to out/ from the command line
 ```
 
-The guide pages are Markdown in `site/en/` and `site/es/`, built by `tools/site.mjs` (no JavaScript on the pages, no requests to other hosts). Their facts and sources are in `docs/web-launch/FACTS.md`.
+The guide pages are Markdown in `site/en/` and `site/es/`, built by `scripts/site.mjs` (no JavaScript on the pages, no requests to other hosts). Their facts and sources are in `docs/web-launch/FACTS.md`.
 
-`npm run sample` runs the same pipeline from Node, which helps when checking output. Its script, `tools/render-sample.ts`, is a development tool that reads and writes files with `node:fs` and `node:path`; it is not part of the plugin, which never touches the file system outside Obsidian's vault API:
+`npm run sample` runs the same pipeline from Node, which helps when checking output. Its script, `scripts/render-sample.ts`, is a development tool that reads and writes files with `node:fs` and `node:path`; it is not part of the plugin, which never touches the file system outside Obsidian's vault API:
 
 ```sh
 npm run sample -- path/to/folder
@@ -223,7 +223,7 @@ src/preview/   Canvas renderer for the paged preview
 src/obsidian/  Plugin entry: view, commands, settings, vault access
 src/web/       Web app entry: folder picker, downloads, local storage
 tests/         Vitest suites
-tools/         Command-line renderer
+scripts/       Command-line renderer and build scripts
 sample/oz/     The sample book
 fonts/         Bundled typefaces
 ```

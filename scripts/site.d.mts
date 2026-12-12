@@ -1,4 +1,4 @@
-// Types for tools/site.mjs, a plain ESM build script, so the tests can import it.
+// Types for scripts/site.mjs, a plain ESM build script, so the tests can import it.
 
 export interface SitePage {
   title: string;

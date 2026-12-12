@@ -17,7 +17,7 @@ export interface EpubOptions {
   accessiblePack: boolean;
   /** The print layout; with the accessibility pack its pages become the EPUB page list. */
   layout?: Layout;
-  /** The audit behind the accessibility metadata (accessibility pack only). */
+  /** The audit behind the accessibility metadata (free and pack: the schema.org metadata is free; the page list and the conformance claim are the pack's). */
   audit?: AuditResult;
   /** Claim EPUB Accessibility 1.1 / WCAG 2.1 AA. Only honored when the audit passed. */
   claimConformance?: boolean;
@@ -786,7 +786,7 @@ export async function epubParts(book: Book, opts: EpubOptions): Promise<Map<stri
   navBody += `<nav epub:type="landmarks" id="landmarks" hidden="hidden">\n<ol>\n${landmarks.map(([type, href, label]) => `  <li><a epub:type="${type}" href="${href}">${esc(label)}</a></li>\n`).join("")}</ol>\n</nav>\n`;
   const pageList = markers.written;
   if (pageList.length) {
-    navBody += `<nav epub:type="page-list" id="page-list" hidden="hidden">\n<ol>\n${pageList.map((p) => `  <li><a href="${p.href === "nav.xhtml" ? "" : p.href}#page-${esc(p.label)}">${esc(p.label)}</a></li>\n`).join("")}</ol>\n</nav>\n`;
+    navBody += `<nav epub:type="page-list" id="page-list" hidden="hidden">\n<ol>\n${pageList.map((p) => `  <li><a href="${p.href}#page-${esc(p.label)}">${esc(p.label)}</a></li>\n`).join("")}</ol>\n</nav>\n`;
   }
   const navDoc: XDoc = { id: "nav", href: "nav.xhtml", content: xhtml(s.contents, lang, navBody, { matter: "front", cssHref: "css/book.css" }), linear: settings.toc, properties: "nav" };
   docs.splice(navIndex, 0, navDoc);
@@ -814,7 +814,7 @@ export async function epubParts(book: Book, opts: EpubOptions): Promise<Map<stri
     const source = meta.isbnPrint ? `urn:isbn:${isbnDigits(meta.isbnPrint)}` : `${meta.title} (print edition)`;
     md.push(`<dc:source id="print-source">${esc(source)}</dc:source>`, `<meta refines="#print-source" property="source-of">pagination</meta>`);
   }
-  if (pack && opts.audit) {
+  if (opts.audit) {
     const a = opts.audit;
     for (const v of a.accessMode) md.push(`<meta property="schema:accessMode">${v}</meta>`);
     for (const v of a.accessModeSufficient) md.push(`<meta property="schema:accessModeSufficient">${v}</meta>`);
@@ -823,7 +823,7 @@ export async function epubParts(book: Book, opts: EpubOptions): Promise<Map<stri
     for (const v of features) md.push(`<meta property="schema:accessibilityFeature">${v}</meta>`);
     for (const v of a.accessibilityHazard) md.push(`<meta property="schema:accessibilityHazard">${v}</meta>`);
     md.push(`<meta property="schema:accessibilitySummary">${esc(meta.accessibilitySummary ?? a.summary)}</meta>`);
-    if (a.passed && opts.claimConformance) {
+    if (pack && a.passed && opts.claimConformance) {
       const certifier = opts.certifiedBy ?? meta.publisher ?? meta.authors.join(", ");
       md.push(`<meta property="dcterms:conformsTo" id="conformance">${CONFORMS_TO}</meta>`);
       if (certifier) md.push(`<meta property="a11y:certifiedBy" refines="#conformance">${esc(certifier)}</meta>`);

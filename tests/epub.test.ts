@@ -65,14 +65,17 @@ describe("EPUB container", () => {
 });
 
 describe("free and Pro EPUBs", () => {
-  it("free: structure and navigation, but no accessibility metadata or page list", async () => {
+  it("free: structure, navigation and the schema.org accessibility metadata, but no page list or conformance claim", async () => {
     const { data } = await exportEpub(built, fonts, "free", { claim: true });
     const { opf, nav } = await unzip(data);
     expect(nav).toContain('epub:type="toc"');
     expect(nav).toContain('epub:type="landmarks"');
     expect(nav).not.toContain('epub:type="page-list"');
-    expect(opf).not.toContain("schema:accessMode");
+    for (const p of ["accessMode", "accessModeSufficient", "accessibilityFeature", "accessibilityHazard", "accessibilitySummary"]) expect(opf).toContain(`schema:${p}`);
+    expect(opf).not.toContain("printPageNumbers");
+    expect(opf).not.toContain("Page numbers from the print edition");
     expect(opf).not.toContain("dcterms:conformsTo");
+    expect(opf).not.toContain("a11y:certifiedBy");
   });
 
   it("Pro: metadata, print page list and the conformance claim", async () => {
@@ -83,6 +86,20 @@ describe("free and Pro EPUBs", () => {
     expect(opf).toContain('<meta property="schema:accessibilityFeature">printPageNumbers</meta>');
     expect(opf).toContain('<meta property="dcterms:conformsTo" id="conformance">EPUB Accessibility 1.1 - WCAG 2.1 Level AA</meta>');
     expect(opf).toContain(">Checker Co</meta>");
+  });
+
+  it("Pro: every page-list entry points at a page break that exists, including those in nav.xhtml itself", async () => {
+    const { data } = await exportEpub(built, fonts, "pro", { claim: true });
+    const { zip, nav } = await unzip(data);
+    const list = nav.slice(nav.indexOf('epub:type="page-list"'));
+    const links = [...list.matchAll(/<a href="([^"#]*)#([^"]+)"/g)];
+    expect(links.length).toBeGreaterThan(0);
+    for (const [, file, id] of links) {
+      // A bare "#id" would break in readers that resolve the page list outside nav.xhtml (Ace does).
+      expect(file, `entry ${id}`).not.toBe("");
+      const doc = await zip.file(file === "nav.xhtml" ? "EPUB/nav.xhtml" : `EPUB/${file}`)?.async("string");
+      expect(doc, `${file} for ${id}`).toContain(`id="${id}"`);
+    }
   });
 
   it("Pro: no claim when the author turns it off", async () => {

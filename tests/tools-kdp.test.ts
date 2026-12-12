@@ -21,7 +21,7 @@ describe("the figures fixture", () => {
   it("carries the date it was read from KDP and the pages it came from, and is not older than 180 days", () => {
     expect(FIGURES.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     const age = (Date.now() - Date.parse(FIGURES.checked)) / DAY;
-    expect(age, `the KDP figures were checked on ${FIGURES.checked}: read the four source pages again and update tools/data/kdp-figures.json`).toBeLessThan(180);
+    expect(age, `the KDP figures were checked on ${FIGURES.checked}: read the four source pages again and update site/tools/data/kdp-figures.json`).toBeLessThan(180);
     for (const url of Object.values(FIGURES.sources)) expect(url).toMatch(/^https:\/\/kdp\.amazon\.com\/en_US\/help\/topic\/[A-Z0-9]+$/);
   });
 
@@ -273,6 +273,8 @@ describe("links into the app", () => {
     expect(startSettings("?start=import&trim=7x10&paper=cream")).toEqual({ trim: "7x10", paper: "cream" });
     expect(startSettings("?trim=9x9&paper=glossy")).toEqual({});
     expect(startSettings("")).toEqual({});
+    expect(startSettings("?start=import&trim=6x9&theme=memoir")).toEqual({ trim: "6x9", theme: "memoir" });
+    expect(startSettings("?theme=thriller")).toEqual({});
     // Every link the tools can make is accepted by the app.
     for (const t of TRIMS) for (const ink of INKS) {
       const s = startSettings(appLink("", t.id, ink).slice(1));
