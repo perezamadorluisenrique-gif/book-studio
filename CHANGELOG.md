@@ -4,6 +4,10 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.5.0
+
+- Optional, static Pro tips in the studio and the web publish window. Turn them off with Show Pro tips.
+
 ## 0.4.1
 
 - Cleaner code for the directory review: build scripts moved to scripts/, no !important or :has in the styles.

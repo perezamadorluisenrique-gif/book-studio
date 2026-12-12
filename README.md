@@ -13,7 +13,7 @@ Book Studio comes in two forms that share one engine and one interface:
 - **An Obsidian plugin.** It works on the vault you write in, rebuilds the preview as you type and saves exports to a vault folder.
 - **A web app.** Open a folder of Markdown files, such as your vault, in the browser, or write a book right there: it has a chapter editor, a book-details form, a cover image, and a **Publish checklist** of what KDP still needs. You can also import a Word (`.docx`), Markdown or text manuscript. Books you write in the web app are kept in your browser only. Nothing is uploaded.
 
-Book Studio is free: unlimited books, every KDP trim size, the Classic, Modern, Elegant, Non-fiction, Large Print, Literary, Minimal, Memoir and Textbook themes, footnotes at the page foot, the full wraparound cover, the KDP preflight and details sheet, the print PDF and EPUB 3. A separate **Book Studio Pro** edition, not on sale yet, will add genre themes, a back-of-book index, editions, box sets and the accessible-EPUB pack. See [Book Studio Pro](#book-studio-pro).
+Book Studio is free: unlimited books, every KDP trim size, the Classic, Modern, Elegant, Non-fiction, Large Print, Literary, Minimal, Memoir and Textbook themes, footnotes at the page foot, the full wraparound cover, the KDP preflight and details sheet, the print PDF and EPUB 3. A separate paid edition, **[Book Studio Pro](https://perezamadorluisenrique-gif.github.io/pro/book-studio/)** (one-time payment), adds genre themes, a back-of-book index, editions, box sets and the accessible-EPUB pack. See [Book Studio Pro](#book-studio-pro).
 
 ## Features
 
@@ -145,7 +145,7 @@ In **My books**, choose *Import a manuscript* and pick a Word (`.docx`), `.md` o
 
 ## Book Studio Pro
 
-This repository and its releases are the **free edition**, and everything above is in it. Book Studio Pro is a separate, paid edition that is not on sale yet; its code is not in this repository. It will add:
+This repository and its releases are the **free edition**, and everything above is in it. [Book Studio Pro](https://perezamadorluisenrique-gif.github.io/pro/book-studio/) is a separate, paid edition (one-time payment), on sale now; its code is not in this repository. It adds:
 
 - **Genre themes**: Thriller, Romance and Fantasy, and the ones to come.
 - A **back-of-book index** built from `index-terms`.
@@ -154,9 +154,11 @@ This repository and its releases are the **free edition**, and everything above 
 
 Free, and never Pro again: every trim size, the Elegant, Non-fiction and Large Print themes, footnotes at the page foot, the **full cover** (front, spine and back with barcode space, at the size KDP expects), the **KDP preflight** (page count, margins, images, blank runs, ISBN, metadata, spine and the PDF itself, with an HTML report; it reduces rejections, and KDP's own review makes the final decision) and the **KDP details sheet** (title, description, keywords and categories ready to paste). The list lives in `src/engine/entitlements.ts`, and `tests/entitlements.test.ts` makes sure nothing an earlier version let you do is ever taken away.
 
+**Pro tips (static, inside this plugin and the web app only).** Now and then Book Studio shows one fixed line about Book Studio Pro, right where it would help, with a *Learn more* button and a *Don't show again* button. In the plugin and in the web app's studio (the settings bar above the preview) the line appears when a book uses a Pro theme, or when you choose a hardcover. In the web app it also appears once at the foot of the *Publish checklist* window, about hardcover editions, the sales kit or an EPUB for each store. A place shows its line at most once every 14 days, and never more than one at a time. The text is bundled with the app and sends nothing: no network request, no counting; the only thing kept is the date each place last showed its line, next to your other settings. *Learn more* opens the public Book Studio Pro page in your browser, with `?ref=` and the place so the page knows which line you used. Turn the lines off with **Settings → Book Studio → Show Pro tips**, or with *Don't show again* (the web app has no settings page, so there that button is the switch). The free KDP tools on the website have a link to the free web app instead; they show no Pro tips.
+
 ## Network use
 
-- The free edition makes **no network requests**: no telemetry, no analytics, no account, and your notes and books never leave your device.
+- The free edition makes **no network requests**: no telemetry, no analytics, no account, and your notes and books never leave your device. The Pro tips are fixed text and send nothing either.
 - Author: Siulved54.
 
 ## Privacy
@@ -267,6 +269,11 @@ fonts/         Bundled typefaces
 | [Claude Studio](https://obsidian.md/plugins?id=claude-studio) | Notion-style AI writing, chat and vault tools powered by your local Claude Code CLI. | [claude-studio](https://github.com/perezamadorluisenrique-gif/claude-studio) |
 | [Emoji Search](https://obsidian.md/plugins?id=emoji-search) | Insert emojis from a searchable picker or by typing a :shortcode. | [emoji-search](https://github.com/perezamadorluisenrique-gif/emoji-search) |
 | [Inline TOC](https://obsidian.md/plugins?id=inline-toc) | Show a live table of contents inside any note with a toc code block, or insert a plain Markdown one. | [inline-toc](https://github.com/perezamadorluisenrique-gif/inline-toc) |
+| [Run Code Blocks](https://obsidian.md/plugins?id=run-code-blocks) | Adds a Run button to code blocks and shows the output right below, for JavaScript, Python, shell and more. | [run-code-blocks](https://github.com/perezamadorluisenrique-gif/run-code-blocks) |
+| [Canvas Finder](https://obsidian.md/plugins?id=canvas-finder) | Fuzzy-search the cards and files on a canvas and jump straight to the match. | [canvas-finder](https://github.com/perezamadorluisenrique-gif/canvas-finder) |
+| [Folder Index Notes](https://obsidian.md/plugins?id=folder-index-notes) | Keeps an index note in each folder up to date with links to the notes and subfolders inside it. | [folder-index-notes](https://github.com/perezamadorluisenrique-gif/folder-index-notes) |
+| [Random Note Filters](https://obsidian.md/plugins?id=random-note-filters) | Open or link a random note from a folder, tag, property or the current search results. | [random-note-filters](https://github.com/perezamadorluisenrique-gif/random-note-filters) |
+| [Split by Heading](https://obsidian.md/plugins?id=split-by-heading) | Split a note into one note per heading, with links back in the source. | [split-by-heading](https://github.com/perezamadorluisenrique-gif/split-by-heading) |
 
 All of them are in the community directory: Settings -> Community plugins ->
 Browse, then search for the name. Demos and install links for every one:
