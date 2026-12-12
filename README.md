@@ -13,7 +13,7 @@ Book Studio comes in two forms that share one engine and one interface:
 - **An Obsidian plugin.** It works on the vault you write in, rebuilds the preview as you type and saves exports to a vault folder.
 - **A web app.** Open a folder of Markdown files, such as your vault, in the browser, or write a book right there: it has a chapter editor, a book-details form, a cover image, and a **Publish checklist** of what KDP still needs. You can also import a Word (`.docx`), Markdown or text manuscript. Books you write in the web app are kept in your browser only. Nothing is uploaded.
 
-Book Studio is free: unlimited books, every KDP trim size, the Classic, Modern, Elegant, Non-fiction, Large Print, Literary, Minimal, Memoir and Textbook themes, footnotes at the page foot, the full wraparound cover, the KDP preflight and details sheet, the print PDF and EPUB 3. A separate **Book Studio Pro** edition, not on sale yet, will add genre themes, a back-of-book index, editions, box sets and the accessible-EPUB pack. See [Book Studio Pro](#book-studio-pro).
+Book Studio is free: unlimited books, every KDP trim size, the Classic, Modern, Elegant, Non-fiction, Large Print, Literary, Minimal, Memoir and Textbook themes, footnotes at the page foot, the full wraparound cover, the KDP preflight and details sheet, the print PDF and EPUB 3. A separate paid edition, **[Book Studio Pro](https://perezamadorluisenrique-gif.github.io/pro/book-studio/)** (one-time payment), adds genre themes, a back-of-book index, editions, box sets and the accessible-EPUB pack. See [Book Studio Pro](#book-studio-pro).
 
 ## Features
 
@@ -145,7 +145,7 @@ In **My books**, choose *Import a manuscript* and pick a Word (`.docx`), `.md` o
 
 ## Book Studio Pro
 
-This repository and its releases are the **free edition**, and everything above is in it. Book Studio Pro is a separate, paid edition that is not on sale yet; its code is not in this repository. It will add:
+This repository and its releases are the **free edition**, and everything above is in it. [Book Studio Pro](https://perezamadorluisenrique-gif.github.io/pro/book-studio/) is a separate, paid edition (one-time payment), on sale now; its code is not in this repository. It adds:
 
 - **Genre themes**: Thriller, Romance and Fantasy, and the ones to come.
 - A **back-of-book index** built from `index-terms`.
