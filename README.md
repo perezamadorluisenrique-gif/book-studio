@@ -144,6 +144,25 @@ graph TD
 
 In **My books**, choose *Import a manuscript* and pick a Word (`.docx`), `.md` or `.txt` file, or paste the text. It becomes a new book; every `# Heading`, "Chapter 3" or "Capítulo 3" line starts a chapter. From Word it keeps headings, bold and italic, lists, quotes, footnotes, links, page breaks and PNG or JPG pictures with their alt text. It leaves out tables, text boxes, equations, comments and the table of contents, and a report lists what was left out. Old `.doc` files are not read: save them as `.docx` first.
 
+## Command line and GitHub Action
+
+Build the same free PDF and EPUB from a folder of Markdown without Obsidian or a browser: `node scripts/build-cli.mjs` makes the `book-studio` command in `out/cli/` (also on npm as `book-studio`: `npx book-studio build <folder>`).
+
+```bash
+node out/cli/book-studio.mjs build examples/technical-book --out dist
+```
+
+It writes the KDP paperback PDF and the EPUB 3, and checks the PDF against KDP's paperback rules. Options are in `scripts/cli/README.md`. In a GitHub repository that holds your book, the Action does the same and uploads the files as a workflow artifact:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: perezamadorluisenrique-gif/book-studio@v1
+  with:
+    folder: .
+```
+
+A ready-to-copy technical book with that workflow is in `examples/technical-book/`. Before a change to the CLI, run `npm run check:cli` (builds the example and runs EPUBCheck on it).
+
 ## Book Studio Pro
 
 This repository and its releases are the **free edition**, and everything above is in it. [Book Studio Pro](https://perezamadorluisenrique-gif.github.io/pro/book-studio/) is a separate, paid edition (one-time payment), on sale now; its code is not in this repository. It adds:
