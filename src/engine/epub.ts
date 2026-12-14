@@ -551,6 +551,12 @@ function bookCss(book: Book, theme: Theme, faces: { family: Family; file: FontFi
   css.push(`.toc h1 { ${t(ch.title)}; text-align: ${ch.title.align}; margin: ${em(ch.sink * 10)} 0 1.5em; font-size: ${em(ch.title.size / base)}; }`);
   css.push(".toc ol { list-style: none; padding-left: 0; margin: 0; } .toc ol ol { padding-left: 1.5em; } .toc li { margin: 0.35em 0; } .toc a { text-decoration: none; color: inherit; }");
   css.push(".notes ol { padding-left: 2em; } .notes li { margin-bottom: 0.5em; } .notes li p { text-indent: 0; } a.backlink { text-decoration: none; }");
+  if (theme.easy) {
+    // Easy reading: open letter and word spacing, no italics (emphasis is bold), no small caps. Line spacing, family and alignment come from the theme above.
+    css.push(`body { letter-spacing: ${em(theme.body.tracking ?? 0)}; word-spacing: 0.16em; }`);
+    css.push("em, i, cite, blockquote, figcaption, .dedication, .epigraph blockquote { font-style: normal; } em, i, cite { font-weight: bold; }");
+    css.push(".lead, .sc { font-variant: normal; letter-spacing: normal; }");
+  }
   return css.join("\n") + "\n";
 }
 

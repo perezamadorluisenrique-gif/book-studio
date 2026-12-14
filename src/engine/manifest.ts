@@ -138,6 +138,7 @@ export function settingsFromFrontmatter(fm: Record<string, unknown>, base: BookS
     smartTypography: fmBool(fm, base.smartTypography, "smart-quotes", "smart-typography"),
     sceneBreak: fmString(fm, "scene-break") ?? base.sceneBreak,
     style: styleFromFrontmatter(fm, base.style),
+    easyRead: fmBool(fm, base.easyRead ?? false, "easy-read", "easy-reading", "dyslexia") || undefined,
   };
 }
 

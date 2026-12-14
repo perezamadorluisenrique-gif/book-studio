@@ -39,7 +39,11 @@ export interface Theme {
     indent: number;
     /** Space between paragraphs instead of indents (non-fiction style). */
     blockParagraphs: boolean;
+    /** Extra letter spacing as a fraction of the size (easy reading). */
+    tracking?: number;
   };
+  /** Set by easyReading(): the easy reading edition is on. */
+  easy?: boolean;
   margins: { top: number; bottom: number; outside: number; inside: number };
   chapter: {
     /** Fraction of the text block left empty above the chapter label. */
@@ -358,15 +362,21 @@ const finite = (v: unknown): v is number => typeof v === "number" && Number.isFi
  * then the two older settings (fontSize, sceneBreak) which are still read. Limits live here, not on the screen.
  * Without any change the result is the style as designed.
  */
-export function resolveTheme(settings: Pick<BookSettings, "theme" | "fontSize" | "sceneBreak" | "style" | "bleed">): Theme {
+export function resolveTheme(settings: Pick<BookSettings, "theme" | "fontSize" | "sceneBreak" | "style" | "bleed"> & { easyRead?: boolean }): Theme {
   const base = themeById(settings.theme);
   const st = settings.style;
   const range = sizeRange(base.id);
   const designSize = base.body.size;
   const wantedSize = finite(st?.size) ? clamp(st.size, range.min, range.max) : settings.fontSize;
-  const size = finite(wantedSize) ? wantedSize : designSize;
+  const easy = !!settings.easyRead;
+  const size0 = finite(wantedSize) ? wantedSize : designSize;
+  const size = easy ? Math.max(size0, EASY_MIN_SIZE) : size0;
   // Leading keeps the style's proportion unless the person sets one; then it is a multiple of the size on a 0.25 pt grid.
-  const leading = finite(st?.leading) ? Math.round((size * clamp(st.leading, 1.2, 1.5)) / 0.25) * 0.25 : (base.body.leading * size) / designSize;
+  const leading = finite(st?.leading)
+    ? Math.round((size * clamp(st.leading, 1.2, 1.5)) / 0.25) * 0.25
+    : easy
+      ? Math.round((size * EASY_LEADING) / 0.25) * 0.25
+      : (base.body.leading * size) / designSize;
   const minOut = kdpMinOutside(!!settings.bleed);
   const m = st?.margins;
   const margin = (side: "top" | "bottom" | "outside" | "inside") => {
@@ -378,12 +388,51 @@ export function resolveTheme(settings: Pick<BookSettings, "theme" | "fontSize" |
   const picked = wanted?.startsWith("ornament:") ? ornamentById(wanted.slice(9), 48) : undefined;
   const glyphBase = isVector(base.sceneBreak) ? { family: base.body.family, size: 13 } : base.sceneBreak;
   const sceneBreak: Ornament = picked ?? (wanted && !wanted.startsWith("ornament:") ? { glyph: wanted, family: glyphBase.family, size: glyphBase.size } : base.sceneBreak);
-  return {
+  const resolved: Theme = {
     ...base,
     body: { ...base.body, size, leading, indent: finite(st?.indent) ? clamp(st.indent, 0, 3) : base.body.indent },
     margins: { top: margin("top"), bottom: margin("bottom"), outside: margin("outside"), inside: margin("inside") },
     firstParagraph: { ...base.firstParagraph, dropCap },
     sceneBreak,
     designBody: { size: designSize, leading: base.body.leading },
+  };
+  return easy ? easyReading(resolved, finite(st?.indent) ? clamp(st.indent, 0, 3) : undefined) : resolved;
+}
+
+/** The easy reading edition never sets the body smaller than this (points). */
+export const EASY_MIN_SIZE = 12;
+/** Line spacing of the easy reading edition, as a multiple of the size. */
+export const EASY_LEADING = 1.5;
+/** Extra space between letters in the body, as a fraction of the size. */
+export const EASY_TRACKING = 0.03;
+
+/**
+ * The easy reading edition (dyslexia and low vision), laid over any style: one sans family with open letter shapes
+ * (Atkinson Hyperlegible), a little more space between letters, wide line spacing, text ragged on the right without
+ * hyphens, paragraphs set apart by space instead of indents, no italics, small caps, capitals or drop caps, and
+ * emphasis in bold. Sizes, margins and colours of the chosen style stay.
+ */
+function easyReading(theme: Theme, indent: number | undefined): Theme {
+  const plain = <T extends TextStyle>(s: T, bold = false): T => ({ ...s, family: "atkinson", italic: false, smallCaps: false, uppercase: false, tracking: 0, bold: bold || s.bold });
+  const spaced = indent !== undefined && indent > 0;
+  return {
+    ...theme,
+    easy: true,
+    body: { ...theme.body, family: "atkinson", oldstyle: false, justify: false, hyphenate: false, tracking: EASY_TRACKING, blockParagraphs: !spaced, indent: spaced ? indent : 0 },
+    chapter: {
+      ...theme.chapter,
+      label: { ...theme.chapter.label, style: plain(theme.chapter.label.style) },
+      title: plain(theme.chapter.title, true),
+      ornament: undefined,
+    },
+    part: { label: plain(theme.part.label), title: plain(theme.part.title, true) },
+    firstParagraph: { dropCap: 0, leadInWords: 0 },
+    heading2: plain(theme.heading2, true),
+    heading3: plain(theme.heading3, true),
+    sceneBreak: { glyph: "* * *", family: "atkinson", size: theme.body.size },
+    runningHead: plain(theme.runningHead),
+    folio: { ...theme.folio, style: plain(theme.folio.style) },
+    blockquote: { ...theme.blockquote, italic: false },
+    titlePage: { title: plain(theme.titlePage.title, true), subtitle: plain(theme.titlePage.subtitle), author: plain(theme.titlePage.author), publisher: plain(theme.titlePage.publisher) },
   };
 }

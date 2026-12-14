@@ -4,6 +4,10 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.6.0
+
+- New **Easy reading** switch in the settings bar (and `easy-read: true` in the book note) for readers with dyslexia or low vision. One click sets the print PDF and the EPUB in Atkinson Hyperlegible, a typeface designed for legibility, with wider spacing between letters and words, line spacing of 1.5, a body of at least 12 pt, text ragged on the right without hyphens, paragraphs separated by space instead of indents, emphasis in bold instead of italics, and no small caps, capitals-only headings or drop caps. The EPUB keeps its accessibility metadata and passes EPUBCheck and Ace. It works over any free style and is free.
+
 ## 0.5.0
 
 - Optional, static Pro tips in the studio and the web publish window. Turn them off with Show Pro tips.

@@ -18,6 +18,8 @@ export interface RunStyle {
   /** Points added after every glyph. */
   tracking?: number;
   oldstyle?: boolean;
+  /** Easy reading: emphasis is set in bold, never in italics. */
+  boldForItalic?: boolean;
 }
 
 export interface StyledPart {

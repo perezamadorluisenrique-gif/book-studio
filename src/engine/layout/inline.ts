@@ -123,7 +123,7 @@ function styleSig(st: InlineStyle): string {
 
 /** The parts of a run style that change how a word is turned into items. */
 function baseSig(b: RunStyle): string {
-  return `${b.family}|${b.size}|${b.bold ? 1 : 0}${b.italic ? 1 : 0}|${b.caps ?? "none"}|${b.uppercase ? 1 : 0}|${b.tracking ?? 0}|${b.oldstyle ? 1 : 0}`;
+  return `${b.family}|${b.size}|${b.bold ? 1 : 0}${b.italic ? 1 : 0}|${b.caps ?? "none"}|${b.uppercase ? 1 : 0}|${b.tracking ?? 0}|${b.oldstyle ? 1 : 0}|${b.boldForItalic ? 1 : 0}`;
 }
 
 /** For an item list: how far each item's source offset lies from the `offset` its data holds (words are shared between paragraphs). */
@@ -298,7 +298,10 @@ export class ParagraphSetter {
 
   private runStyle(base: RunStyle, st: InlineStyle, smallCapsLead: boolean): { rs: RunStyle; dy: number } {
     let rs: RunStyle = { ...base };
-    if (st.italic) rs.italic = !base.italic;
+    if (st.italic) {
+      if (base.boldForItalic) rs.bold = true;
+      else rs.italic = !base.italic;
+    }
     if (st.bold) rs.bold = true;
     if ((st.smallCaps || smallCapsLead) && (rs.caps ?? "none") === "none") rs.caps = "smcp";
     if (st.code) rs = { family: "inconsolata", size: base.size * 0.88 };

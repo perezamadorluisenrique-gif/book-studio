@@ -555,6 +555,7 @@ export class Studio {
       { attr: { "aria-label": t("set.chapterStart") }, on: { change: () => this.setOverride({ chapterStart: start.value as BookSettings["chapterStart"] }) } },
     );
     const bleed = h("input", { attr: { type: "checkbox", checked: s.bleed }, on: { change: () => this.setOverride({ bleed: bleed.checked }) } });
+    const easy = h("input", { attr: { type: "checkbox", checked: !!s.easyRead }, on: { change: () => this.setOverride({ easyRead: easy.checked }) } });
     append(
       this.settingsBar,
       h("label", { cls: "bs-field" }, h("span", { text: t("set.theme") }), theme),
@@ -563,6 +564,7 @@ export class Studio {
       h("label", { cls: "bs-field" }, h("span", { text: t("set.paper") }), paper),
       h("label", { cls: "bs-field" }, h("span", { text: t("set.chapterStart") }), start),
       h("label", { cls: "bs-check" }, bleed, t("set.bleed")),
+      h("label", { cls: "bs-check", attr: { title: t("set.easyReadTitle") } }, easy, t("set.easyRead")),
     );
     if (Object.keys(this.overrides()).length) {
       append(

@@ -141,6 +141,12 @@ describe.runIf(run)("EPUBCheck", () => {
     await check("features-pack.epub", await pack(built, fonts));
   }, 120_000);
 
+  it("passes in the easy reading edition, free and with the pack", async () => {
+    const easy = await buildBook(memVault(files), "Book.md", fonts, { easyRead: true });
+    await check("features-easy-free.epub", await writeEpub(easy.book, { accessiblePack: false, audit: auditBook(easy.book, { pageList: false }), fonts }));
+    await check("features-easy-pack.epub", await pack(easy, fonts));
+  }, 120_000);
+
   it("passes without embedded fonts", async () => {
     await check("features-nofonts.epub", await writeEpub(built.book, { accessiblePack: false, audit: auditBook(built.book, { pageList: false }) }));
   }, 120_000);

@@ -19,6 +19,7 @@ Book Studio is free: unlimited books, every KDP trim size, the Classic, Modern, 
 
 - **One note is the book.** A manifest note lists the chapters as links, in order, under *Front matter*, *Chapters* and *Back matter*. Its properties hold the title, author, theme and trim. To reorder chapters, reorder the links.
 - **Real typesetting.** Knuth–Plass line breaking, hyphenation in the book's language, smart quotes and dashes, old-style figures and small caps where the theme calls for them. Widows and orphans are avoided.
+- **Easy reading, one click.** A switch in the settings bar sets the PDF and the EPUB for readers with dyslexia or low vision: Atkinson Hyperlegible type, wider spacing, 1.5 line spacing, text not justified, bold instead of italics. Free, over any style.
 - **Themes with character.** Drop caps, ornamental scene breaks, chapter openers, part pages and running heads. Themes: Classic, Modern, Elegant, Non-fiction, Large Print, Literary, Minimal, Memoir and Textbook, plus the genre themes Thriller, Romance and Fantasy in Pro.
 - **Ready for KDP.**
   - The 6" × 9" trim, the most common paperback size.

@@ -49,7 +49,7 @@ export class FlowBuilder {
   readonly baseline: number;
 
   constructor(private env: FlowEnv) {
-    this.base = { family: env.theme.body.family, size: env.bodySize, oldstyle: env.theme.body.oldstyle };
+    this.base = { family: env.theme.body.family, size: env.bodySize, oldstyle: env.theme.body.oldstyle, tracking: (env.theme.body.tracking ?? 0) * env.bodySize || undefined, boldForItalic: env.theme.easy || undefined };
     this.baseline = Math.round(env.bodySize * 0.74 * 100) / 100;
   }
 

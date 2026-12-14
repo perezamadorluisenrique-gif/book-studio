@@ -222,6 +222,8 @@ export interface BookSettings {
   sceneBreak?: string;
   /** The person's changes to the style; see resolveTheme(). */
   style?: StyleOverrides;
+  /** Easy reading edition (for dyslexia and low vision): see easyReading() in themes.ts. Off when absent. */
+  easyRead?: boolean;
 }
 
 export const DEFAULT_SETTINGS: BookSettings = {
