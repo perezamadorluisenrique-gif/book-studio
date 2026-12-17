@@ -4,6 +4,16 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.7.0
+
+- Links to a heading, `[[Note#Heading]]`, print as "Note > Heading", as in Obsidian, instead of only the note's name. In a table, a link alias after an escaped `\|` works too.
+- Long web addresses break after a `/` or before punctuation, as style guides ask, so they no longer run past the margin of a paragraph, a list or a table cell. The EPUB lets them wrap too.
+- Image widths written as in Obsidian (`![[map.png|300]]`, `![alt|300](map.png)`) are kept: the image takes the same share of the line as in Obsidian's reading view, in the PDF and the EPUB. Inside a table, the width no longer splits the cell.
+- Task lists print with an empty or ticked box instead of a bullet, and the EPUB tells screen readers which tasks are done.
+- `![[Note#^id]]` embeds the paragraph, list item or table marked with that block id, with its footnotes. A missing block gets a warning.
+- Long lines in code blocks wrap at a space or punctuation instead of running off the page.
+- The command-line tool, which cannot draw Mermaid diagrams, now says so for each diagram instead of printing the code silently.
+
 ## 0.6.0
 
 - New **Easy reading** switch in the settings bar (and `easy-read: true` in the book note) for readers with dyslexia or low vision. One click sets the print PDF and the EPUB in Atkinson Hyperlegible, a typeface designed for legibility, with wider spacing between letters and words, line spacing of 1.5, a body of at least 12 pt, text ragged on the right without hyphens, paragraphs separated by space instead of indents, emphasis in bold instead of italics, and no small caps, capitals-only headings or drop caps. The EPUB keeps its accessibility metadata and passes EPUBCheck and Ace. It works over any free style and is free.

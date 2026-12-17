@@ -17,6 +17,8 @@ const INLINE_NOTE = "\uE0F0";
 const EMBED_OPEN = "";
 const EMBED_CLOSE = "";
 
+/** Stands for the `|` before an embed's size, which would split a table cell. */
+const SIZE_MARK = "\uE0F5";
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i;
 
 export interface ParseContext {
@@ -178,18 +180,14 @@ export function preprocess(body: string, noteDefs: Map<string, NoteDef>, warning
         .replace(/!\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g, (_m, target: string, alias: string | undefined) => {
           const t = target.trim();
           if (IMAGE_EXT.test(t.split("#")[0])) {
-            const alt = alias && !/^\d+(x\d+)?$/.test(alias.trim()) ? alias.trim() : "";
-            return `![${alt.replace(/[[\]]/g, "")}](<${t}>)`;
+            // `![[img.png|300]]`, `![[img.png|alt|300x200]]`: Markdown's `![alt|300](img.png)` keeps both.
+            const { alt, size } = imageAlias(alias ?? "");
+            return `![${alt.replace(/[[\]|]/g, "")}${size ? `${SIZE_MARK}${size}` : ""}](<${t}>)`;
           }
           return EMBED_OPEN + t + EMBED_CLOSE;
         })
-        // Wikilinks show their alias, or the note (or heading) name.
-        .replace(/\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g, (_m, target: string, alias: string | undefined) => {
-          if (alias && alias.trim()) return alias.trim();
-          const [note, heading] = target.split("#");
-          const name = note.split("/").pop()?.replace(/\.md$/i, "") ?? note;
-          return heading && !name ? heading : name;
-        })
+        // Wikilinks show what Obsidian shows: their alias, or the note name, and a heading after " > ".
+        .replace(/\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g, (_m, target: string, alias: string | undefined) => wikilinkText(target, alias))
         // ==highlights== are drafting marks, not book formatting.
         .replace(/==([^=\n]+)==/g, "$1")
         // Block ids at the end of a line.
@@ -198,6 +196,22 @@ export function preprocess(body: string, noteDefs: Map<string, NoteDef>, warning
     out.push(line);
   }
   return out.join("\n");
+}
+
+/**
+ * The text Obsidian's reading view shows for `[[target|alias]]`: the alias, else the note name with each
+ * heading after " > " (`[[Note#Part#Sub]]` → "Note > Part > Sub", `[[#Part]]` → "Part"). A block id
+ * (`#^abc`) is an address, not words, so only the note name shows.
+ */
+export function wikilinkText(target: string, alias?: string): string {
+  // In a table the alias pipe is written `\|`, which leaves a backslash at the end of the target.
+  const a = alias?.trim();
+  if (a) return a;
+  const [note, ...rest] = target.replace(/\\$/, "").split("#");
+  const name = (note.split("/").pop() ?? note).replace(/\.md$/i, "").trim();
+  const headings = rest.map((h) => h.trim()).filter((h) => h && !h.startsWith("^"));
+  if (!headings.length) return name || rest.join("#").trim();
+  return [name, ...headings].filter(Boolean).join(" > ");
 }
 
 const ENTITIES: Record<string, string> = {
@@ -308,8 +322,8 @@ function convertInline(tokens: Token[] | undefined, style: InlineStyle, out: Inl
         break;
       }
       case "image":
-        // Inline images inside running text are not supported in print; keep the alt text.
-        out.push(...textInlines((t as Tokens.Image).text, style));
+        // Inline images inside running text are not supported in print; keep the alt text (without a size).
+        out.push(...textInlines(imageAlias((t as Tokens.Image).text).alt, style));
         break;
       case "html": {
         const h = (t as Tokens.HTML).text.trim().toLowerCase();
@@ -363,7 +377,8 @@ function makeImage(tok: Tokens.Image, ctx: ParseContext): ImageRef {
   } catch {
     // Keep the raw href.
   }
-  const alt = decodeEntities(tok.text ?? "").trim();
+  const { alt, size } = imageAlias(decodeEntities(tok.text ?? ""));
+  const width = size ? Number(size.split("x")[0]) || undefined : undefined;
   const decorative = /^(decorative|-)$/i.test(alt);
   const external = /^[a-z]+:\/\//i.test(target);
   const path = external ? "" : ctx.resolve(target.split("#")[0], ctx.file) ?? "";
@@ -373,7 +388,17 @@ function makeImage(tok: Tokens.Image, ctx: ParseContext): ImageRef {
     alt: decorative ? "" : alt,
     caption: tok.title ? decodeEntities(tok.title) : undefined,
     decorative,
+    ...(width ? { width } : {}),
   };
+}
+
+/** Obsidian's image size: the last `|`-part of the alt text when it is `300` or `300x200` (CSS pixels). */
+export function imageAlias(text: string): { alt: string; size: string } {
+  const parts = text.split(/[|\uE0F5]/);
+  const last = parts[parts.length - 1].trim();
+  const size = /^\d+(x\d+)?$/.test(last) ? last : "";
+  if (size) parts.pop();
+  return { alt: parts.join("|").trim(), size };
 }
 
 async function convertBlocks(tokens: Token[], ctx: ParseContext, baseLine: number): Promise<Block[]> {
@@ -447,10 +472,13 @@ async function convertBlock(t: Token, ctx: ParseContext, src: SourceRef, blocks:
       const items: Block[][] = [];
       let line = src.line;
       for (const item of l.items) {
-        items.push(await convertBlocks(item.tokens, ctx, line));
+        // A task's checkbox is drawn by the list, not printed as text.
+        const tokens = item.task ? item.tokens.filter((x) => x.type !== "checkbox") : item.tokens;
+        items.push(await convertBlocks(tokens, ctx, line));
         line += (item.raw.match(/\n/g) ?? []).length;
       }
-      blocks.push({ kind: "list", id: ctx.nextId(), ordered: l.ordered, start: typeof l.start === "number" ? l.start : 1, items, src });
+      const tasks = l.items.some((it) => it.task) ? l.items.map((it) => (it.task ? !!it.checked : null)) : undefined;
+      blocks.push({ kind: "list", id: ctx.nextId(), ordered: l.ordered, start: typeof l.start === "number" ? l.start : 1, items, src, ...(tasks ? { tasks } : {}) });
       return;
     }
     case "table": {
@@ -541,7 +569,18 @@ async function transclude(target: string, ctx: ParseContext, src: SourceRef, blo
     ctx.warnings.push({ message: `Embeds nested too deeply at ${target}`, src });
     return;
   }
-  const text = await ctx.readNote(path);
+  let text = await ctx.readNote(path);
+  // ![[Note#^id]] embeds the one block marked ^id; its note's footnote definitions come along.
+  const blockId = heading?.trim().startsWith("^") ? heading.trim().slice(1) : "";
+  if (blockId) {
+    const block = blockText(text, blockId);
+    if (block === null) {
+      ctx.warnings.push({ message: `Block ^${blockId} not found in ${note}`, src });
+      return;
+    }
+    const defs = text.split("\n").filter((l) => /^\[\^[^\]\s]+\]:/.test(l));
+    text = [block, "", ...defs].join("\n");
+  }
   const parsed = await parseMarkdown(text, { ...ctx, file: path, depth: depth + 1 });
   let inner = parsed.blocks;
   // The embedded note's footnotes come along, renamed so its [^1] can't take the host note's.
@@ -550,7 +589,7 @@ async function transclude(target: string, ctx: ParseContext, src: SourceRef, blo
     for (const [id, def] of parsed.noteDefs) ctx.noteDefs.set(prefix + id, { ...def, file: def.file ?? path });
     renameNoteRefs(inner, (id) => (parsed.noteDefs.has(id) ? prefix + id : id));
   }
-  if (heading) {
+  if (heading && !blockId) {
     const start = inner.findIndex((b) => b.kind === "heading" && plain(b.inlines).trim().toLowerCase() === heading.trim().toLowerCase());
     if (start < 0) {
       ctx.warnings.push({ message: `Heading "${heading}" not found in ${note}`, src });
@@ -562,6 +601,35 @@ async function transclude(target: string, ctx: ParseContext, src: SourceRef, blo
     inner = inner.slice(start + 1, end);
   }
   blocks.push(...inner);
+}
+
+/**
+ * The Markdown of the block marked `^id` in a note, as Obsidian finds it: the list item or the paragraph whose last
+ * line ends with ` ^id`, or the block just above a line that is only `^id` (a table, a quote, a list). Null if none.
+ */
+export function blockText(note: string, id: string): string | null {
+  const lines = note.split("\n");
+  const esc = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const own = new RegExp(`^\\s*\\^${esc}\\s*$`);
+  const tail = new RegExp(`\\s\\^${esc}\\s*$`);
+  const blockUp = (end: number) => {
+    let start = end;
+    while (start > 0 && lines[start - 1].trim() !== "" && !/^#{1,6}\s/.test(lines[start - 1])) start--;
+    return lines.slice(start, end + 1).join("\n");
+  };
+  for (let i = 0; i < lines.length; i++) {
+    if (own.test(lines[i])) {
+      let end = i - 1;
+      while (end >= 0 && lines[end].trim() === "") end--;
+      return end >= 0 ? blockUp(end) : null;
+    }
+    if (tail.test(lines[i])) {
+      const item = /^(\s*)([-*+]|\d+[.)])\s/.exec(lines[i]);
+      if (item) return lines[i].slice(item[1].length);
+      return blockUp(i);
+    }
+  }
+  return null;
 }
 
 function smartenBlocks(blocks: Block[], lang: string): void {

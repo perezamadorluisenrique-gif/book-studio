@@ -9,7 +9,7 @@ import { imageInfo } from "./images";
 import { parseCoverDesign } from "./cover/design";
 import { smartenText } from "./typography";
 import { stripPartPrefix } from "./i18n";
-import { renderDiagrams, type DiagramRenderer } from "./diagrams";
+import { renderDiagrams, warnUndrawnDiagrams, type DiagramRenderer } from "./diagrams";
 import { DEFAULT_TRIM, trimById } from "./trims";
 
 export interface VaultSource {
@@ -312,6 +312,7 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
 
   const images = new Map<string, ImageAsset>();
   if (opts.diagrams) await renderDiagrams(chapters, opts.diagrams, { maxPrintInches: (trimById(settings.trim) ?? trimById(DEFAULT_TRIM))?.width ?? 6 }, images, warnings);
+  else warnUndrawnDiagrams(chapters, warnings);
 
   const refs: ImageRef[] = [];
   for (const c of chapters) {

@@ -142,11 +142,14 @@ describe("Mermaid helpers", () => {
 });
 
 describe("Mermaid diagrams in a book", () => {
-  it("stays a code block when the host draws no diagrams", async () => {
+  it("stays a code block when the host draws no diagrams, and says so once per diagram", async () => {
     const built = await buildBook(vault(fence(described)), "Book.md", fonts);
     const code = built.book.chapters[0].blocks.find((b) => b.kind === "code");
     expect(code).toMatchObject({ kind: "code", lang: "mermaid" });
-    expect(built.book.warnings.filter((w) => /Mermaid/.test(w.message))).toEqual([]);
+    const said = built.book.warnings.filter((w) => /Mermaid/.test(w.message));
+    expect(said).toHaveLength(1);
+    expect(said[0].message).toMatch(/prints as code: this build cannot draw diagrams/);
+    expect(said[0].src?.file).toBeTruthy();
   });
 
   it("becomes a picture with the diagram's description", async () => {

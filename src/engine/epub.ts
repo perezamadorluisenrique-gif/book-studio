@@ -332,8 +332,19 @@ function renderBlocks(ctx: WriterCtx, blocks: Block[], state: ParaState, nested:
       case "list": {
         const tag = b.ordered ? "ol" : "ul";
         const start = b.ordered && b.start !== 1 ? ` start="${b.start}"` : "";
-        const items = b.items.map((it) => `<li>${renderBlocks(ctx, it, { noIndent: true, leadIn: 0, dropCap: false }, true).trim()}</li>`).join("\n");
-        out += `${markers.before(b.id)}<${tag}${start}>\n${items}\n</${tag}>\n`;
+        // A task item reads its state out ("Done:", "To do:") and shows a box drawn in CSS.
+        const task = (n: number) => b.tasks?.[n];
+        const items = b.items
+          .map((it, n) => {
+            const state = task(n);
+            const body = renderBlocks(ctx, it, { noIndent: true, leadIn: 0, dropCap: false }, true).trim();
+            if (state == null) return `<li>${body}</li>`;
+            const box = `<span class="task-box${state ? " done" : ""}" aria-hidden="true"></span><span class="sr">${esc(state ? strings(ctx.lang).done : strings(ctx.lang).todo)}: </span>`;
+            return `<li class="task">${body.replace(/^(<p[^>]*>)?/, (m) => m + box)}</li>`;
+          })
+          .join("\n");
+        const cls = b.tasks ? ` class="tasks"` : "";
+        out += `${markers.before(b.id)}<${tag}${start}${cls}>\n${items}\n</${tag}>\n`;
         state.noIndent = true;
         break;
       }
@@ -353,7 +364,8 @@ function renderBlocks(ctx: WriterCtx, blocks: Block[], state: ParaState, nested:
           const caption = img.caption ? `<figcaption>${esc(img.caption)}</figcaption>` : "";
           // A drawn diagram is stored sharper than it shows: give readers its natural width (the CSS still caps it at 100%).
           const asset = ctx.book.images.get(img.path);
-          const width = asset?.ppi ? ` width="${Math.round((asset.width * 96) / asset.ppi)}"` : "";
+          // A width set in Obsidian (`![[img.png|300]]`) is in the same CSS pixels.
+          const width = img.width ? ` width="${img.width}"` : asset?.ppi ? ` width="${Math.round((asset.width * 96) / asset.ppi)}"` : "";
           out += `${before}<figure id="${b.id}" class="${img.diagram ? "image diagram" : "image"}"><img src="../${src}" alt="${esc(img.decorative ? "" : img.alt)}"${width}/>${caption}</figure>\n`;
         }
         state.noIndent = true;
@@ -535,8 +547,12 @@ function bookCss(book: Book, theme: Theme, faces: { family: Family; file: FontFi
   css.push("figure img { max-width: 100%; height: auto; image-orientation: from-image; }");
   css.push("figcaption { font-style: italic; font-size: 0.9em; margin-top: 0.4em; }");
   css.push("table { border-collapse: collapse; margin: 1em auto; font-size: 0.9em; border-top: 1px solid; border-bottom: 1px solid; }");
-  css.push("th { border-bottom: 1px solid; font-weight: bold; } th, td { padding: 0.25em 0.6em; text-align: left; vertical-align: top; } .ac { text-align: center; } .ar { text-align: right; }");
-  css.push(`pre { font-family: ${fontStack("inconsolata")}; font-size: 0.85em; line-height: 1.35; white-space: pre-wrap; margin: 0.8em 0; text-align: left; }`);
+  css.push("th { border-bottom: 1px solid; font-weight: bold; } th, td { padding: 0.25em 0.6em; text-align: left; vertical-align: top; overflow-wrap: break-word; } .ac { text-align: center; } .ar { text-align: right; }");
+  css.push("ul.tasks, ol.tasks { list-style: none; } li.task { position: relative; } .task-box { display: inline-block; width: 0.7em; height: 0.7em; border: 0.08em solid; margin: 0 0.45em 0 -1.2em; vertical-align: -0.02em; position: relative; } .task-box.done::after { content: \"\"; position: absolute; left: 0.2em; top: 0.02em; width: 0.2em; height: 0.42em; border: solid; border-width: 0 0.12em 0.12em 0; transform: rotate(45deg); }");
+  css.push(".sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }");
+  // A long URL breaks at the end of the line instead of running off the screen.
+  css.push("a { overflow-wrap: break-word; word-wrap: break-word; }");
+  css.push(`pre { font-family: ${fontStack("inconsolata")}; font-size: 0.85em; line-height: 1.35; white-space: pre-wrap; overflow-wrap: break-word; margin: 0.8em 0; text-align: left; }`);
   css.push(`code { font-family: ${fontStack("inconsolata")}; font-size: 0.9em; } pre code { font-size: 1em; }`);
   css.push("sup, sub { font-size: 0.7em; line-height: 0; } a.noteref { text-decoration: none; }");
   css.push(".page-break { page-break-after: always; break-after: page; }");

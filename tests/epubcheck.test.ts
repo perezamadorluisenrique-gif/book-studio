@@ -98,6 +98,14 @@ Note one.[^a] Note two.[^b] Same again.[^a]
 [^b]: Second note.
 
 Reference to [[Three#Sub]] and a bare URL https://example.com/path.
+
+- [ ] A task to do
+- [x] A task done
+- A plain item next to tasks
+
+![The emerald city, at a size set in Obsidian|300](emerald-city.png)
+
+A very long address: [https://www.researchgate.net/publication/335884269_Biosemiosis_and_Causation_Defending_Biosemiotics](https://example.com/long).
 `),
   "Two.md": note("Two", "Plain.\n\n---\n\nAfter a rule.\n\n```js\nconst x = 1 < 2 && 3 > 2;\n```\n", "section: prologue"),
   "Three.md": note("Three", "## Sub\n\nText.[^1]\n\n[^1]: Only note.\n"),

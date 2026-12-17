@@ -107,6 +107,17 @@ const HYPHEN_PENALTY = 50;
 /** A capitalised word in mid-sentence is probably a name; splitting one reads worse. */
 const NAME_HYPHEN_PENALTY = 150;
 const DASH_PENALTY = 100;
+/** Breaking a URL before a dot, underscore, hyphen, ? # & = and the like (after a slash costs nothing). */
+const URL_PENALTY = 30;
+/** Breaking anywhere inside a URL, code or a very long word: only when nothing else fits the line. */
+const EMERGENCY_PENALTY = 900;
+/** From this many characters a word may break anywhere as a last resort... */
+const LONG_WORD = 30;
+/** ...inside a stretch of this many characters with no other break. */
+const LONG_STRETCH = 16;
+const URL_RE = /^[(<[“"']?(?:https?:\/\/|ftp:\/\/|www\.)\S/i;
+const URL_BEFORE = new Set([".", ",", "_", "-", "?", "#", "%", "~", "&", "=", "+", ";", "@"]);
+type BreakKind = "hyphen" | "explicit" | "dash" | "zw" | "url" | "emergency";
 /** How far the spaces of a paragraph re-set for the page builder may stretch: never a loose line. */
 const VARIANT_TOLERANCE = 0.95;
 
@@ -398,22 +409,39 @@ export class ParagraphSetter {
     const styler = this.styler;
     const word = pieces.map((p) => p.text).join("");
     // Break opportunities, as indices into `word` → kind.
-    const points = new Map<number, "hyphen" | "explicit" | "dash" | "zw">();
+    const points = new Map<number, BreakKind>();
     // The author's controls: a soft hyphen (U+00AD) marks the only places a word may be split, and a word
     // joiner (U+2060) anywhere in it forbids splitting it at all. Words with digits are never hyphenated.
     const noSplit = word.includes("\u2060");
     const soft = word.includes("\u00AD");
     const hasDigit = /\p{N}/u.test(word);
-    const anyCode = pieces.some((p) => p.style.code || p.style.href?.includes("://"));
+    const anyCode = pieces.some((p) => p.style.code || p.style.href?.includes("://")) || URL_RE.test(word);
     for (let i = 0; i < word.length && !noSplit; i++) {
       const ch = word[i];
       if (i > 0 && i < word.length - 1) {
-        if (ch === "-" && /\p{L}/u.test(word[i - 1]) && /\p{L}/u.test(word[i + 1])) points.set(i + 1, "explicit");
+        if (anyCode) {
+          // URLs and code break the way style guides ask: after a slash, before other punctuation, never
+          // with an added hyphen, so the address still reads the same.
+          if (ch === "/" && word[i + 1] !== "/") points.set(i + 1, "zw");
+          else if (URL_BEFORE.has(ch) && !URL_BEFORE.has(word[i - 1]) && word[i - 1] !== "/") points.set(i, "url");
+        } else if (ch === "-" && /\p{L}/u.test(word[i - 1]) && /\p{L}/u.test(word[i + 1])) points.set(i + 1, "explicit");
         else if ((ch === "—" || ch === "–") && i > 0 && i < word.length - 1) points.set(i + 1, "dash");
-        else if (ch === "/" && anyCode) points.set(i + 1, "zw");
       }
       if (ch === "­") points.set(i, "hyphen");
       if (ch === "​") points.set(i, "zw");
+    }
+    // A stretch of a URL, of code or of a very long word with no break in it may still be wider than the
+    // line: as a last resort it may break between any two characters, at a cost so high that any other
+    // break is taken first.
+    if (!noSplit && !soft && (anyCode || word.length >= LONG_WORD)) {
+      const cuts = [0, ...[...points.keys()].sort((a, b) => a - b), word.length];
+      for (let k = 1; k < cuts.length; k++) {
+        if (cuts[k] - cuts[k - 1] < LONG_STRETCH) continue;
+        for (let i = cuts[k - 1] + 1; i < cuts[k]; i++) {
+          if (/[\u00AD\u200B\uDC00-\uDFFF]/.test(word[i]) || /[\u00AD\u200B]/.test(word[i - 1])) continue; // never inside a surrogate pair
+          points.set(i, "emergency");
+        }
+      }
     }
     if (hyphenate && this.hyphenator && !anyCode && !noSplit && !soft && !hasDigit) {
       const re = /\p{L}+/gu;
@@ -453,6 +481,8 @@ export class ParagraphSetter {
           items.push({ type: "penalty", width: 0, penalty: DASH_PENALTY, flagged: false });
         } else if (kind === "zw") {
           items.push({ type: "penalty", width: 0, penalty: 0, flagged: false });
+        } else if (kind === "url" || kind === "emergency") {
+          items.push({ type: "penalty", width: 0, penalty: kind === "url" ? URL_PENALTY : EMERGENCY_PENALTY, flagged: false });
         }
         segStart = cut;
       }
@@ -470,7 +500,7 @@ export class ParagraphSetter {
           data: { hyphen: { text: "-", face: parts[0].face, size: parts[0].size, tracking: parts[0].tracking, dy, offset: 0 } },
         });
       } else if (kind && kind !== "hyphen" && end < word.length) {
-        items.push({ type: "penalty", width: 0, penalty: kind === "dash" ? DASH_PENALTY : kind === "zw" ? 0 : hyphenPenalty, flagged: kind === "explicit" });
+        items.push({ type: "penalty", width: 0, penalty: kind === "dash" ? DASH_PENALTY : kind === "zw" ? 0 : kind === "url" ? URL_PENALTY : kind === "emergency" ? EMERGENCY_PENALTY : hyphenPenalty, flagged: kind === "explicit" });
       }
     }
   }

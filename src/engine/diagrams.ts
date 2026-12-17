@@ -121,6 +121,18 @@ function collect(blocks: Block[], out: { list: Block[]; index: number; block: Co
   });
 }
 
+/** Where no renderer is at hand (the command line): say that each diagram prints as code, instead of saying nothing. */
+export function warnUndrawnDiagrams(chapters: Chapter[], warnings: BookWarning[]): void {
+  const found: { list: Block[]; index: number; block: CodeBlock }[] = [];
+  for (const c of chapters) {
+    collect(c.blocks, found);
+    c.notes.forEach((n) => collect(n.blocks, found));
+  }
+  for (const { block } of found) {
+    warnings.push({ message: "Mermaid diagram prints as code: this build cannot draw diagrams. Build the book in the Obsidian plugin or the web app to print the picture.", src: block.src });
+  }
+}
+
 /**
  * Turn every ```mermaid block into a picture. A diagram that fails to draw stays as code, with a warning
  * that carries Mermaid's message; a diagram with no accTitle/accDescr gets a warning asking for one.

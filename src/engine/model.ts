@@ -37,6 +37,8 @@ export interface ImageRef {
   decorative: boolean;
   /** Drawn from a ```mermaid block; its description comes from accTitle/accDescr. */
   diagram?: boolean;
+  /** The width the author gave in Obsidian (`![[img.png|300]]`), in CSS pixels. */
+  width?: number;
 }
 
 export type Block =
@@ -45,7 +47,7 @@ export type Block =
   | { kind: "sceneBreak"; id: string; src: SourceRef }
   | { kind: "pageBreak"; id: string; src: SourceRef }
   | { kind: "blockquote"; id: string; blocks: Block[]; src: SourceRef; /** An Obsidian callout: every paragraph is set flush left, with no first-line indent. */ callout?: boolean }
-  | { kind: "list"; id: string; ordered: boolean; start: number; items: Block[][]; src: SourceRef }
+  | { kind: "list"; id: string; ordered: boolean; start: number; items: Block[][]; src: SourceRef; /** Per item: `- [ ]` false, `- [x]` true, a plain item null; absent when no item is a task. */ tasks?: (boolean | null)[] }
   | { kind: "code"; id: string; text: string; src: SourceRef; /** The fence's info string, e.g. "mermaid". */ lang?: string }
   | { kind: "image"; id: string; image: ImageRef; src: SourceRef }
   | { kind: "table"; id: string; header: Inline[][]; rows: Inline[][][]; align: ("left" | "center" | "right" | null)[]; src: SourceRef };

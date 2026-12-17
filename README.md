@@ -84,7 +84,11 @@ trim: 6x9
 Chapter notes are ordinary Markdown:
 - **Scene breaks.** `* * *`, `***`, `---` or `# # #` on a line of its own become the theme's ornament.
 - **Images.** `![[map.png|A hand-drawn map of the island]]` uses the alias as the image description. Write `decorative` as the alias for an image that carries no meaning.
-- **Footnotes, block quotes, lists, tables and poetry** are all supported. For poetry, keep the line breaks.
+- **Image sizes.** A width written as in Obsidian (`![[map.png|300]]`, `![[map.png|A map|300x200]]` or `![A map|300](map.png)`) keeps the same share of the line it has in Obsidian's reading view: 350 pixels is half the text width, 700 or more is the full width. Without a width, an image is printed at its natural size, never wider than the text.
+- **Links.** `[[Note#Heading]]` prints as "Note > Heading", as Obsidian shows it, and `[[Note|alias]]` prints the alias. Long web addresses break after a `/` or before punctuation, so they never run past the margin, in tables too.
+- **Task lists.** `- [ ]` and `- [x]` print with an empty or ticked box instead of a bullet. In the EPUB, screen readers say "Done" or "To do".
+- **Block embeds.** `![[Note#^id]]` brings in the paragraph, list item or table marked `^id` in that note, with its footnotes.
+- **Footnotes, block quotes, lists, tables and poetry** are all supported. For poetry, keep the line breaks. Long lines in code blocks wrap at a space or punctuation.
 
 ### Manifest properties
 

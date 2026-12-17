@@ -11,6 +11,9 @@ import { NO_BREAK, offsetDraw, type VBox, type VItem } from "./paginate";
 import { fromTextStyle, type RunStyle, type Styler } from "./style";
 import type { Draw, LayoutWarning, PathDraw, TextDraw } from "./types";
 
+/** Obsidian's readable line length (`--file-line-width`), against which an image's set width is a share. */
+export const OBSIDIAN_LINE_PX = 700;
+
 export interface FlowEnv {
   styler: Styler;
   setter: ParagraphSetter;
@@ -386,8 +389,12 @@ export class FlowBuilder {
             const inner: Frame = { left: frame.left + indent, width: frame.width - indent, base: frame.base, nested: true };
             const its = this.blocks(blocks, inner, { noIndent: true, leadIn: 0, dropCap: false });
             const first = its.find((i): i is VBox => i.type === "box");
-            const marker = b.ordered ? `${b.start + n}.` : "•";
-            if (first) first.draws.push(...this.textLine(marker, { ...frame.base, oldstyle: false }, indent - this.env.bodySize * 0.5, "right", this.baseline, frame.left));
+            const task = b.tasks?.[n];
+            if (first && task != null) first.draws.push(...this.checkbox(task, frame.left + indent - this.env.bodySize * 1.25, this.baseline));
+            else if (first) {
+              const marker = b.ordered ? `${b.start + n}.` : "•";
+              first.draws.push(...this.textLine(marker, { ...frame.base, oldstyle: false }, indent - this.env.bodySize * 0.5, "right", this.baseline, frame.left));
+            }
             items.push(...its);
           });
           if (!frame.nested) items.push({ type: "space", height: L * 0.5 });
@@ -409,6 +416,18 @@ export class FlowBuilder {
       }
     });
     return items;
+  }
+
+  /** A task's box, drawn (no bundled font has ☐ and ☑), with a tick when it is done; `baseline` is the text's. */
+  private checkbox(done: boolean, x: number, baseline: number): Draw[] {
+    const s = this.env.bodySize * 0.62;
+    const top = baseline - s;
+    const line = Math.max(0.5, this.env.bodySize * 0.05);
+    const draws: Draw[] = [{ kind: "rect", x, y: top, w: s, h: s, stroke: [0, 0, 0], strokeWidth: line }];
+    if (done) {
+      draws.push({ kind: "path", ops: [["M", x + s * 0.2, top + s * 0.52], ["L", x + s * 0.42, top + s * 0.76], ["L", x + s * 0.82, top + s * 0.22]], stroke: [0, 0, 0], strokeWidth: line * 1.6 });
+    }
+    return draws;
   }
 
   private heading(inlines: Inline[], level: number, id: string, src: SourceRef | undefined, frame: Frame): VItem[] {
@@ -433,8 +452,9 @@ export class FlowBuilder {
       let line = raw;
       let lineOffset = offset;
       do {
-        const chunk = line.slice(0, maxChars);
-        line = line.slice(maxChars);
+        const cut = codeCut(line, maxChars);
+        const chunk = line.slice(0, cut);
+        line = line.slice(cut);
         items.push({ type: "box", height: L, draws: chunk ? this.textLine(chunk, style, frame.width, "left", this.baseline, frame.left + indent) : [], breakAfter: 0, start: { blockId: id, offset: lineOffset }, src });
         lineOffset += chunk.length;
       } while (line.length);
@@ -450,7 +470,8 @@ export class FlowBuilder {
     // Missing, unreadable and unsupported images were reported when the book was loaded.
     if (!asset) return [];
     // Fill the measure unless that would push resolution below 150 ppi; a drawn diagram keeps its own size.
-    let w = Math.min(frame.width, (asset.width / (asset.ppi ?? 150)) * 72);
+    // A width set in Obsidian (`![[img.png|300]]`) keeps its share of Obsidian's 700-pixel reading line.
+    let w = b.image.width ? Math.min(frame.width, (b.image.width / OBSIDIAN_LINE_PX) * frame.width) : Math.min(frame.width, (asset.width / (asset.ppi ?? 150)) * 72);
     let h = (w * asset.height) / asset.width;
     const maxH = this.env.capacity * 0.75;
     if (h > maxH) {
@@ -580,6 +601,20 @@ export class FlowBuilder {
     }
     return { size, widths, breakable };
   }
+}
+
+/**
+ * Where to wrap a line of code that is longer than `max` characters: after the last space, comma, semicolon or
+ * opening bracket, or before a dot, in the last 40 % of the line; at `max` when there is none.
+ */
+export function codeCut(line: string, max: number): number {
+  if (line.length <= max) return line.length;
+  for (let i = max; i >= Math.ceil(max * 0.6); i--) {
+    const before = line[i - 1];
+    if (before === " " || before === "," || before === ";" || before === "(" || before === "[" || before === "{") return i;
+    if (line[i] === "." && i > 0) return i;
+  }
+  return max;
 }
 
 /** The same cell text with a break opportunity (U+200B) after every letter of each word too wide for its column. */
