@@ -3,6 +3,7 @@
 import type { Built } from "./pipeline";
 import type { StudioHost } from "./host";
 import type { FontSet } from "../engine/fonts";
+import type { BookSettings } from "../engine/model";
 import type { PagePainter } from "../preview/canvas";
 
 export interface MarketingContext {
@@ -11,6 +12,10 @@ export interface MarketingContext {
   fonts(): Promise<FontSet>;
   painter(): PagePainter | null;
   plan(): "free" | "pro";
+  /** The open book's manifest note, or null before one is open. */
+  manifest(): string | null;
+  /** The choices of the settings bar, laid over the book note's own settings. */
+  overrides(): Partial<BookSettings>;
 }
 
 export interface MarketingPanel {

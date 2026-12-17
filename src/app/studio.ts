@@ -142,7 +142,7 @@ export class Studio {
       },
     });
     // The Pro sales kit has a tab of its own; the free edition has no such tab.
-    if (!FREE_EDITION) this.kit = mountMarketingPanel(this.panels.kit, { host: this.host, built: () => this.built, fonts: () => this.loadFonts(), painter: () => this.painter, plan: () => this.plan() });
+    if (!FREE_EDITION) this.kit = mountMarketingPanel(this.panels.kit, { host: this.host, built: () => this.built, fonts: () => this.loadFonts(), painter: () => this.painter, plan: () => this.plan(), manifest: () => this.current, overrides: () => this.overrides() });
     this.ebook = new EbookPanel(this.panels.ebook, { built: () => this.built, fonts: () => this.loadFonts() });
     container.appendChild(this.root);
     this.unsubscribe = this.license.onChange(() => this.planChanged());
