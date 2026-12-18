@@ -42,6 +42,11 @@ export function diagramText(code: string): { title?: string; description?: strin
   return { ...(title && clean(title) ? { title: clean(title) } : {}), ...(description && clean(description) ? { description: clean(description) } : {}) };
 }
 
+/** `%% landscape` inside the diagram (a Mermaid comment, so Obsidian ignores it) asks for it to print turned a quarter. */
+export function isLandscape(code: string): boolean {
+  return /^[ \t]*%%[ \t]*landscape[ \t]*$/im.test(code);
+}
+
 /** The text alternative for the picture: the title, then the description. Empty when the diagram has neither. */
 export function diagramAlt(code: string): string {
   const { title, description } = diagramText(code);
@@ -170,6 +175,7 @@ export async function renderDiagrams(chapters: Chapter[], render: DiagramRendere
     if (!alt) {
       warnings.push({ message: "Mermaid diagram has no description for screen readers. Add an accTitle: line inside the diagram (and accDescr: for more detail).", src: block.src });
     }
-    list[index] = { kind: "image", id: block.id, image: { path, target: "Mermaid diagram", alt, decorative: false, diagram: true }, src: block.src };
+    const landscape = isLandscape(block.text);
+    list[index] = { kind: "image", id: block.id, image: { path, target: "Mermaid diagram", alt, decorative: false, diagram: true, ...(landscape ? { landscape } : {}) }, src: block.src };
   }
 }

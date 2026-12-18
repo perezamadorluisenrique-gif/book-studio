@@ -80,3 +80,19 @@ describe("math in print", () => {
     expect(layout.pages.length).toBeGreaterThan(0);
   });
 });
+
+describe("display formulas", () => {
+  it("stay centred when text follows on the next line", async () => {
+    const { blocks } = await parseMarkdown("Before the formula.\n$$V_E \\ggg V_O$$\nAfter the formula.\n", ctx());
+    expect(blocks.map((b) => (b.kind === "paragraph" ? (b.align ?? "") : b.kind))).toEqual(["", "center", ""]);
+  });
+});
+
+describe("rare relations", () => {
+  it("draws \\ggg, \\lll and \\ddagger with glyphs the math font has", () => {
+    const out = strip(latexToMarkup("a \\ggg b \\lll c \\ddagger").text);
+    expect(out).toContain("≫≫");
+    expect(out).toContain("≪≪");
+    expect(out).toContain("‡");
+  });
+});

@@ -138,6 +138,7 @@ graph TD
 
 - **Look.** Diagrams use Mermaid's black-and-white `neutral` theme, which prints well on a black-ink interior. A diagram that sets its own theme with `%%{init: …}%%` keeps it.
 - **Size.** A diagram prints at its own size; a wider one is scaled down to the text block and a very tall one to the page. Nothing is ever cropped or pushed into the margins.
+- **Turned.** Put `%% landscape` on a line of its own inside the diagram to print it turned a quarter turn clockwise, so its long side runs up the page (the PDF only; the EPUB keeps it upright). It is a Mermaid comment, so Obsidian and other tools ignore it and show the diagram as usual.
 - **Resolution.** It is drawn as a PNG at 300 ppi or more at the size it prints, for both the PDF and the EPUB, so KDP's image check passes. A diagram so large that a phone could not hold it at that resolution is drawn smaller and gets the usual ppi warning.
 - **Description.** Screen readers read `accTitle` and `accDescr` as the picture's description. A diagram without them gets a warning in the Problems tab.
 - **Errors.** If Mermaid can't read a diagram, the Problems tab shows Mermaid's message and the block prints as code, so the export still works.

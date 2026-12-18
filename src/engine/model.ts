@@ -37,6 +37,8 @@ export interface ImageRef {
   decorative: boolean;
   /** Drawn from a ```mermaid block; its description comes from accTitle/accDescr. */
   diagram?: boolean;
+  /** A diagram marked `%% landscape`: printed turned a quarter, so its long side runs up the page. */
+  landscape?: boolean;
   /** The width the author gave in Obsidian (`![[img.png|300]]`), in CSS pixels. */
   width?: number;
 }

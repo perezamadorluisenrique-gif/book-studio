@@ -4,7 +4,7 @@ import JSZip from "jszip";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildBook, exportPdf } from "../src/app/pipeline";
 import { auditBook } from "../src/engine/a11y";
-import { DIAGRAM_PPI, MAX_DIAGRAM_PIXELS, diagramAlt, diagramScale, diagramText, errorText, forPrint, isDiagram, sizedSvg, svgSize, type DiagramRenderer } from "../src/engine/diagrams";
+import { DIAGRAM_PPI, isLandscape, MAX_DIAGRAM_PIXELS, diagramAlt, diagramScale, diagramText, errorText, forPrint, isDiagram, sizedSvg, svgSize, type DiagramRenderer } from "../src/engine/diagrams";
 import { writeEpub } from "../src/engine/epub";
 import type { FontSet } from "../src/engine/fonts";
 import type { Block } from "../src/engine/model";
@@ -191,6 +191,24 @@ describe("Mermaid diagrams in a book", () => {
       expect(d.y + d.h).toBeLessThan(trimH);
       expect(built.layout.warnings.filter((w) => /ppi/.test(w.message))).toEqual([]);
     }
+  });
+
+  it("prints a diagram marked %% landscape turned a quarter, with the long side up the page", async () => {
+    expect(isLandscape("graph LR\n  %% landscape\n  A-->B")).toBe(true);
+    expect(isLandscape("graph LR\n  %% landscape later\n  A-->B")).toBe(false);
+    const { render } = fakeRenderer();
+    const flat = await buildBook(vault(fence("graph LR\n%% size 900x300\naccTitle: Wide\nA-->B")), "Book.md", fonts, {}, { diagrams: render });
+    const turned = await buildBook(vault(fence("graph LR\n%% size 900x300\n%% landscape\naccTitle: Wide\nA-->B")), "Book.md", fonts, {}, { diagrams: render });
+    const draw = (b: typeof flat) => b.layout.pages.flatMap((p) => p.draws).find((d) => d.kind === "image");
+    const a = draw(flat);
+    const t = draw(turned);
+    expect(a?.kind === "image" && a.turned).toBeFalsy();
+    expect(t?.kind === "image" && t.turned).toBe(true);
+    // Turned, the box is taller than wide, and bigger than the flat one (it fills the page's height).
+    expect(t!.h).toBeGreaterThan(t!.w);
+    expect(t!.h).toBeGreaterThan(a!.h);
+    const pdf = await exportPdf(turned, fonts);
+    expect(new TextDecoder("latin1").decode(pdf.data)).toMatch(/\/Subtype\s*\/Image/);
   });
 
   it("asks for a description when the diagram has none, and the audit says so", async () => {

@@ -118,6 +118,8 @@ export function preprocess(body: string, noteDefs: Map<string, NoteDef>, warning
         if (out.length && out[out.length - 1].trim() !== "") out.push("");
         out.push(math(body.slice(0, end), i + 1) + "{.center}");
         for (let k = i + 1; k <= j; k++) out.push("");
+        // Text on the next line would join the formula and lose its centring.
+        if (j + 1 < lines.length && lines[j + 1].trim() !== "") out.push("");
         i = j;
         continue;
       }
@@ -552,6 +554,13 @@ function renameNoteRefs(blocks: Block[], rename: (id: string) => string): void {
   }
 }
 
+/** A PDF in the text: a boxed (callout) line with its file name, since its pages are not printed. */
+export function pdfNotice(path: string, id: string, src: SourceRef): Block {
+  const name = path.split("/").pop() ?? path;
+  const para: Block = { kind: "paragraph", id: `${id}p`, inlines: [{ kind: "text", text: `PDF file: ${name}`, style: {} }], src };
+  return { kind: "blockquote", id, blocks: [para], src, callout: true };
+}
+
 async function transclude(target: string, ctx: ParseContext, src: SourceRef, blocks: Block[]): Promise<void> {
   const depth = ctx.depth ?? 0;
   const [note, heading] = target.split("#");
@@ -560,7 +569,13 @@ async function transclude(target: string, ctx: ParseContext, src: SourceRef, blo
     ctx.warnings.push({ message: `Embedded note not found: ${target}`, src });
     return;
   }
-  // ![[Report.pdf]], audio, video, canvases and bases have no text to print.
+  // ![[Report.pdf]]: a PDF has no text to print, so it shows as a boxed line with its name.
+  if (/\.pdf$/i.test(path)) {
+    ctx.warnings.push({ message: `${target} is a PDF: it shows in the book as a box with its name, and its pages are not printed.`, src });
+    blocks.push(pdfNotice(path, ctx.nextId(), src));
+    return;
+  }
+  // Audio, video, canvases and bases have no text to print.
   if (!/\.md$/i.test(path)) {
     ctx.warnings.push({ message: `Only notes and PNG or JPEG images can be embedded in a book; ${target} was left out.`, src });
     return;

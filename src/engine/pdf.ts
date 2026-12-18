@@ -150,7 +150,7 @@ export async function writePdf(book: Book, layout: Layout, fonts: FontSet, opts:
         }
         ops.push("q");
         if (d.clip) ops.push(`${fmt(d.clip.x + offX)} ${fmt(H + b - d.clip.y - d.clip.h)} ${fmt(d.clip.w)} ${fmt(d.clip.h)} re W n`);
-        const m = orientedMatrix(book.images.get(d.path)?.orientation ?? 1, d.x + offX, H + b - d.y - d.h, d.w, d.h);
+        const m = orientedMatrix(d.turned ? 6 : (book.images.get(d.path)?.orientation ?? 1), d.x + offX, H + b - d.y - d.h, d.w, d.h);
         ops.push(`${m.map(fmt).join(" ")} cm`, `${name} Do`, "Q");
       } else if (d.kind === "rect") {
         endText();

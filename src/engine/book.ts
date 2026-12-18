@@ -230,7 +230,10 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
         warnings.push({ message: `Chapter note not found: ${entry.target}`, src: { file: from, line: entry.line } });
         continue;
       }
-      const text = await source.read(path);
+      // A PDF listed as a chapter has no text to read: it becomes a chapter that holds the boxed file name.
+      const isPdf = /\.pdf$/i.test(path);
+      const pdfName = (path.split("/").pop() ?? path).replace(/\.pdf$/i, "");
+      const text = isPdf ? `---\ntitle: ${JSON.stringify(pdfName)}\n---\n![[${path.split("/").pop()}]]\n` : await source.read(path);
       const sub = splitFrontmatter(text).frontmatter;
       if (isManifestFrontmatter(sub)) {
         if (inVolume || !opts.boxSets) {

@@ -4,6 +4,13 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.7.1
+
+- Display formulas (`$$…$$`) stay centred when text follows on the very next line; no blank line is needed after them.
+- `\ggg`, `\lll` and `\ddagger` print in formulas.
+- A Mermaid diagram with `%% landscape` on a line of its own prints turned a quarter turn in the PDF, so a large diagram can use the page's height.
+- A PDF in the book (`![[Report.pdf]]`, or a PDF listed as a chapter) shows as a box with its file name and a note in Problems, instead of its raw bytes or being dropped.
+
 ## 0.7.0
 
 - Links to a heading, `[[Note#Heading]]`, print as "Note > Heading", as in Obsidian, instead of only the note's name. In a table, a link alias after an escaped `\|` works too.
