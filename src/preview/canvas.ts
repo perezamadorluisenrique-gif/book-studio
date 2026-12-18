@@ -62,7 +62,7 @@ export class PagePainter {
 
     // Decode images first so the page paints in one go.
     const bitmaps = new Map<string, Bitmap | null>();
-    for (const d of page.draws) if (d.kind === "image" && !bitmaps.has(d.path)) bitmaps.set(d.path, await this.bitmap(d.path));
+    for (const d of page.draws) if (d.kind === "image" && d.pdfPage === undefined && !bitmaps.has(d.path)) bitmaps.set(d.path, await this.bitmap(d.path));
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;

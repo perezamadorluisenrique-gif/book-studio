@@ -6,7 +6,7 @@
 
 import { Lexer, type Token, type Tokens } from "marked";
 import { parseDocument } from "yaml";
-import type { Block, BookWarning, ImageRef, Inline, InlineStyle, SourceRef } from "./model";
+import type { Block, BookWarning, ImageRef, Inline, InlineStyle, PdfInsert, SourceRef } from "./model";
 import { latexToMarkup, MATH_CLOSE, MATH_IT_CLOSE, MATH_IT_OPEN, MATH_OPEN, MATH_SUB_CLOSE, MATH_SUB_OPEN, MATH_SUP_CLOSE, MATH_SUP_OPEN } from "./math";
 import { smartenInlines } from "./typography";
 
@@ -34,6 +34,8 @@ export interface ParseContext {
   depth?: number;
   /** Footnote definitions of the note being parsed; embedded notes add theirs here. */
   noteDefs?: Map<string, NoteDef>;
+  /** Reads a PDF whose pages go in the print book (Pro); null keeps it as a box with its name. */
+  pdfInsert?: (path: string) => Promise<PdfInsert | null>;
 }
 
 /** A footnote definition, still as Markdown; `file` is set when it comes from an embedded note. */
@@ -571,6 +573,13 @@ async function transclude(target: string, ctx: ParseContext, src: SourceRef, blo
   }
   // ![[Report.pdf]]: a PDF has no text to print, so it shows as a boxed line with its name.
   if (/\.pdf$/i.test(path)) {
+    const insert = await ctx.pdfInsert?.(path);
+    if (insert) {
+      const box = pdfNotice(path, ctx.nextId(), src);
+      if (box.kind === "blockquote") box.pdf = insert;
+      blocks.push(box);
+      return;
+    }
     ctx.warnings.push({ message: `${target} is a PDF: it shows in the book as a box with its name, and its pages are not printed.`, src });
     blocks.push(pdfNotice(path, ctx.nextId(), src));
     return;

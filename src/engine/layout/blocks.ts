@@ -3,7 +3,7 @@
 
 import { chapterLabel } from "../i18n";
 import { formatPages, type IndexEntry } from "../index-terms";
-import type { Block, Chapter, ImageAsset, Inline, Note, SourceRef } from "../model";
+import type { Block, Chapter, ImageAsset, Inline, Note, PdfInsert, SourceRef } from "../model";
 import { ornamentHeight, scaleOps, type VectorOrnament } from "../ornaments";
 import { isVector, type Theme, type TextStyle } from "../themes";
 import type { Align, ParagraphSetter, SetOptions, SetParagraph } from "./inline";
@@ -374,6 +374,11 @@ export class FlowBuilder {
           state.noIndent = true;
           break;
         case "blockquote": {
+          if (b.pdf) {
+            items.push(...this.pdfPages(b.pdf, b.id, b.src, frame));
+            state.noIndent = true;
+            break;
+          }
           const indent = theme.blockquote.indent * this.env.bodySize;
           items.push({ type: "space", height: L * 0.5 });
           const inner: Frame = { left: frame.left + indent, width: frame.width - 2 * indent, base: theme.blockquote.italic ? { ...frame.base, italic: !frame.base.italic } : frame.base, nested: true };
@@ -461,6 +466,20 @@ export class FlowBuilder {
       offset += raw.length + 1;
     }
     items.push({ type: "space", height: L * 0.5 });
+    return items;
+  }
+
+  /** A PDF's pages, one to a page of the book, each scaled to fit the text block (Pro). */
+  private pdfPages(pdf: PdfInsert, id: string, src: SourceRef | undefined, frame: Frame): VItem[] {
+    const H = this.env.capacity;
+    const items: VItem[] = [{ type: "newpage" }];
+    pdf.pages.forEach((p, k) => {
+      const scale = Math.min(frame.width / p.width, H / p.height);
+      const w = p.width * scale;
+      const h = p.height * scale;
+      const draw: Draw = { kind: "image", x: frame.left + (frame.width - w) / 2, y: (H - h) / 2, w, h, path: pdf.path, alt: "", pdfPage: k };
+      items.push({ type: "box", height: H, draws: [draw], breakAfter: 0, start: { blockId: id, offset: k }, src }, { type: "newpage" });
+    });
     return items;
   }
 

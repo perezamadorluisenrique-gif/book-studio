@@ -43,12 +43,18 @@ export interface ImageRef {
   width?: number;
 }
 
+/** A PDF to print inside the book: its path and the size of each page in points. Only Book Studio Pro fills it in. */
+export interface PdfInsert {
+  path: string;
+  pages: { width: number; height: number }[];
+}
+
 export type Block =
   | { kind: "paragraph"; id: string; inlines: Inline[]; src: SourceRef; /** Set with `{.center}` or `{.right}` at the end of the paragraph. */ align?: "center" | "right" }
   | { kind: "heading"; id: string; level: number; inlines: Inline[]; src: SourceRef }
   | { kind: "sceneBreak"; id: string; src: SourceRef }
   | { kind: "pageBreak"; id: string; src: SourceRef }
-  | { kind: "blockquote"; id: string; blocks: Block[]; src: SourceRef; /** An Obsidian callout: every paragraph is set flush left, with no first-line indent. */ callout?: boolean }
+  | { kind: "blockquote"; id: string; blocks: Block[]; src: SourceRef; /** A PDF whose pages the print PDF carries (Pro); every other output shows the box. */ pdf?: PdfInsert; /** An Obsidian callout: every paragraph is set flush left, with no first-line indent. */ callout?: boolean }
   | { kind: "list"; id: string; ordered: boolean; start: number; items: Block[][]; src: SourceRef; /** Per item: `- [ ]` false, `- [x]` true, a plain item null; absent when no item is a task. */ tasks?: (boolean | null)[] }
   | { kind: "code"; id: string; text: string; src: SourceRef; /** The fence's info string, e.g. "mermaid". */ lang?: string }
   | { kind: "image"; id: string; image: ImageRef; src: SourceRef }
@@ -169,6 +175,8 @@ export interface Book {
   meta: BookMeta;
   chapters: Chapter[];
   images: Map<string, ImageAsset>;
+  /** The bytes of each PDF in `pdf` blocks (Pro). */
+  pdfs?: Map<string, Uint8Array>;
   settings: BookSettings;
   /** Where the book came from, for messages and audit locations. */
   manifestPath: string;

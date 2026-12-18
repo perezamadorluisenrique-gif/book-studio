@@ -4,9 +4,10 @@
 
 // Default import: the ES build exports only `default`, unlike its typings.
 import fontkit from "@pdf-lib/fontkit";
-import { PDFDict, PDFDocument, PDFName, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName, type PDFEmbeddedPage, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import { parseFaceKey, type FontFile, type FontSet } from "./fonts";
 import { orientedMatrix } from "./images";
+import { embedPdfPage } from "./pdf-pages";
 import type { Book } from "./model";
 import { gradientAxis, type Layout } from "./layout/types";
 
@@ -67,6 +68,7 @@ export async function writePdf(book: Book, layout: Layout, fonts: FontSet, opts:
     }
     return f;
   };
+  const pdfPageForms = new Map<string, PDFEmbeddedPage>();
   const images = new Map<string, PDFImage>();
   const imageFor = async (path: string) => {
     let img = images.get(path);
@@ -139,6 +141,19 @@ export async function writePdf(book: Book, layout: Layout, fonts: FontSet, opts:
         }
         ops.push(`${matrix(d.angle, d.scale)} ${fmt(d.x + offX)} ${fmt(H + b - d.y)} Tm`);
         ops.push(`${tjArray(font, d.text, features)} TJ`);
+      } else if (d.kind === "image" && d.pdfPage !== undefined) {
+        // A page of an embedded PDF (Pro): drawn as a form scaled into the box.
+        const bytes = book.pdfs?.get(d.path);
+        const key = `${d.path}#${d.pdfPage}`;
+        let emb = pdfPageForms.get(key);
+        if (!emb && bytes) {
+          emb = (await embedPdfPage(doc, bytes, d.pdfPage)) ?? undefined;
+          if (emb) pdfPageForms.set(key, emb);
+        }
+        if (!emb) continue;
+        endText();
+        const name = page.node.newXObject("Pg", emb.ref).asString();
+        ops.push("q", `${fmt(d.w / emb.width)} 0 0 ${fmt(d.h / emb.height)} ${fmt(d.x + offX)} ${fmt(H + b - d.y - d.h)} cm`, `${name} Do`, "Q");
       } else if (d.kind === "image") {
         const img = await imageFor(d.path);
         if (!img) continue;
