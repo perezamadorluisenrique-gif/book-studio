@@ -11,4 +11,6 @@ Siete herramientas pequeñas que contestan las preguntas que todo autor de tapa 
 
 Las herramientas te dicen el tamaño y cuántas páginas. [Book Studio](app:) hace el resto gratis: toma tu manuscrito de Word o Markdown, lo maqueta en el tamaño que elegiste con los márgenes que exige KDP y te da un PDF listo para imprenta, un EPUB accesible y la cubierta completa. Cada herramienta termina con un botón que la abre con tu tamaño y tu papel ya puestos.
 
+Las tapas duras, los paquetes de varios libros y el índice analítico están en la edición de pago opcional, [Book Studio Pro](pro:); todo lo anterior sigue siendo gratis.
+
 Sigue leyendo: [cómo formatear un libro para KDP](guide:como-formatear-un-libro-para-kdp) y [tamaños, márgenes y sangrado de KDP](guide:tamanos-kdp).

@@ -143,7 +143,7 @@ function resolveHref(href, page, ctx) {
   const root = up(page);
   if (href.startsWith("app:")) return `${root}${href.slice(4)}`;
   if (href === "hub:") return `${root}${page.lang}/`;
-  if (href === "pro:") return PRO_PAGE[page.lang];
+  if (href === "pro:") return `${PRO_PAGE[page.lang]}?ref=site`;
   if (href.startsWith("tool:")) {
     const key = href.slice(5).split("#")[0];
     const target = ctx.pages.find((p) => p.lang === page.lang && (key === "" ? p.type === "toolhub" : p.tool === key));

@@ -11,4 +11,6 @@ Seven small tools that answer the questions every paperback author asks before u
 
 The tools tell you what size and how many pages. [Book Studio](app:) does the rest for free: it takes your Word or Markdown manuscript, sets it in the size you chose with the margins KDP requires, and gives you a print-ready PDF, an accessible EPUB and the full wraparound cover. Every tool ends with a button that opens it with your size and paper already set.
 
+Hardcovers, box sets and a back-of-book index are in the optional paid edition, [Book Studio Pro](pro:); everything above stays free.
+
 Read next: [how to format a book for KDP](guide:format-a-book-for-kdp) and [KDP trim sizes, margins and bleed](guide:kdp-trim-sizes).
