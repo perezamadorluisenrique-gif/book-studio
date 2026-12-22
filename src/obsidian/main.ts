@@ -72,6 +72,7 @@ export default class BookStudioPlugin extends Plugin {
     this.addCommand({ id: "export-pdf", name: "Export print PDF", icon: "printer", callback: () => void this.withStudio((s) => s.exportPdf()) });
     this.addCommand({ id: "export-epub", name: "Export EPUB", icon: "tablet-smartphone", callback: () => void this.withStudio((s) => s.exportEpub()) });
     if (PRO_INCLUDED) this.addCommand({ id: "catalog", name: "Open the catalog", icon: "library", callback: () => new CatalogModal(this.app, this).open() });
+    if (!FREE_EDITION) this.addCommand({ id: "style-wall", name: "Try every style", icon: "layout-grid", callback: () => void this.withStudio((s) => s.showStyleWall()) });
     if (!FREE_EDITION) this.addCommand({ id: "export-accessibility-report", name: "Export accessibility report", icon: "accessibility", callback: () => void this.withStudio((s) => s.exportReport()) });
     this.addCommand({
       id: "create-book",
