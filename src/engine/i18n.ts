@@ -9,6 +9,8 @@ interface BookStrings {
   book: string;
   contents: string;
   notes: string;
+  /** The bibliography made from the citations. */
+  references: string;
   alsoBy: string;
   /** The back-of-book index. */
   index: string;
@@ -40,12 +42,12 @@ function esWord(n: number): string | null {
 }
 
 const STRINGS: Record<string, BookStrings> = {
-  en: { done: "Done", todo: "To do", chapter: "Chapter", part: "Part", book: "Book", contents: "Contents", notes: "Notes", alsoBy: "Also by", index: "Index", see: "see", numberWord: enWord },
-  es: { done: "Hecho", todo: "Pendiente", chapter: "Capítulo", part: "Parte", book: "Libro", contents: "Índice", notes: "Notas", alsoBy: "Del mismo autor", index: "Índice analítico", see: "véase", numberWord: esWord },
-  fr: { done: "Fait", todo: "À faire", chapter: "Chapitre", part: "Partie", book: "Livre", contents: "Table des matières", notes: "Notes", alsoBy: "Du même auteur", index: "Index", see: "voir", numberWord: () => null },
-  de: { done: "Erledigt", todo: "Offen", chapter: "Kapitel", part: "Teil", book: "Buch", contents: "Inhalt", notes: "Anmerkungen", alsoBy: "Vom selben Autor", index: "Register", see: "siehe", numberWord: () => null },
-  it: { done: "Fatto", todo: "Da fare", chapter: "Capitolo", part: "Parte", book: "Libro", contents: "Indice", notes: "Note", alsoBy: "Dello stesso autore", index: "Indice analitico", see: "vedi", numberWord: () => null },
-  pt: { done: "Feito", todo: "A fazer", chapter: "Capítulo", part: "Parte", book: "Livro", contents: "Sumário", notes: "Notas", alsoBy: "Do mesmo autor", index: "Índice remissivo", see: "veja", numberWord: () => null },
+  en: { done: "Done", todo: "To do", chapter: "Chapter", part: "Part", book: "Book", contents: "Contents", notes: "Notes", references: "References", alsoBy: "Also by", index: "Index", see: "see", numberWord: enWord },
+  es: { done: "Hecho", todo: "Pendiente", chapter: "Capítulo", part: "Parte", book: "Libro", contents: "Índice", notes: "Notas", references: "Referencias", alsoBy: "Del mismo autor", index: "Índice analítico", see: "véase", numberWord: esWord },
+  fr: { done: "Fait", todo: "À faire", chapter: "Chapitre", part: "Partie", book: "Livre", contents: "Table des matières", notes: "Notes", references: "Références", alsoBy: "Du même auteur", index: "Index", see: "voir", numberWord: () => null },
+  de: { done: "Erledigt", todo: "Offen", chapter: "Kapitel", part: "Teil", book: "Buch", contents: "Inhalt", notes: "Anmerkungen", references: "Literaturverzeichnis", alsoBy: "Vom selben Autor", index: "Register", see: "siehe", numberWord: () => null },
+  it: { done: "Fatto", todo: "Da fare", chapter: "Capitolo", part: "Parte", book: "Libro", contents: "Indice", notes: "Note", references: "Riferimenti bibliografici", alsoBy: "Dello stesso autore", index: "Indice analitico", see: "vedi", numberWord: () => null },
+  pt: { done: "Feito", todo: "A fazer", chapter: "Capítulo", part: "Parte", book: "Livro", contents: "Sumário", notes: "Notas", references: "Referências", alsoBy: "Do mesmo autor", index: "Índice remissivo", see: "veja", numberWord: () => null },
 };
 
 export function strings(lang: string): BookStrings {

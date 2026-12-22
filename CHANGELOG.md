@@ -4,6 +4,10 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## Unreleased
+
+- Citations and bibliography, free. Name a `.bib` or CSL-JSON file from Zotero or another reference manager in `bibliography:` (or add it in the web app, under Book: details), write `[@key]`, `[@key, p. 33]` or `@key` in your notes, and the PDF and the EPUB print the citation and the list of works cited. Three styles, in English and Spanish: APA 7, ISO 690 and Vancouver (`citation-style:`). A key that is not in the file shows in Problems.
+
 ## 0.7.1
 
 - Display formulas (`$$…$$`) stay centred when text follows on the very next line; no blank line is needed after them.

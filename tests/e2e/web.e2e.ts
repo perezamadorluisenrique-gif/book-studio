@@ -635,6 +635,49 @@ describe("web app, book details and cover", () => {
     await context.close();
   });
 
+  it("adds a .bib file, cites from it in a chapter, and exports an EPUB with the references", async () => {
+    const context = await browser.newContext({ acceptDownloads: true, locale: "en-US", permissions: ["clipboard-read", "clipboard-write"] });
+    const page = await context.newPage();
+    await startBook(page, "Citations test");
+    await openDetails(page);
+    const file = page.locator("#dt-cite-file");
+    await file.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+    await page.locator("#dt-cite-err", { hasText: "not a .bib or .json" }).waitFor();
+    await file.setInputFiles({ name: "empty.bib", mimeType: "text/plain", buffer: Buffer.from("nothing here") });
+    await page.locator("#dt-cite-err", { hasText: "No references were found in empty.bib" }).waitFor();
+    const bib = "@book{roe2020, author = {Roe, Jane}, title = {Tides}, publisher = {Tiny Press}, year = 2020}";
+    await file.setInputFiles({ name: "my refs.bib", mimeType: "text/plain", buffer: Buffer.from(bib) });
+    await page.locator(".dt-cite-files", { hasText: "my refs.bib: 1 reference" }).waitFor();
+    expect(await page.locator("#dt-cite-err").textContent()).toBe("");
+    await page.getByText("[@roe2020, p. 12]").waitFor();
+    await page.getByText("Works you can cite").click();
+    await page.locator(".dt-cite-works li", { hasText: "Roe, 2020, Tides" }).waitFor();
+    await page.getByRole("button", { name: "Copy [@roe2020] to cite Roe, 2020, Tides" }).click();
+    await page.getByText("[@roe2020] copied").waitFor();
+    await field(page, "Citation style").selectOption("vancouver");
+    await saved(page);
+
+    // Everything is still there after a reload, and the citation reaches the exported book.
+    await page.goto(base);
+    await page.getByRole("button", { name: "Open Citations test" }).click();
+    await page.locator("#ed-text").waitFor();
+    await page.locator("#ed-text").fill("The sea rises (or so they say) [@roe2020].");
+    await saved(page);
+    await openDetails(page);
+    expect(await field(page, "Citation style").inputValue()).toBe("vancouver");
+    await page.locator(".dt-cite-files", { hasText: "my refs.bib: 1 reference" }).waitFor();
+    await page.locator(".bs-page.is-painted").first().waitFor({ timeout: 60_000 });
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 90_000 }), page.getByRole("button", { name: "Export EPUB" }).click()]);
+    const zip = await JSZip.loadAsync(await readFile(await download.path()));
+    const text = (await Promise.all(zip.file(/\.xhtml$/).map((f) => f.async("string")))).join("\n");
+    expect(text).toMatch(/role="doc-biblioref"[^>]*>\(?1/);
+    expect(text).toContain("Roe J. ");
+
+    await page.getByRole("button", { name: "Remove the file my refs.bib" }).click();
+    await page.getByText("No bibliography file yet.").waitFor();
+    await context.close();
+  });
+
   for (const [label, viewport] of [["desktop", { width: 1280, height: 800 }], ["mobile 390 px", { width: 390, height: 844 }]] as const) {
     it(`has no serious accessibility violations with the details form open, ${label}`, async () => {
       const context = await browser.newContext({ viewport, locale: "en-US" });
@@ -645,6 +688,10 @@ describe("web app, book details and cover", () => {
       await field(page, "ISBN of the paperback").fill("123");
       await page.locator("#dt-cover-file").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: makePng(100, 150) });
       await page.getByRole("img", { name: "Cover of Axe details" }).waitFor();
+      await page.locator("#dt-cite-file").setInputFiles({ name: "refs.bib", mimeType: "text/plain", buffer: Buffer.from("@book{roe2020, author = {Roe, Jane}, title = {Tides}, year = 2020}") });
+      await page.getByRole("button", { name: "Remove the file refs.bib" }).waitFor();
+      await page.getByText("Works you can cite").click();
+      await page.locator(".dt-cite-works button").waitFor();
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
       expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.length} node(s)`)).toEqual([]);
       // Every control is at least 24 px tall and wide.

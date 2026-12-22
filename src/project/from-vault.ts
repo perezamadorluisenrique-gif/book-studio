@@ -1,6 +1,7 @@
 // The other way round from to-vault.ts: read a folder of Markdown notes (a book note plus its chapters and
 // images) and make book projects from it. Used to open a backup zip and to turn an Obsidian folder into a project.
 
+import { bibliographyTargets } from "../engine/book-citations";
 import { parseCoverDesign, type CoverDesign } from "../engine/cover/design";
 import { fmString, isManifestFrontmatter, parseManifest } from "../engine/manifest";
 import { splitFrontmatter } from "../engine/markdown";
@@ -100,6 +101,24 @@ export async function vaultToProjects(files: ImportFiles, opts: { now: number; n
       else (isSetting(k) ? settings : meta)[k] = s;
     }
 
+    // The bibliography travels with the book; its images are shared by every book of the folder.
+    const own = [...assets];
+    const names: string[] = [];
+    for (const target of bibliographyTargets(manifest.frontmatter)) {
+      const path = resolve(target, bookPath);
+      let name = (path ?? target).split("/").pop() ?? target;
+      if (path) {
+        while (own.some((a) => a.name.toLowerCase() === name.toLowerCase())) name = `_${name}`;
+        own.push({ name, mime: /\.json$/i.test(name) ? "application/json" : "application/x-bibtex", data: await files.bytes(path) });
+      } else result.missing.push(target);
+      names.push(name);
+    }
+    if (names.length) {
+      for (const k of Object.keys(meta)) if (k.toLowerCase() === "bibliography") delete meta[k];
+      result.skipped = result.skipped.filter((k) => k.toLowerCase() !== "bibliography");
+      meta.bibliography = names.join(", ");
+    }
+
     const chapters: ProjectChapter[] = [];
     const lists: Record<SectionKind, string[]> = { front: [], body: [], back: [] };
     for (const e of manifest.entries) {
@@ -130,7 +149,7 @@ export async function vaultToProjects(files: ImportFiles, opts: { now: number; n
     meta.title = title;
     const sections = (["front", "body", "back"] as SectionKind[]).filter((k) => lists[k].length).map((kind) => ({ kind, chapterIds: lists[kind] }));
     // Only the cover is a picture the book needs by name; the rest travel along so `![[image]]` links keep working.
-    result.projects.push({ id: opts.newId(), name: title, meta, settings, sections, chapters, assets, updatedAt: opts.now, ...(coverDesign ? { coverDesign } : {}) });
+    result.projects.push({ id: opts.newId(), name: title, meta, settings, sections, chapters, assets: own, updatedAt: opts.now, ...(coverDesign ? { coverDesign } : {}) });
   }
   return result;
 }

@@ -22,6 +22,10 @@ export interface TextDraw {
   color?: Rgb;
   /** Rotation in degrees, counter-clockwise, about (x, y); -90 reads top to bottom, as on a spine. */
   angle?: number;
+  /** The text is a link to the bibliography entry `ref`; `w` is its width in points. */
+  link?: { ref: string; w: number };
+  /** A bibliography entry starts here. */
+  anchor?: string;
 }
 
 export type Rgb = [number, number, number];

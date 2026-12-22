@@ -87,6 +87,9 @@ export async function writePdf(book: Book, layout: Layout, fonts: FontSet, opts:
   const pageW = W + b;
   const pageH = H + 2 * b;
 
+  const anchors = new Map<string, [PDFPage, number]>();
+  const links: { page: PDFPage; ref: string; rect: [number, number, number, number] }[] = [];
+
   for (const lp of layout.pages) {
     const page = doc.addPage([pageW, pageH]);
     const offX = lp.recto ? 0 : b;
@@ -109,6 +112,15 @@ export async function writePdf(book: Book, layout: Layout, fonts: FontSet, opts:
     for (const d of lp.draws) {
       if (d.kind === "text") {
         if (!d.text) continue;
+        if (d.anchor) anchors.set(d.anchor, [page, H + b - d.y + d.size]);
+        if (d.link) {
+          const x = d.x + offX;
+          const y = H + b - d.y;
+          const last = links[links.length - 1];
+          // The words of a citation are drawn one by one; on one line they are one link.
+          if (last?.page === page && last.ref === d.link.ref && Math.abs(last.rect[1] - (y - d.size * 0.25)) < 0.01 && x >= last.rect[0] && x - last.rect[2] < d.size) last.rect[2] = x + d.link.w;
+          else links.push({ page, ref: d.link.ref, rect: [x, y - d.size * 0.25, x + d.link.w, y + d.size * 0.8] });
+        }
         const { file, features } = parseFaceKey(d.face);
         const font = await fontFor(file);
         let name = fontNames.get(file);
@@ -222,6 +234,13 @@ export async function writePdf(book: Book, layout: Layout, fonts: FontSet, opts:
     endText();
     const stream = doc.context.flateStream(ops.join("\n"));
     page.node.addContentStream(doc.context.register(stream));
+  }
+  // Citations link to their entry in the bibliography, only when asked: KDP wants print files without annotations.
+  for (const l of book.pdfLinks ? links : []) {
+    const to = anchors.get(l.ref);
+    if (!to) continue;
+    const annot = doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: l.rect, Border: [0, 0, 0], F: 4, Dest: [to[0].ref, "XYZ", null, to[1], null] });
+    l.page.node.addAnnot(doc.context.register(annot));
   }
   return doc.save({ useObjectStreams: true });
 }

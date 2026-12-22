@@ -88,6 +88,7 @@ Chapter notes are ordinary Markdown:
 - **Links.** `[[Note#Heading]]` prints as "Note > Heading", as Obsidian shows it, and `[[Note|alias]]` prints the alias. Long web addresses break after a `/` or before punctuation, so they never run past the margin, in tables too.
 - **Task lists.** `- [ ]` and `- [x]` print with an empty or ticked box instead of a bullet. In the EPUB, screen readers say "Done" or "To do".
 - **Block embeds.** `![[Note#^id]]` brings in the paragraph, list item or table marked `^id` in that note, with its footnotes.
+- **Citations.** `[@garcia2020, p. 33]` prints a citation and adds the work to the references. See [Citations and bibliography](#citations-and-bibliography).
 - **Footnotes, block quotes, lists, tables and poetry** are all supported. For poetry, keep the line breaks. Long lines in code blocks wrap at a space or punctuation.
 
 ### Manifest properties
@@ -107,6 +108,10 @@ Chapter notes are ordinary Markdown:
 | `binding` | `paperback` (default) or `hardcover`: hardcover offers 5 trims (`5.5x8.5`, `6x9`, `6.14x9.21`, `7x10`, `8.25x11`), 75 to 550 pages and its own cover sheet (the sheet's total size is not on KDP's help pages, so check it against KDP's cover calculator) |
 | `paper` | `white`, `cream` or `color`: sets the spine width |
 | `footnotes` | `end` (default) or `page` for notes at the foot of the page |
+| `bibliography` | One or more `.bib` or CSL-JSON files with your references |
+| `citation-style` | `apa` (default), `iso690` or `vancouver` |
+| `nocite` | Works to list without citing them: `"@garcia2020, @roe2019"`, or `"@*"` for all of them. Keep the quotes: YAML does not allow a value that starts with `@` |
+| `pdf-links` | `true` makes citations clickable in the PDF. Off by default, because KDP asks for print files without annotations |
 | `index-terms` | A list of words and phrases for the back-of-book index (Pro) |
 | `editions` | A block of editions, each with its own settings, ISBN and `format: print` or `epub` (Pro) |
 | `back-blurb`, `author-bio`, `author-photo`, `tagline` | Back cover text, author photo and the cover's tagline |
@@ -122,6 +127,32 @@ Chapter notes are ordinary Markdown:
 The studio's toolbar can override the theme and trim for a single export without editing the note.
 
 **Hyphenation.** Words are split by language patterns (Spanish, Catalan, Galician, Basque, English, French, German, Italian, Portuguese and Dutch), never in capitalised acronyms or in words with digits, and a name in the middle of a sentence is split less willingly. To say where a word may split, put a soft hyphen (U+00AD) there: the word then splits only at those points. To keep a word whole, put a word joiner (U+2060) anywhere inside it. Neither character is printed.
+
+## Citations and bibliography
+
+Free, in the plugin and in the web app. Export your references from Zotero (with or without Better BibTeX), Mendeley, JabRef or another manager as `.bib` or CSL-JSON, and name the file in the book note:
+
+```yaml
+bibliography: references.bib
+citation-style: apa
+```
+
+In the web app, add the file under **Book: details → Citations and bibliography**. Then cite with the key each reference has in the file, as in Pandoc:
+
+| You write | APA prints |
+| --- | --- |
+| `[@garcia2020]` | (García, 2020) |
+| `[@garcia2020, p. 33]` | (García, 2020, p. 33) |
+| `[see @garcia2020; @roe2019]` | (see García, 2020; Roe, 2019) |
+| `@garcia2020 says` | García (2020) says |
+| `[-@garcia2020]` | (2020) |
+
+- **Styles.** APA 7, ISO 690 (author and year) and Vancouver (numbers in order of appearance). The words follow the book's language in English and Spanish; other languages get the English words and a note in Problems.
+- **References.** Only the works you cite are listed, at the end of the book or in the chapter with `section: bibliography`. In the EPUB, each citation links to its reference.
+- **Missing keys.** A key that is not in the file prints as `[@key?]`, or `@key?` among other works; `@key` in a sentence stays as you typed it, since it may be a user name. Problems lists all of them with their chapter.
+- **Capitals in English titles.** APA, ISO and Vancouver lower the capitals of ordinary words. That happens only when the `.bib` file marks the names to keep in braces, `{New York}`, as Zotero with Better BibTeX does; in any other file, titles print as written.
+- **A literal `@`.** Write `\@name` to keep a word as it is. Without a `bibliography`, nothing changes in your text.
+- **Limits.** These three styles are written for Book Studio; it does not read CSL style files. The Word export keeps citations as you typed them. Check the list against your publisher's or university's guide before you hand it in.
 
 ## Diagrams (Mermaid)
 
