@@ -18,6 +18,7 @@ import { EbookPanel } from "./ebook-preview";
 import { KdpPanel } from "./kdp-panel";
 import { mountMarketingPanel, type MarketingPanel } from "./marketing-panel";
 import { StylePanel } from "./style-panel";
+import { openStyleWall, styleWallButton, type StyleWallContext } from "./style-wall";
 import { t, tn } from "./ui-i18n";
 import { buildBook, ebookBlockers, exportCover, exportEdition, exportEpub, exportPdf, exportReport, pdfBlockers, planEditions, spineWidth, type Built, type EpubChoices } from "./pipeline";
 
@@ -515,6 +516,25 @@ export class Studio {
     if (this.tip && hints) drawTip(this.settingsBar, hints, this.tip, (url) => this.host.openUrl(url), () => (this.tip = null));
   }
 
+  /** The Pro style wall: the open book in every style at once. Does nothing in the free edition. */
+  async showStyleWall(): Promise<void> {
+    const built = await this.ensureBuilt();
+    // A book that failed to build leaves the one before it here; never offer that one's styles for this one.
+    if (built && built.book.manifestPath === this.current && !this.disposed) openStyleWall(this.styleWall());
+  }
+
+  private styleWall(): StyleWallContext {
+    return { root: this.root, built: () => this.built, fonts: () => this.loadFonts(), plan: () => this.plan(), pick: (theme) => void this.pickStyle(theme) };
+  }
+
+  private async pickStyle(theme: string): Promise<void> {
+    this.showTab("preview");
+    this.setOverride({ theme });
+    await this.building;
+    // The rebuild drew a new button where the wall was opened from.
+    this.settingsBar.querySelector<HTMLElement>(".sw-open")?.focus();
+  }
+
   private renderSettings(): void {
     const { book } = this.built!;
     const s = book.settings;
@@ -559,6 +579,7 @@ export class Studio {
     append(
       this.settingsBar,
       h("label", { cls: "bs-field" }, h("span", { text: t("set.theme") }), theme),
+      !FREE_EDITION && styleWallButton(this.styleWall()),
       h("label", { cls: "bs-field" }, h("span", { text: t("set.binding") }), binding),
       h("label", { cls: "bs-field" }, h("span", { text: t("set.trim") }), trim),
       h("label", { cls: "bs-field" }, h("span", { text: t("set.paper") }), paper),
