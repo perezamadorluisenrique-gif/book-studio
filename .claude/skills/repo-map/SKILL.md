@@ -4,7 +4,7 @@ description: Orient yourself in this repo before exploring it. Use when you need
 ---
 # Repo map
 
-`.claude/REPO_MAP.md` lists every tracked file by directory with its top-level symbols (functions, classes, exports). A SessionStart hook regenerates it, so it matches the current checkout.
+`.claude/REPO_MAP.md` lists every tracked file by directory with its top-level symbols (functions, classes, exports). A SessionStart hook regenerates it when a session opens on this repo alone; in multi-repo sessions it can be missing or stale (step 4).
 
 1. Read `.claude/REPO_MAP.md` first and pick candidate files from it. Do not list directories or open files to "get a feel" for the layout.
 2. Narrow with Grep/Glob, then Read with `offset`/`limit` for just the relevant range.
