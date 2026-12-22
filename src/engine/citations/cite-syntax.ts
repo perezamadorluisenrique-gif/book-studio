@@ -53,11 +53,24 @@ function parseItem(src: string): CiteItem | null {
   return { key: m[4].replace(/^\{|\}$/g, ""), prefix: words(m[1] + m[2]).trim(), suppress: m[3] === "-", ...suffixOf(m[5]) };
 }
 
+/** Another `@key` after the first one, with a comma or a space where a semicolon should be: `[@a, @b]`, `[@a, p. 3, and @b]`. */
+const NEXT = new RegExp(`^(.*?@(?:${KEY})[^@]*?)(?:,\\s*|\\s+)((?:[^,@]*\\s)?-?@${KEY}.*)$`, "su");
+
+function separate(part: string): string[] {
+  const m = NEXT.exec(part);
+  return m ? [m[1], ...separate(m[2])] : [part];
+}
+
+/** How a key is written after the `@`: in braces when its signs would end it early. */
+export function writtenKey(key: string): string {
+  return new RegExp(`^${KEY}$`, "u").test(key) ? key : `{${key}}`;
+}
+
 /** `[@a, p. 3; see @b]`; null when what is inside is not a citation (an address, say). */
 export function parseBracket(raw: string): CiteGroup | null {
   const items: CiteItem[] = [];
   let before = "";
-  for (const part of raw.slice(1, -1).split(";")) {
+  for (const part of raw.slice(1, -1).split(";").flatMap(separate)) {
     const item = parseItem(part);
     if (item) {
       if (before) item.prefix = [before, item.prefix].filter(Boolean).join(" ");

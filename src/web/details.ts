@@ -8,7 +8,7 @@ import { CITATION_STYLES, type CitationStyle } from "../engine/citations";
 import { themeAllowed, type Plan } from "../engine/entitlements";
 import { THEMES } from "../engine/themes";
 import { bindingOf, DEFAULT_TRIM, HARDCOVER, trimById, TRIMS, trimsFor } from "../engine/trims";
-import { addBibliography, BIBLIOGRAPHY_FILE, bibliographyFiles, citationStyle, MAX_BIBLIOGRAPHY_BYTES, removeBibliography, setCitationStyle } from "../project/bibliography";
+import { addBibliography, BIBLIOGRAPHY_FILE, bibliographyFiles, citationStyle, MAX_BIBLIOGRAPHY_BYTES, removeBibliography, setCitationStyle, type CitableWork } from "../project/bibliography";
 import { coverAsset, frontCoverPixels, imageSize, MAX_COVER_BYTES, removeCover, setCover, sniffImage } from "../project/cover-image";
 import { isbnProblem, keywordsValue, MAX_KEYWORDS, parseKeywords, readDetails, setDetail, setSetting, type DetailField } from "../project/details";
 import type { Project } from "../project/model";
@@ -286,8 +286,28 @@ export class DetailsForm {
       list.append(h("li", null, h("span", { cls: f.count === null ? "dt-warn" : undefined, text }), h("button", { text: t("dt.cite.remove"), attr: { type: "button", "aria-label": t("dt.cite.removeLabel", { name: f.name }) }, on: { click: () => this.dropBibliography(f.name) } })));
     }
     this.citeBox.append(list);
-    const key = files.find((f) => f.firstKey)?.firstKey;
-    if (key) this.citeBox.append(h("p", { cls: "dt-hint", text: t("dt.cite.how", { example: `[@${key}]`, page: `[@${key}, p. 12]` }) }));
+    const works = files.flatMap((f) => f.works);
+    if (!works.length) return;
+    const example = works[0].cite;
+    const rows = h("ul", { cls: "dt-cite-works" });
+    const keys = h("details", { cls: "dt-cite-keys" }, h("summary", { text: t("dt.cite.keys") }), rows);
+    // Drawn when first opened: a library can have thousands of works.
+    keys.addEventListener("toggle", () => {
+      if (keys.open && !rows.childElementCount) rows.append(...works.map((w) => this.workRow(w)));
+    });
+    this.citeBox.append(h("p", { cls: "dt-hint", text: t("dt.cite.how", { example, page: example.replace(/\]$/, ", p. 12]") }) }), keys);
+  }
+
+  private workRow(w: CitableWork): HTMLElement {
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(w.cite);
+        this.deps.notify(t("dt.cite.copied", { cite: w.cite }));
+      } catch {
+        this.deps.notify(t("dt.cite.noCopy", { cite: w.cite }));
+      }
+    };
+    return h("li", null, h("span", { text: w.label }), h("button", { text: t("dt.cite.copy", { cite: w.cite }), attr: { type: "button", "aria-label": t("dt.cite.copyLabel", { cite: w.cite, work: w.label }) }, on: { click: () => void copy() } }));
   }
 
   private dropBibliography(name: string): void {

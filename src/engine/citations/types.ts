@@ -51,6 +51,8 @@ export interface Reference {
   volume?: string;
   issue?: string;
   pages?: string;
+  /** `pages` is the number of the article in its volume, not its pages. */
+  articleNumber?: boolean;
   /** Report, law or series number. */
   number?: string;
   /** "Tesis doctoral", "Data set"… as the file says it. */

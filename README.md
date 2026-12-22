@@ -149,7 +149,8 @@ In the web app, add the file under **Book: details → Citations and bibliograph
 
 - **Styles.** APA 7, ISO 690 (author and year) and Vancouver (numbers in order of appearance). The words follow the book's language in English and Spanish; other languages get the English words and a note in Problems.
 - **References.** Only the works you cite are listed, at the end of the book or in the chapter with `section: bibliography`. In the EPUB, each citation links to its reference.
-- **Missing keys.** A key that is not in the file prints as `[@key?]`, and Problems says in which chapter.
+- **Missing keys.** A key that is not in the file prints as `[@key?]`, or `@key?` among other works; `@key` in a sentence stays as you typed it, since it may be a user name. Problems lists all of them with their chapter.
+- **Capitals in English titles.** APA, ISO and Vancouver lower the capitals of ordinary words. That happens only when the `.bib` file marks the names to keep in braces, `{New York}`, as Zotero with Better BibTeX does; in any other file, titles print as written.
 - **A literal `@`.** Write `\@name` to keep a word as it is. Without a `bibliography`, nothing changes in your text.
 - **Limits.** These three styles are written for Book Studio; it does not read CSL style files. The Word export keeps citations as you typed them. Check the list against your publisher's or university's guide before you hand it in.
 

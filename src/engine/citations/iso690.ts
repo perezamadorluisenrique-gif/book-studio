@@ -1,7 +1,7 @@
 // ISO 690, author and date.
 
 import type { Marked, Name, Reference } from "./types";
-import { andWord, doiUrl, editionText, isFirstEdition, italic, pageLabel, plainDate, sentences, stop, yearText, type CiteLang } from "./text";
+import { andWord, doiUrl, editionText, hasArticleNumber, isFirstEdition, italic, pageLabel, plainDate, sentences, stop, yearText, type CiteLang } from "./text";
 
 const WORDS = {
   en: { noDate: "no date", in: "In", online: "online", vol: "vol.", number: "no.", viewed: "viewed", from: "Available from:", phd: "PhD thesis", master: "Master’s thesis", report: "Report no.", editedBy: "Edited by", translatedBy: "Translated by", untitled: "Untitled" },
@@ -57,7 +57,7 @@ export function isoEntry(ref: Reference, letter: string, lang: CiteLang): Marked
   const head = author ? [`${author}, ${year}.`, stop(own)] : [stop(own), `${year}.`];
   const edition = ref.edition && !isFirstEdition(ref.edition) && editionText(ref.edition, lang);
   const imprint = [ref.place, ref.publisher].filter(Boolean).join(": ");
-  const pages = ref.pages && `${pageLabel(ref.pages)} ${ref.pages}`;
+  const pages = ref.pages && `${hasArticleNumber(ref) ? "art." : pageLabel(ref.pages)} ${ref.pages}`;
   const number = ref.number && (/^\d/.test(ref.number) ? `${w.report} ${ref.number}` : ref.number);
   // The day and month of what is dated by the day; the year is already beside the author.
   const day = ref.issued && (ref.issued.day || (ref.issued.month && !ref.volume)) ? plainDate(ref.issued, lang, false) : "";

@@ -29,7 +29,7 @@ describe("bibliography of a web project", () => {
   it("adds a file, cites from it and lists the reference", async () => {
     const p = addBibliography(book(), "My: refs.bib", enc(BIB), 2)!;
     expect(p.meta.bibliography).toBe("My- refs.bib");
-    expect(bibliographyFiles(p)).toEqual([{ name: "My- refs.bib", count: 1, firstKey: "roe2020" }]);
+    expect(bibliographyFiles(p)).toEqual([{ name: "My- refs.bib", count: 1, works: [{ cite: "[@roe2020]", label: "Roe, 2020, Tides" }] }]);
     const { json, warnings } = await textOf(p);
     expect(warnings.map((w) => w.message).filter((m) => !m.startsWith("No author"))).toEqual([]);
     expect(json).toContain("Roe, J. (2020)");
@@ -73,7 +73,7 @@ describe("bibliography of a web project", () => {
     const f = await vaultToProjects({ paths, text: (x) => v.read(x), bytes: (x) => v.readBinary(x) }, { now: 2, newId: () => "n" });
     expect([f.missing, f.skipped, f.projects[0].meta.bibliography]).toEqual([["gone.bib"], [], "a.bib, gone.bib"]);
     expect(f.projects[0].assets.map((a) => a.name)).toEqual(["a.bib"]);
-    expect(bibliographyFiles(f.projects[0])[1]).toEqual({ name: "gone.bib", count: null });
+    expect(bibliographyFiles(f.projects[0])[1]).toEqual({ name: "gone.bib", count: null, works: [] });
   });
 
   it("keeps today's bibliography when an older version of the book is restored", () => {

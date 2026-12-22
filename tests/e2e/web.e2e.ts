@@ -636,7 +636,7 @@ describe("web app, book details and cover", () => {
   });
 
   it("adds a .bib file, cites from it in a chapter, and exports an EPUB with the references", async () => {
-    const context = await browser.newContext({ acceptDownloads: true, locale: "en-US" });
+    const context = await browser.newContext({ acceptDownloads: true, locale: "en-US", permissions: ["clipboard-read", "clipboard-write"] });
     const page = await context.newPage();
     await startBook(page, "Citations test");
     await openDetails(page);
@@ -650,6 +650,10 @@ describe("web app, book details and cover", () => {
     await page.locator(".dt-cite-files", { hasText: "my refs.bib: 1 reference" }).waitFor();
     expect(await page.locator("#dt-cite-err").textContent()).toBe("");
     await page.getByText("[@roe2020, p. 12]").waitFor();
+    await page.getByText("Works you can cite").click();
+    await page.locator(".dt-cite-works li", { hasText: "Roe, 2020, Tides" }).waitFor();
+    await page.getByRole("button", { name: "Copy [@roe2020] to cite Roe, 2020, Tides" }).click();
+    await page.getByText("[@roe2020] copied").waitFor();
     await field(page, "Citation style").selectOption("vancouver");
     await saved(page);
 
@@ -686,6 +690,8 @@ describe("web app, book details and cover", () => {
       await page.getByRole("img", { name: "Cover of Axe details" }).waitFor();
       await page.locator("#dt-cite-file").setInputFiles({ name: "refs.bib", mimeType: "text/plain", buffer: Buffer.from("@book{roe2020, author = {Roe, Jane}, title = {Tides}, year = 2020}") });
       await page.getByRole("button", { name: "Remove the file refs.bib" }).waitFor();
+      await page.getByText("Works you can cite").click();
+      await page.locator(".dt-cite-works button").waitFor();
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
       expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.length} node(s)`)).toEqual([]);
       // Every control is at least 24 px tall and wide.

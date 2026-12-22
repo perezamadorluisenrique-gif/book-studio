@@ -2,7 +2,7 @@
 // once the whole book is read, and adds the list of references. The styles live in `citations/`.
 
 import type { VaultSource } from "./book";
-import { CITATION_STYLES, parseBibtex, parseCslJson, processCitations, type CitationStyle, type CiteGroup, type CiteLang, type Library, type Run } from "./citations";
+import { CITATION_STYLES, parseBibtex, parseCslJson, processCitations, type CitationStyle, type CiteGroup, type CiteLang, type Library, type Reference, type Run } from "./citations";
 import { strings } from "./i18n";
 import { fmGet, fmString } from "./manifest";
 import { CITE_CLOSE, CITE_OPEN, type FoundCitation } from "./markdown";
@@ -33,6 +33,9 @@ function texts(v: unknown): string[] {
   if (Array.isArray(v)) return v.flatMap(texts);
   return typeof v === "string" || typeof v === "number" ? [String(v).trim()].filter(Boolean) : [];
 }
+
+/** Tells two works with the same key apart. */
+const work = (r: Reference) => `${r.title.replace(/<[^>]*>|[^\p{L}\p{N}]/gu, "").toLowerCase()}|${r.issued?.year ?? ""}`;
 
 /** The style a text names (“APA 7” and “ISO 690” count), or undefined. */
 export function citationStyleOf(text: string | undefined): CitationStyle | undefined {
@@ -72,7 +75,13 @@ export async function loadLibrary(source: VaultSource, manifestPath: string, fm:
       continue;
     }
     const one = isJson(path, text) ? parseCslJson(text) : parseBibtex(text);
-    for (const [key, ref] of one.refs) if (!library.refs.has(key)) library.refs.set(key, ref);
+    const clashes: string[] = [];
+    for (const [key, ref] of one.refs) {
+      const first = library.refs.get(key);
+      if (!first) library.refs.set(key, ref);
+      else if (work(first) !== work(ref)) clashes.push(key);
+    }
+    if (clashes.length) warnings.push({ message: `${target}: ${clashes.slice(0, MAX_PROBLEMS).join(", ")}${clashes.length > MAX_PROBLEMS ? "…" : ""} already names another work in ${read.join(", ")}, and that one is used. Give each work its own key.`, src: { file: path, line: 1 } });
     for (const p of one.problems.slice(0, MAX_PROBLEMS)) warnings.push({ message: `${target}: ${p.message}`, src: { file: path, line: p.line ?? 1 } });
     if (one.problems.length > MAX_PROBLEMS) warnings.push({ message: `${target}: ${one.problems.length - MAX_PROBLEMS} more entries have problems.`, src: { file: path, line: 1 } });
     if (!one.refs.size && !one.problems.length) warnings.push({ message: `${target} has no references.`, src: { file: path, line: 1 } });

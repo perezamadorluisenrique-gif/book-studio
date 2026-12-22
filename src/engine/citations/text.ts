@@ -93,6 +93,9 @@ export function editionText(edition: string, lang: CiteLang): string {
 export const isFirstEdition = (edition: string): boolean => /^(1|1st|1\.?[ªa]|first|primera)(\s*ed.*)?$/i.test(edition.trim());
 
 /** "p. 5" or "pp. 5-9". */
+/** Journals without pages number their articles: e124, 645112. */
+export const hasArticleNumber = (r: Reference): boolean => r.kind === "article" && !!r.pages && (!!r.articleNumber || /^(?:[a-z]{1,2}\d{2,}|\d{5,})$/i.test(r.pages));
+
 export const pageLabel = (pages: string): string => (/[-–,;]/.test(pages) ? "pp." : "p.");
 
 export const doiUrl = (ref: Reference): string | undefined => (ref.doi ? `https://doi.org/${ref.doi}` : undefined);

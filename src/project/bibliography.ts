@@ -2,7 +2,7 @@
 // the front matter's `bibliography:` line). Plain functions, no screen code.
 
 import { bibliographyTargets, citationStyleOf } from "../engine/book-citations";
-import { parseBibtex, parseCslJson, type CitationStyle } from "../engine/citations";
+import { parseBibtex, parseCslJson, writtenKey, type CitationStyle, type Reference } from "../engine/citations";
 import { fmString } from "../engine/manifest";
 import type { Project, ProjectAsset } from "./model";
 import { safeName } from "./to-vault";
@@ -34,13 +34,24 @@ export interface BibliographyFile {
   name: string;
   /** References it holds, or null when the book names it but does not have it. */
   count: number | null;
-  /** The key of its first reference, to show how to cite. */
-  firstKey?: string;
+  works: CitableWork[];
 }
 
-function countRefs(name: string, text: string): { count: number; firstKey?: string } {
-  const { refs } = /\.json$/i.test(name) ? parseCslJson(text) : parseBibtex(text);
-  return { count: refs.size, firstKey: refs.keys().next().value };
+export interface CitableWork {
+  /** How to cite it in a chapter: `[@garcia2020]`. */
+  cite: string;
+  /** Author, year and title, to know it by. */
+  label: string;
+}
+
+function readRefs(name: string, text: string): Reference[] {
+  return [...(/\.json$/i.test(name) ? parseCslJson(text) : parseBibtex(text)).refs.values()];
+}
+
+function workOf(r: Reference): CitableWork {
+  const people = (r.authors.length ? r.authors : r.editors).map((n) => n.family);
+  const who = people.length > 2 ? `${people[0]} et al.` : people.join(", ");
+  return { cite: `[@${writtenKey(r.key)}]`, label: [who, r.issued?.year, r.title.replace(/<[^>]*>/g, "")].filter(Boolean).join(", ") };
 }
 
 const find = (p: Project, name: string): ProjectAsset | undefined => p.assets.find((a) => a.name.toLowerCase() === name.toLowerCase());
@@ -49,7 +60,9 @@ const find = (p: Project, name: string): ProjectAsset | undefined => p.assets.fi
 export function bibliographyFiles(p: Project): BibliographyFile[] {
   return bibliographyTargets(p.meta).map((name) => {
     const asset = find(p, name);
-    return asset ? { name, ...countRefs(name, bibliographyText(asset.data)) } : { name, count: null };
+    if (!asset) return { name, count: null, works: [] };
+    const works = readRefs(name, bibliographyText(asset.data)).map(workOf).sort((a, b) => a.label.localeCompare(b.label));
+    return { name, count: works.length, works };
   });
 }
 
@@ -57,7 +70,7 @@ export function bibliographyFiles(p: Project): BibliographyFile[] {
 export function addBibliography(p: Project, fileName: string, data: Uint8Array, now: number): Project | null {
   const text = bibliographyText(data);
   const name = safeName(fileName, "references.bib");
-  if (!countRefs(name, text).count) return null;
+  if (!readRefs(name, text).length) return null;
   const same = (n: string) => n.toLowerCase() === name.toLowerCase();
   const names = bibliographyTargets(p.meta);
   const next = names.some(same) ? names.map((n) => (same(n) ? name : n)) : [...names, name];

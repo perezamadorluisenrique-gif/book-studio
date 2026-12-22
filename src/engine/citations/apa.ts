@@ -1,11 +1,11 @@
 // APA, 7th edition.
 
 import type { Marked, Name, Reference } from "./types";
-import { andWord, dayAndMonth, doiUrl, editionText, initials, isFirstEdition, italic, pageLabel, plain, same, stop, yearText, type CiteLang } from "./text";
+import { andWord, dayAndMonth, doiUrl, editionText, initials, isFirstEdition, italic, hasArticleNumber, pageLabel, plain, same, stop, yearText, type CiteLang } from "./text";
 
 const WORDS = {
-  en: { noDate: "n.d.", ed: "Ed.", eds: "Eds.", trans: "Trans.", in: "In", vol: "Vol.", number: "No.", report: "Report", publication: "Publication", phd: "Doctoral dissertation", master: "Master’s thesis", untitled: "Untitled" },
-  es: { noDate: "s. f.", ed: "Ed.", eds: "Eds.", trans: "Trad.", in: "En", vol: "Vol.", number: "n.º", report: "Informe", publication: "Publicación", phd: "Tesis doctoral", master: "Tesis de maestría", untitled: "Sin título" },
+  en: { noDate: "n.d.", ed: "Ed.", eds: "Eds.", trans: "Trans.", in: "In", vol: "Vol.", number: "No.", report: "Report", publication: "Publication", article: "Article", phd: "Doctoral dissertation", master: "Master’s thesis", untitled: "Untitled" },
+  es: { noDate: "s. f.", ed: "Ed.", eds: "Eds.", trans: "Trad.", in: "En", vol: "Vol.", number: "n.º", report: "Informe", publication: "Publicación", article: "Artículo", phd: "Tesis doctoral", master: "Tesis de maestría", untitled: "Sin título" },
 };
 
 export const apaNoDate = (lang: CiteLang): string => WORDS[lang].noDate;
@@ -60,16 +60,16 @@ export function apaEntry(ref: Reference, letter: string, lang: CiteLang): Marked
   // What goes in brackets of either shape right after the title.
   const round: string[] = [];
   if (!isPart) {
+    const roles: string[] = [];
     if (ref.translators.length || (ref.authors.length && ref.editors.length)) {
-      const roles: string[] = [];
       if (ref.authors.length && ref.editors.length) roles.push(`${people(ref.editors, lang, false, ref.editorsCut)}, ${ref.editors.length > 1 ? w.eds : w.ed}`);
       if (ref.translators.length) roles.push(`${people(ref.translators, lang, false)}, ${w.trans}`);
-      round.push(roles.join("; "));
     }
     const details: string[] = [];
     if (ref.edition && !isFirstEdition(ref.edition)) details.push(editionText(ref.edition, lang));
     if (ref.volume) details.push(`${w.vol} ${ref.volume}`);
-    if (details.length) round.push(details.join(", "));
+    if (details.length) roles.push(details.join(", "));
+    if (roles.length) round.push(roles.join("; "));
     if (ref.number) {
       if (ref.kind === "thesis") round.push(numbered(w.publication, ref.number, lang));
       else if (ref.kind === "report") round.push(numbered(ref.genre ?? w.report, ref.number, lang));
@@ -121,7 +121,8 @@ function periodical(ref: Reference, lang: CiteLang): Marked {
   const name = italic([ref.container, ref.volume && apaRange(ref.volume, lang)].filter(Boolean).join(", "));
   const issue = ref.issue ? `(${apaRange(ref.issue, lang)})` : "";
   const place = `${name}${ref.volume ? issue : issue && ` ${issue}`}`;
-  return [place, ref.pages && apaRange(ref.pages, lang)].filter(Boolean).join(", ");
+  const pages = ref.pages && (hasArticleNumber(ref) ? `${WORDS[lang].article} ${ref.pages}` : apaRange(ref.pages, lang));
+  return [place, pages].filter(Boolean).join(", ");
 }
 
 function inBook(ref: Reference, lang: CiteLang): Marked {
@@ -147,7 +148,10 @@ function law(ref: Reference, title: Marked, when: string, link: string | undefin
   return [...(author ? [stop(author), when, stop(title)] : [stop(title), when]), stop(source), link].filter(Boolean).join(" ");
 }
 
+/** Short words that stay small inside an English title. */
+const SMALL = /^(a|an|and|as|at|but|by|for|if|in|nor|of|off|on|or|per|so|the|to|up|via|vs|yet)$/i;
+
 /** Capitals on the main words, for an English title named inside the text. */
 export function headlineCase(title: string): string {
-  return title.replace(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu, (w, at: number) => (at === 0 || (w.length > 3 && !/^(with|from|into|over)$/i.test(w)) ? w[0].toUpperCase() + w.slice(1) : w));
+  return title.replace(/<[^>]*>|(^|[:?!.—]\s*|)([\p{L}\p{N}][\p{L}\p{N}'’]*)/gu, (all, before: string | undefined, w: string | undefined, at: number) => (w === undefined ? all : at === 0 || before || !SMALL.test(w) ? (before ?? "") + w[0].toUpperCase() + w.slice(1) : all));
 }

@@ -757,6 +757,38 @@ button.mod-cta {
   margin-top: 4px;
 }
 
+.dt-cite-keys summary {
+  min-height: 24px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+.dt-cite-works {
+  max-height: 320px;
+  margin: 4px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 0.9em;
+}
+
+.dt-cite-works li {
+  padding: 8px 0;
+  border-top: 1px solid var(--app-line);
+}
+
+.dt-cite-works span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.dt-cite-works button {
+  max-width: 100%;
+  min-height: 32px;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
 .dt-cite-files span {
   min-width: 0;
   margin: 0;

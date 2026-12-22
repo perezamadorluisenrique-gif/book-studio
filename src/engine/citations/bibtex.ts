@@ -226,19 +226,25 @@ export function parseBibtex(source: string): Library {
   const raw = readEntries(source.replace(/\r\n?/g, "\n"), problems);
   const byKey = new Map(raw.map((e) => [e.key.toLowerCase(), e]));
   const refs = new Map<string, Reference>();
+  // Capitals are lowered only in a file that marks the ones to keep (`{New York}`), as Zotero does; without
+  // those marks nobody can tell a name from a common word, so the titles stay as written.
+  const marked = raw.some((e) => TITLES.some((f) => /\{[^{}\\]*\p{Lu}/u.test(e.fields.get(f) ?? "")));
   for (const e of raw) {
     if (e.type === "xdata" || e.type === "set") continue;
     if (refs.has(e.key)) {
       problems.push({ message: `The key "${e.key}" is used twice; the first one is kept.`, line: e.line });
       continue;
     }
-    refs.set(e.key, toReference(e, byKey));
+    refs.set(e.key, toReference(e, byKey, marked));
   }
   problems.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
   return { refs, problems };
 }
 
-function toReference(e: RawEntry, byKey: Map<string, RawEntry>): Reference {
+const TITLES = ["title", "subtitle", "booktitle", "maintitle", "booksubtitle"];
+const UNPUBLISHED = /unpublished|manuscript|manuscrito|in[ée]dit|no publicad/i;
+
+function toReference(e: RawEntry, byKey: Map<string, RawEntry>, marked: boolean): Reference {
   const parent = byKey.get((e.fields.get("crossref") ?? "").trim().toLowerCase());
   const kind0 = KINDS[e.type];
   const inherited = (name: string): string | undefined => {
@@ -270,13 +276,15 @@ function toReference(e: RawEntry, byKey: Map<string, RawEntry>): Reference {
   const url = (get("url") ?? (/^https?:\/\//i.test(howpublished ?? "") ? howpublished : undefined))?.trim();
   // Better BibTeX gives a paper with no proceedings only the name of the conference.
   const inBook = field("booktitle", "maintitle", "journaltitle", "journal") ? undefined : get("eventtitle");
-  const kind: RefKind = kind0 === "chapter" && !inBook && !field("booktitle", "maintitle", "journaltitle", "journal") ? "document" : kind0 ?? (e.type === "misc" && url && !field("publisher") ? "webpage" : field("booktitle") ? "chapter" : "document");
+  // A paper on arXiv that no journal or book holds yet.
+  const arxiv = /^arxiv$/i.test(get("eprinttype", "archiveprefix") ?? "") && !field("booktitle", "journaltitle", "journal") ? get("eprint")?.replace(/^arxiv:\s*/i, "") : undefined;
+  const kind: RefKind = arxiv ? "document" : kind0 === "chapter" && !inBook && !field("booktitle", "maintitle", "journaltitle", "journal") ? "document" : kind0 ?? (e.type === "misc" && url && !field("publisher") ? "webpage" : field("booktitle") ? "chapter" : "document");
   const language = get("langid", "language", "hyphenation");
   // Laws carry their own capitals; every other English title is set as a sentence.
   const cased = (raw: string | undefined, sub: string | undefined): string => {
     const main = raw ? decodeLatex(raw) : "";
     const joined = sub ? `${main}${/[?!.:]$/.test(unprotect(main)) ? " " : ": "}${decodeLatex(sub)}` : main;
-    return tidy(unprotect(kind === "law" ? joined : sentenceCase(joined, language)));
+    return tidy(unprotect(kind === "law" || !marked ? joined : sentenceCase(joined, language)));
   };
   const plainTitle = (raw: string | undefined, sub: string | undefined) => {
     const t = raw ? text(raw) : "";
@@ -317,8 +325,13 @@ function toReference(e: RawEntry, byKey: Map<string, RawEntry>): Reference {
   set("edition", get("edition"));
   set("volume", get("volume"));
   if (kind === "article") set("issue", get("number", "issue"));
+  else if (arxiv) set("number", `arXiv:${arxiv}`);
   else set("number", get("number"));
   set("pages", get("pages")?.replace(/\s*[-–—]+\s*/g, "-"));
+  if (kind === "article" && !out.pages && get("eid")) {
+    out.pages = get("eid");
+    out.articleNumber = true;
+  }
   // BibLaTeX's own type names are not words to print.
   if (genre && /^(phdthesis|phd)$/i.test(genre)) out.degree = "phd";
   else if (genre && /^(mathesis|mastersthesis)$/i.test(genre)) out.degree = "master";
@@ -328,7 +341,12 @@ function toReference(e: RawEntry, byKey: Map<string, RawEntry>): Reference {
   if (e.type === "software") out.genre ??= "Computer software";
   set("archive", kind === "thesis" ? get("eprinttype", "library", "titleaddon") : undefined);
   set("doi", doi);
-  set("url", url);
+  set("url", url ?? (arxiv && !doi ? `https://arxiv.org/abs/${arxiv}` : undefined));
+  if (arxiv) out.publisher ??= "arXiv";
+  const how = howpublished === url ? undefined : howpublished;
+  const status = [how, get("note")].find((t) => t && UNPUBLISHED.test(t));
+  if (kind === "document" && status) out.genre ??= status;
+  else if (kind === "document" && how) out.publisher ??= how;
   set("isbn", get("isbn")?.split(/[\s;,]+/)[0]);
   return out;
 }
