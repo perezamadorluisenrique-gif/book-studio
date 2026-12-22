@@ -47,7 +47,7 @@ export function isoEntry(ref: Reference, letter: string, lang: CiteLang): Marked
     return tail(title + (ref.container ? "" : online), source.filter(Boolean).join(", ") + viewed);
   }
 
-  const year = ref.issued ? yearText(ref.issued, lang) + letter : `[${w.noDate}]${letter}`;
+  const year = ref.issued ? yearText(ref.issued, lang) + letter : `[${w.noDate}${letter && `-${letter}`}]`;
   const byEditors = ref.authors.length === 0 && ref.kind !== "chapter" && ref.editors.length > 0;
   const author = byEditors ? editorList(ref, lang) : join(ref.authors.map(person), lang, ref.authorsCut);
   const isPart = ref.kind === "article" || ref.kind === "chapter";
@@ -60,7 +60,7 @@ export function isoEntry(ref: Reference, letter: string, lang: CiteLang): Marked
   const pages = ref.pages && `${pageLabel(ref.pages)} ${ref.pages}`;
   const number = ref.number && (/^\d/.test(ref.number) ? `${w.report} ${ref.number}` : ref.number);
   // The day and month of what is dated by the day; the year is already beside the author.
-  const day = ref.issued?.day || (ref.issued?.month && !ref.volume) ? plainDate(ref.issued!, lang, false) : "";
+  const day = ref.issued && (ref.issued.day || (ref.issued.month && !ref.volume)) ? plainDate(ref.issued, lang, false) : "";
   const roles = (withEditors: boolean) => [
     withEditors && ref.editors.length > 0 && `${w.editedBy} ${join(ref.editors.map(natural), lang)}`,
     ref.translators.length > 0 && `${w.translatedBy} ${join(ref.translators.map(natural), lang)}`,
@@ -90,6 +90,6 @@ export function isoEntry(ref: Reference, letter: string, lang: CiteLang): Marked
     default:
       body = tail(edition, ref.volume && capital(`${w.vol} ${ref.volume}`), ...roles(!byEditors), imprint + viewed, ref.kind === "report" || ref.kind === "document" ? number : undefined, isbn);
   }
-  // An entry with no publisher leaves the date of the visit loose: join it to what comes before.
-  return [...head, body].join(" ").replace(/\. {1,2}\[(viewed|consulta:)/, " [$1").replace(/\s+/g, " ").trim();
+  // An entry with no publisher leaves the date of the visit loose (two spaces): join it to what comes before.
+  return [...head, body].join(" ").replace(/(\bed)?\. {2}\[/, (_m, ed?: string) => (ed ? "ed. [" : " [")).replace(/\s+/g, " ").trim();
 }

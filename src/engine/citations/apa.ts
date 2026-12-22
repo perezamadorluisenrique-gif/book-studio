@@ -1,7 +1,7 @@
 // APA, 7th edition.
 
 import type { Marked, Name, Reference } from "./types";
-import { andWord, dayAndMonth, doiUrl, editionText, initials, isFirstEdition, italic, pageLabel, plain, plainDate, same, stop, yearText, type CiteLang } from "./text";
+import { andWord, dayAndMonth, doiUrl, editionText, initials, isFirstEdition, italic, pageLabel, plain, same, stop, yearText, type CiteLang } from "./text";
 
 const WORDS = {
   en: { noDate: "n.d.", ed: "Ed.", eds: "Eds.", trans: "Trans.", in: "In", vol: "Vol.", number: "No.", report: "Report", publication: "Publication", phd: "Doctoral dissertation", master: "Master’s thesis", untitled: "Untitled" },
@@ -11,7 +11,7 @@ const WORDS = {
 export const apaNoDate = (lang: CiteLang): string => WORDS[lang].noDate;
 
 /** English sets ranges with an en dash; Spanish keeps the hyphen. */
-export const apaRange = (s: string, lang: CiteLang): string => (lang === "en" ? s.replace(/(?<=[\p{L}\d])-(?=[\p{L}\d])/gu, "–") : s);
+export const apaRange = (s: string, lang: CiteLang): string => (lang === "en" ? s.replace(/([\p{L}\d])-(?=[\p{L}\d])/gu, "$1–") : s);
 
 /** "Smith, J. R., Jr." for the list, "J. R. Smith" inside an entry. */
 function person(n: Name, inverted: boolean): string {
@@ -151,5 +151,3 @@ function law(ref: Reference, title: Marked, when: string, link: string | undefin
 export function headlineCase(title: string): string {
   return title.replace(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu, (w, at: number) => (at === 0 || (w.length > 3 && !/^(with|from|into|over)$/i.test(w)) ? w[0].toUpperCase() + w.slice(1) : w));
 }
-
-export { plainDate };

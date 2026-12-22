@@ -61,8 +61,10 @@ export function initials(given: string): string[] {
   return given
     .replace(/\.(?=\S)/g, ". ")
     .replace(/\s+-/g, "-")
+    // "LJ", as PubMed writes "L. J."
+    .replace(/(^|\s)(\p{Lu}{2,3})(?=\s|$)/gu, (_m, gap: string, caps: string) => gap + [...caps].join(" "))
     .split(/\s+/)
-    .filter(Boolean)
+    .filter((word) => /[\p{L}\p{N}]/u.test(word))
     .map((word) =>
       word
         .split("-")
@@ -125,10 +127,13 @@ export function toRuns(marked: Marked, key?: string): Run[] {
       on[tag[2] as "i"] += tag[1] ? -1 : 1;
       continue;
     }
-    for (const bit of part.split(/(https?:\/\/[^\s<>]+|(?<=\bdoi: )10\.\S+)/)) {
+    // "doi: 10.…" (Vancouver) links from the number on.
+    for (const bit of part.split(/(https?:\/\/[^\s<>]+|\bdoi: 10\.\S+)/)) {
       if (/^https?:\/\//.test(bit)) push(bit, bit);
-      else if (/^10\.\S+$/.test(bit) && marked.includes(`doi: ${bit}`)) push(bit, `https://doi.org/${bit}`);
-      else push(bit);
+      else if (/^doi: 10\.\S+$/.test(bit)) {
+        push("doi: ");
+        push(bit.slice(5), `https://doi.org/${bit.slice(5)}`);
+      } else push(bit);
     }
   }
   return runs;

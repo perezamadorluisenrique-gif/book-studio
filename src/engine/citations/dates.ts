@@ -5,7 +5,10 @@ export function parseDate(raw: string): PartialDate | undefined {
   const s = raw.trim();
   if (!s || /^(n\.?\s?d\.?|s\.?\s?f\.?|sin fecha|no date|\[s\.\s?f\.\])$/i.test(s)) return undefined;
   const circa = /^(ca?\.|circa|~)\s*/i.exec(s);
-  const body = (circa ? s.slice(circa[0].length) : s).replace(/T\d.*$/, "").replace(/[~?]+$/, "");
+  const body = (circa ? s.slice(circa[0].length) : s).replace(/T\d.*$/, "")
+    // An open range ("2004/..") is printed by the end it has.
+    .replace(/^\.\.\/|\/\.\.$/g, "")
+    .replace(/[~?]+$/, "");
   const m = /^(\d{1,4})(?:-(\d{1,2})(?!\d))?(?:-(\d{1,2}))?(?:\s*[/–—-]+\s*(\d{4})?[-\d]*)?$/.exec(body);
   if (!m) {
     const year = /^\[?(\d{4})\]?[a-z]?$/.exec(body);

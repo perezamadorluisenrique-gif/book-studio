@@ -93,7 +93,7 @@ function readEntries(text: string, problems: Library["problems"]): RawEntry[] {
     const bad = (what: string) => {
       problems.push({ message: what, line: entryLine });
       // Pick up again at the next line that starts an entry.
-      const next = text.slice(i).search(/\n\s*@\w+\s*[{(]/);
+      const next = text.slice(i).search(/(?:^|\n)\s*@\w+\s*[{(]/);
       i = next < 0 ? text.length : i + next;
     };
     if (type === "string") {
@@ -191,7 +191,8 @@ function splitTop(src: string, sep: RegExp): string[] {
   return out.map((s) => s.trim()).filter(Boolean);
 }
 
-const text = (s: string) => unprotect(decodeLatex(s));
+const tidy = (s: string) => s.replace(/[ \t\n]+/g, " ").trim();
+const text = (s: string) => tidy(unprotect(decodeLatex(s)));
 
 export function parseName(raw: string): Name {
   const whole = /^\{([\s\S]*)\}$/.exec(raw);
@@ -233,6 +234,7 @@ export function parseBibtex(source: string): Library {
     }
     refs.set(e.key, toReference(e, byKey));
   }
+  problems.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
   return { refs, problems };
 }
 
@@ -258,7 +260,7 @@ function toReference(e: RawEntry, byKey: Map<string, RawEntry>): Reference {
     const v = field(...ns);
     return v === undefined ? undefined : text(v) || undefined;
   };
-  // BibLaTeX separates several places or publishers with " and ".
+  // BibLaTeX separates several places with " and ".
   const listOf = (...ns: string[]): string | undefined => {
     const v = field(...ns);
     return v === undefined ? undefined : splitNames(v).map(text).join("; ") || undefined;
@@ -266,13 +268,15 @@ function toReference(e: RawEntry, byKey: Map<string, RawEntry>): Reference {
 
   const howpublished = get("howpublished");
   const url = (get("url") ?? (/^https?:\/\//i.test(howpublished ?? "") ? howpublished : undefined))?.trim();
-  const kind: RefKind = kind0 ?? (e.type === "misc" && url && !field("publisher") ? "webpage" : field("booktitle") ? "chapter" : "document");
+  // Better BibTeX gives a paper with no proceedings only the name of the conference.
+  const inBook = field("booktitle", "maintitle", "journaltitle", "journal") ? undefined : get("eventtitle");
+  const kind: RefKind = kind0 === "chapter" && !inBook && !field("booktitle", "maintitle", "journaltitle", "journal") ? "document" : kind0 ?? (e.type === "misc" && url && !field("publisher") ? "webpage" : field("booktitle") ? "chapter" : "document");
   const language = get("langid", "language", "hyphenation");
   // Laws carry their own capitals; every other English title is set as a sentence.
   const cased = (raw: string | undefined, sub: string | undefined): string => {
     const main = raw ? decodeLatex(raw) : "";
     const joined = sub ? `${main}${/[?!.:]$/.test(unprotect(main)) ? " " : ": "}${decodeLatex(sub)}` : main;
-    return unprotect(kind === "law" ? joined : sentenceCase(joined, language));
+    return tidy(unprotect(kind === "law" ? joined : sentenceCase(joined, language)));
   };
   const plainTitle = (raw: string | undefined, sub: string | undefined) => {
     const t = raw ? text(raw) : "";
@@ -287,7 +291,7 @@ function toReference(e: RawEntry, byKey: Map<string, RawEntry>): Reference {
   const book = cased(field("booktitle", "maintitle"), field("booktitle") ? field("booksubtitle") : undefined);
   const site = kind === "webpage" ? get("eventtitle", "organization", "titleaddon") : undefined;
   const genre = get("type");
-  const container = kind === "article" || kind === "law" ? journal || book : kind === "webpage" ? site || journal || book : book || journal;
+  const container = kind === "article" || kind === "law" ? journal || book : kind === "webpage" ? site || journal || book : book || journal || inBook;
   const out: Reference = {
     key: e.key,
     kind,
@@ -307,7 +311,8 @@ function toReference(e: RawEntry, byKey: Map<string, RawEntry>): Reference {
   set("shortTitle", get("shorttitle"));
   set("container", container);
   set("containerShort", kind === "article" ? get("shortjournal") : undefined);
-  set("publisher", listOf("publisher", "institution", "school") ?? (kind === "webpage" ? undefined : listOf("organization")));
+  // Not split: "Harper and Row" is one house far more often than two.
+  set("publisher", get("publisher", "institution", "school") ?? (kind === "webpage" ? undefined : get("organization")));
   set("place", listOf("location", "address"));
   set("edition", get("edition"));
   set("volume", get("volume"));
