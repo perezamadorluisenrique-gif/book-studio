@@ -6,6 +6,7 @@
 
 import { Lexer, type Token, type Tokens } from "marked";
 import { parseDocument } from "yaml";
+import { joinSplitCitations, replaceCitations, type CiteGroup } from "./citations";
 import type { Block, BookWarning, ImageRef, Inline, InlineStyle, PdfInsert, SourceRef } from "./model";
 import { latexToMarkup, MATH_CLOSE, MATH_IT_CLOSE, MATH_IT_OPEN, MATH_OPEN, MATH_SUB_CLOSE, MATH_SUB_OPEN, MATH_SUP_CLOSE, MATH_SUP_OPEN } from "./math";
 import { smartenInlines } from "./typography";
@@ -19,6 +20,9 @@ const EMBED_CLOSE = "";
 
 /** Stands for the `|` before an embed's size, which would split a table cell. */
 const SIZE_MARK = "\uE0F5";
+/** Around the number of a citation found in the text, until the whole book is read and it can be written. */
+export const CITE_OPEN = "\uE0E2";
+export const CITE_CLOSE = "\uE0E3";
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i;
 
 export interface ParseContext {
@@ -36,6 +40,14 @@ export interface ParseContext {
   noteDefs?: Map<string, NoteDef>;
   /** Reads a PDF whose pages go in the print book (Pro); null keeps it as a box with its name. */
   pdfInsert?: (path: string) => Promise<PdfInsert | null>;
+  /** Citations found so far, shared by every note of the book. Without it `[@key]` stays as text. */
+  cites?: FoundCitation[];
+}
+
+/** A citation and where it was written. */
+export interface FoundCitation {
+  group: CiteGroup;
+  src: SourceRef;
 }
 
 /** A footnote definition, still as Markdown; `file` is set when it comes from an embedded note. */
@@ -80,7 +92,7 @@ function outsideCode(line: string, fn: (s: string) => string): string {
 let inlineNoteCounter = 0;
 
 /** Rewrite Obsidian-only syntax into plain Markdown plus private-use placeholders. */
-export function preprocess(body: string, noteDefs: Map<string, NoteDef>, warnings: BookWarning[] = [], file = ""): string {
+export function preprocess(body: string, noteDefs: Map<string, NoteDef>, warnings: BookWarning[] = [], file = "", cites?: FoundCitation[], firstLine = 1): string {
   const math = (latex: string, line: number): string => {
     const r = latexToMarkup(latex);
     if (r.unsupported.length) warnings.push({ message: `Formula set as plain text, not fully supported: ${r.unsupported.join(", ")}.`, src: { file, line } });
@@ -103,6 +115,19 @@ export function preprocess(body: string, noteDefs: Map<string, NoteDef>, warning
       fence = fenceMatch[1];
       out.push(line);
       continue;
+    }
+    if (cites && !inComment && i + 1 < lines.length) {
+      const joined = joinSplitCitations(line, lines[i + 1]);
+      if (joined) {
+        [line, lines[i + 1]] = joined;
+        // An empty line would end the paragraph here, so it goes after the paragraph instead.
+        if (joined[1] === "" && lines[i + 2]?.trim()) {
+          lines.splice(i + 1, 1);
+          let end = i + 1;
+          while (end < lines.length && lines[end].trim()) end++;
+          lines.splice(end, 0, "");
+        }
+      }
     }
     // Display math: $$ ... $$ on its own, possibly over several lines.
     const disp = /^\s*\$\$(.*)$/.exec(line);
@@ -165,8 +190,8 @@ export function preprocess(body: string, noteDefs: Map<string, NoteDef>, warning
       i = j - 1;
       continue;
     }
-    line = outsideCode(line, (s) =>
-      s
+    line = outsideCode(line, (s) => {
+      const text = s
         // Inline math $...$ (opening $ not before a space, closing $ not before a digit).
         .replace(/(?<![\\$])\$\$?(?![\s$])((?:\\.|[^$\\\n])+?)(?<![\s\\])\$\$?(?!\d)/g, (_m, latex: string) => math(latex, i + 1))
         // HTML comments on one line, except page-break markers.
@@ -195,8 +220,10 @@ export function preprocess(body: string, noteDefs: Map<string, NoteDef>, warning
         // ==highlights== are drafting marks, not book formatting.
         .replace(/==([^=\n]+)==/g, "$1")
         // Block ids at the end of a line.
-        .replace(/\s\^[A-Za-z0-9-]+\s*$/, ""),
-    );
+        .replace(/\s\^[A-Za-z0-9-]+\s*$/, "");
+      if (!cites) return text;
+      return replaceCitations(text, (group) => CITE_OPEN + (cites.push({ group, src: { file, line: firstLine + i } }) - 1) + CITE_CLOSE);
+    });
     out.push(line);
   }
   return out.join("\n");
@@ -673,7 +700,7 @@ function smartenBlocks(blocks: Block[], lang: string): void {
 export async function parseMarkdown(text: string, ctx: ParseContext): Promise<ParsedNote> {
   const { frontmatter, body } = splitFrontmatter(text);
   const noteDefs = new Map<string, NoteDef>();
-  const md = preprocess(body, noteDefs, ctx.warnings, ctx.file);
+  const md = preprocess(body, noteDefs, ctx.warnings, ctx.file, ctx.cites);
   const tokens = new Lexer({ gfm: true, breaks: false }).lex(md);
   const blocks = await convertBlocks(tokens, { ...ctx, noteDefs }, 1);
   if (ctx.smart) smartenBlocks(blocks, ctx.lang);
@@ -683,7 +710,7 @@ export async function parseMarkdown(text: string, ctx: ParseContext): Promise<Pa
 /** Parse a footnote definition (Markdown) into blocks. */
 export async function parseNoteText(text: string, ctx: ParseContext, line: number): Promise<Block[]> {
   // Wikilinks, formulas, highlights and comments inside a note read as they do in the text.
-  const tokens = new Lexer({ gfm: true }).lex(preprocess(text, new Map(), ctx.warnings, ctx.file));
+  const tokens = new Lexer({ gfm: true }).lex(preprocess(text, new Map(), ctx.warnings, ctx.file, ctx.cites, line));
   const blocks = await convertBlocks(tokens, ctx, line);
   if (ctx.smart) smartenBlocks(blocks, ctx.lang);
   return blocks;

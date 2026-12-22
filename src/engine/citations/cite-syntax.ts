@@ -97,15 +97,18 @@ export function replaceCitations(line: string, put: (group: CiteGroup) => string
 
 /**
  * Citations written over two lines are put on one, keeping the number of lines, so the line-by-line
- * reader finds them. Neither line is left empty: that would start a new paragraph.
+ * reader finds them. The second line comes out empty only when the citation was all there was in both.
  */
 export function joinSplitCitations(line: string, next: string): [string, string] | null {
   const open = /^(.*?)(\[[^[\]]*)$/.exec(line);
   const close = /^((?:\s*>)*\s*)([^[\]]*\])(.*)$/.exec(next);
   if (!open || !close || !next.trim() || !line.trim() || !`${open[2]}${close[2]}`.includes("@")) return null;
-  const whole = `${open[2].trimEnd()} ${close[2]}`;
-  if (!parseBracket(whole)) return null;
-  if (close[3].trim()) return [open[1] + whole, close[1] + close[3].trimStart()];
+  const cite = `${open[2].trimEnd()} ${close[2]}`;
+  if (!parseBracket(cite)) return null;
+  // What touches the bracket (a full stop, a dash) stays with it.
+  const [, touching, rest] = /^(\S*)([\s\S]*)$/.exec(close[3])!;
+  const whole = cite + touching;
+  if (rest.trim()) return [open[1] + whole, close[1] + rest.trimStart()];
   if (open[1].replace(/[\s>]/g, "")) return [open[1].trimEnd(), close[1] + whole];
-  return null;
+  return [open[1] + whole, ""];
 }

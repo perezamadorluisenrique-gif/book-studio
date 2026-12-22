@@ -208,7 +208,7 @@ export function processCitations(groups: CiteGroup[], library: Library, options:
   };
   const after = (item: CiteItem): Marked => {
     if (!item.suffix) return "";
-    const words = style === "apa" ? item.suffix.replace(/(\d)-(?=\d)/g, "$1–") : item.suffix;
+    const words = style === "apa" && lang === "en" ? item.suffix.replace(/(\d)-(?=\d)/g, "$1–") : item.suffix;
     return `${item.comma ? "," : ""} ${words}`;
   };
   const lost = (g: CiteGroup): Run[] => {

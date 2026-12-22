@@ -4,9 +4,11 @@
 import { clear, h } from "../app/dom";
 import { t, getLocale } from "../app/ui-i18n";
 import { FREE_EDITION } from "../config";
+import { CITATION_STYLES, type CitationStyle } from "../engine/citations";
 import { themeAllowed, type Plan } from "../engine/entitlements";
 import { THEMES } from "../engine/themes";
 import { bindingOf, DEFAULT_TRIM, HARDCOVER, trimById, TRIMS, trimsFor } from "../engine/trims";
+import { addBibliography, BIBLIOGRAPHY_FILE, bibliographyFiles, citationStyle, MAX_BIBLIOGRAPHY_BYTES, removeBibliography, setCitationStyle } from "../project/bibliography";
 import { coverAsset, frontCoverPixels, imageSize, MAX_COVER_BYTES, removeCover, setCover, sniffImage } from "../project/cover-image";
 import { isbnProblem, keywordsValue, MAX_KEYWORDS, parseKeywords, readDetails, setDetail, setSetting, type DetailField } from "../project/details";
 import type { Project } from "../project/model";
@@ -62,6 +64,7 @@ const GROUPS: { title: string; fields: TextField[] }[] = [
 export class DetailsForm {
   private heading = h("h2", { cls: "dt-heading", attr: { id: "dt-heading", tabindex: -1 } });
   private coverBox = h("div", { cls: "dt-cover" });
+  private citeBox = h("div", { cls: "dt-cite" });
   private live = h("p", { cls: "sr-only", attr: { role: "status", "aria-live": "polite" } });
   private thumb: string | null = null;
   private fileInput: HTMLInputElement | null = null;
@@ -91,9 +94,10 @@ export class DetailsForm {
       }
       form.append(set);
     }
-    form.append(this.layoutGroup(project), this.coverGroup());
+    form.append(this.layoutGroup(project), this.citeGroup(project), this.coverGroup());
     this.box.append(form, this.live);
     this.drawCover();
+    this.drawCite();
     // Show the problems the typed values already have.
     for (const f of ["isbnPrint", "isbnEbook", "keywords"] as const) this.check(f, d[f]);
   }
@@ -216,6 +220,82 @@ export class DetailsForm {
     err.textContent = message;
     if (message) input.setAttribute("aria-invalid", "true");
     else input.removeAttribute("aria-invalid");
+  }
+
+  // ── Citations ──
+
+  private citeGroup(project: Project): HTMLElement {
+    const fileId = this.id("cite-file");
+    const styleId = this.id("cite-style");
+    const input = h("input", {
+      cls: "dt-input",
+      attr: { id: fileId, name: "bibliography", type: "file", accept: ".bib,.bibtex,.biblatex,.json", "aria-describedby": "dt-cite-hint dt-cite-err" },
+      on: { change: () => void this.pickBibliography(input) },
+    });
+    const select = h(
+      "select",
+      { cls: "dt-input", attr: { id: styleId, name: "citation-style" }, on: { change: () => this.project && this.deps.change(setCitationStyle(this.project, select.value as CitationStyle, Date.now())) } },
+      ...CITATION_STYLES.map((s) => h("option", { attr: { value: s }, text: t(`dt.cite.${s}`) })),
+    );
+    select.value = citationStyle(project);
+    return h(
+      "fieldset",
+      { cls: "dt-group" },
+      h("legend", { text: t("dt.sectionCite") }),
+      h("div", { cls: "dt-field" }, h("label", { text: t("dt.cite.file"), attr: { for: fileId } }), input, h("p", { cls: "dt-hint", attr: { id: "dt-cite-hint" }, text: t("dt.cite.hint") }), h("p", { cls: "dt-err", attr: { id: "dt-cite-err" } })),
+      this.citeBox,
+      h("div", { cls: "dt-field" }, h("label", { text: t("dt.cite.style"), attr: { for: styleId } }), select),
+    );
+  }
+
+  private async pickBibliography(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    if (!file || !this.project) return;
+    const done = (error: string, message = error) => {
+      const err = this.box.querySelector("#dt-cite-err");
+      if (err) err.textContent = error;
+      input.value = "";
+      this.say(message);
+    };
+    if (!BIBLIOGRAPHY_FILE.test(file.name)) return done(t("dt.cite.badType"));
+    if (file.size > MAX_BIBLIOGRAPHY_BYTES) return done(t("dt.cover.tooBig", { mb: (file.size / 1024 / 1024).toFixed(1), max: MAX_BIBLIOGRAPHY_BYTES / 1024 / 1024 }));
+    try {
+      const data = new Uint8Array(await file.arrayBuffer());
+      const next = this.project && addBibliography(this.project, file.name, data, Date.now());
+      if (!next) return done(t("dt.cite.empty", { name: file.name }));
+      this.deps.change(next);
+      this.drawCite();
+      done("", this.citeBox.querySelector("li:last-child span")?.textContent ?? "");
+    } catch (e) {
+      done(t("dt.cover.failed", { error: e instanceof Error ? e.message : String(e) }));
+    }
+  }
+
+  /** Draw the bibliography files of the book and how to cite one of their works. */
+  private drawCite(): void {
+    clear(this.citeBox);
+    if (!this.project) return;
+    const files = bibliographyFiles(this.project);
+    if (!files.length) {
+      this.citeBox.append(h("p", { cls: "dt-none", text: t("dt.cite.none") }));
+      return;
+    }
+    const list = h("ul", { cls: "dt-cite-files" });
+    for (const f of files) {
+      const text = f.count === null ? t("dt.cite.lost", { name: f.name }) : f.count === 1 ? t("dt.cite.files.one", { name: f.name }) : t("dt.cite.files.other", { name: f.name, n: f.count });
+      list.append(h("li", null, h("span", { cls: f.count === null ? "dt-warn" : undefined, text }), h("button", { text: t("dt.cite.remove"), attr: { type: "button", "aria-label": t("dt.cite.removeLabel", { name: f.name }) }, on: { click: () => this.dropBibliography(f.name) } })));
+    }
+    this.citeBox.append(list);
+    const key = files.find((f) => f.firstKey)?.firstKey;
+    if (key) this.citeBox.append(h("p", { cls: "dt-hint", text: t("dt.cite.how", { example: `[@${key}]`, page: `[@${key}, p. 12]` }) }));
+  }
+
+  private dropBibliography(name: string): void {
+    if (!this.project) return;
+    this.deps.change(removeBibliography(this.project, name, Date.now()));
+    this.drawCite();
+    this.say(t("dt.cite.removed", { name }));
+    this.box.querySelector<HTMLElement>("#dt-cite-file")?.focus();
   }
 
   // ── Cover ──

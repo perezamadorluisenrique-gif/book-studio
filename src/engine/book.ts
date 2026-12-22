@@ -6,6 +6,7 @@ import { inlineText } from "./model";
 import { fmGet, fmList, fmString, isManifestFrontmatter, parseManifest, type Manifest, type ManifestEntry } from "./manifest";
 import { parseMarkdown, parseNoteText, splitFrontmatter, type NoteDef, type ParseContext } from "./markdown";
 import { imageInfo } from "./images";
+import { applyCitations, loadLibrary } from "./book-citations";
 import { parseCoverDesign } from "./cover/design";
 import { smartenText } from "./typography";
 import { stripPartPrefix } from "./i18n";
@@ -30,7 +31,7 @@ const SECTION_TYPES: [RegExp, SectionType][] = [
   [/^(afterword|nachwort|postfacio)$/i, "afterword"],
   [/^(appendix|ap[eé]ndice|anhang|annexe)\b/i, "appendix"],
   [/^(glossary|glosario|glossar)$/i, "glossary"],
-  [/^(bibliography|references|bibliograf[ií]a|literatur)$/i, "bibliography"],
+  [/^(bibliography|references|works cited|bibliograf[ií]a|referencias( bibliogr[aá]ficas)?|obras citadas|literatur(verzeichnis)?|bibliographie|références|riferimenti bibliografici|referências)$/i, "bibliography"],
   [/^colophon$/i, "colophon"],
 ];
 
@@ -182,8 +183,9 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
     }
   }
 
-  let blockCounter = 0;
   const embeds = new Set<string>();
+  const library = await loadLibrary(source, manifestPath, fm, language, warnings, embeds);
+  let blockCounter = 0;
   const pdfs = new Map<string, Uint8Array>();
   const ctxFor = (file: string): ParseContext => ({
     file,
@@ -196,6 +198,7 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
       return source.read(p);
     },
     warnings,
+    cites: library?.found,
     pdfInsert: opts.pdfPages
       ? async (path) => {
           const bytes = await source.readBinary(path);
@@ -326,6 +329,8 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
     warnings.push({ message: "The manifest lists no chapters. Add links like 1. [[Chapter One]] under a ## Chapters heading.", src: { file: manifestPath, line: 1 } });
   }
 
+  if (library) applyCitations(chapters, library, { language, smart: settings.smartTypography, nextId: () => `b${++blockCounter}`, warnings });
+
   const images = new Map<string, ImageAsset>();
   if (opts.diagrams) await renderDiagrams(chapters, opts.diagrams, { maxPrintInches: (trimById(settings.trim) ?? trimById(DEFAULT_TRIM))?.width ?? 6 }, images, warnings);
   else warnUndrawnDiagrams(chapters, warnings);
@@ -351,7 +356,7 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
     }
   }
 
-  return { meta: { ...meta, ...stripUndefined(opts.meta ?? {}) }, chapters, images, ...(pdfs.size ? { pdfs } : {}), settings, manifestPath, embeds, warnings };
+  return { meta: { ...meta, ...stripUndefined(opts.meta ?? {}) }, chapters, images, ...(pdfs.size ? { pdfs } : {}), ...(/^(true|yes|on|1)$/i.test(fmString(fm, "pdf-links") ?? "") ? { pdfLinks: true } : {}), settings, manifestPath, embeds, warnings };
 }
 
 async function attachNotes(chapter: Chapter, defs: Map<string, NoteDef>, ctx: ParseContext): Promise<void> {

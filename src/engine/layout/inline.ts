@@ -21,6 +21,8 @@ export interface Piece {
   strike?: boolean;
   /** Horizontal stretch of the glyphs from letter expansion; absent means 1. `width` already includes it. */
   scale?: number;
+  /** The bibliography entry this text points at. */
+  ref?: string;
 }
 
 export interface SetLine {
@@ -55,7 +57,7 @@ export type Align = "justify" | "left" | "center" | "right";
 export interface SetOptions {
   width: number;
   align: Align;
-  /** First-line indent in points. */
+  /** First-line indent in points; below zero the first line hangs out to the left. */
   indent?: number;
   hyphenate?: boolean;
   dropCap?: { lines: number; family: string; leading: number };
@@ -77,6 +79,7 @@ interface BoxData {
   offset: number;
   strike?: boolean;
   noteId?: string;
+  ref?: string;
 }
 
 interface PenaltyData {
@@ -126,7 +129,7 @@ const STYLE_SIGS = new WeakMap<InlineStyle, string>();
 function styleSig(st: InlineStyle): string {
   let sig = STYLE_SIGS.get(st);
   if (sig === undefined) {
-    sig = `${st.italic ? "i" : ""}${st.bold ? "b" : ""}${st.code ? "c" : ""}${st.math ? "m" : ""}${st.smallCaps ? "s" : ""}${st.strike ? "x" : ""}${st.sup ? "^" : ""}${st.sub ? "_" : ""}${st.href ?? ""}`;
+    sig = `${st.italic ? "i" : ""}${st.bold ? "b" : ""}${st.code ? "c" : ""}${st.math ? "m" : ""}${st.smallCaps ? "s" : ""}${st.strike ? "x" : ""}${st.sup ? "^" : ""}${st.sub ? "_" : ""}${st.href ?? ""}${st.ref ? `\u0004${st.ref}` : ""}`;
     STYLE_SIGS.set(st, sig);
   }
   return sig;
@@ -338,7 +341,7 @@ export class ParagraphSetter {
     BASES.set(items, bases);
     const micro = !!opts.micro && !ragged;
     const raggedStretch = base.size * 3;
-    if (indent > 0) items.push({ type: "box", width: indent, data: { text: "", face: "", size: 0, tracking: 0, dy: 0, offset: 0 } });
+    if (indent) items.push({ type: "box", width: indent, data: { text: "", face: "", size: 0, tracking: 0, dy: 0, offset: 0 } });
     let words = 0;
     const lead = opts.leadInWords ?? 0;
     let prevWord = "";
@@ -473,7 +476,7 @@ export class ParagraphSetter {
             penalty: hyphenPenalty,
             flagged: true,
             pr: micro ? HANG_RIGHT["-"] * styler.width("-", rs) : undefined,
-            data: { hyphen: { text: "-", face: p.face, size: p.size, tracking: p.tracking, dy, offset: 0 } },
+            data: { hyphen: { text: "-", face: p.face, size: p.size, tracking: p.tracking, dy, offset: 0, ref: piece.style.ref } },
           });
         } else if (kind === "explicit") {
           items.push({ type: "penalty", width: 0, penalty: hyphenPenalty, flagged: true });
@@ -497,7 +500,7 @@ export class ParagraphSetter {
           penalty: hyphenPenalty,
           flagged: true,
           pr: micro ? HANG_RIGHT["-"] * styler.width("-", rs) : undefined,
-          data: { hyphen: { text: "-", face: parts[0].face, size: parts[0].size, tracking: parts[0].tracking, dy, offset: 0 } },
+          data: { hyphen: { text: "-", face: parts[0].face, size: parts[0].size, tracking: parts[0].tracking, dy, offset: 0, ref: piece.style.ref } },
         });
       } else if (kind && kind !== "hyphen" && end < word.length) {
         items.push({ type: "penalty", width: 0, penalty: kind === "dash" ? DASH_PENALTY : kind === "zw" ? 0 : kind === "url" ? URL_PENALTY : kind === "emergency" ? EMERGENCY_PENALTY : hyphenPenalty, flagged: kind === "explicit" });
@@ -536,7 +539,7 @@ export class ParagraphSetter {
                 pr: (HANG_RIGHT[last] ?? 0) * (HANG_RIGHT[last] ? fonts.width(p.face, last, p.size) : 0),
               }
             : {}),
-          data: { text: p.text, face: p.face, size: p.size, tracking: p.tracking, dy, offset: piece.note ? piece.offset : partOff, strike: piece.style.strike, noteId: piece.note ? piece.noteId : undefined },
+          data: { text: p.text, face: p.face, size: p.size, tracking: p.tracking, dy, offset: piece.note ? piece.offset : partOff, strike: piece.style.strike, noteId: piece.note ? piece.noteId : undefined, ref: piece.style.ref },
         });
         partOff += p.text.length;
       }
@@ -558,7 +561,7 @@ export class ParagraphSetter {
       const notes: string[] = [];
       const pushText = (d: BoxData) => {
         const last = els[els.length - 1];
-        if (last?.kind === "text" && last.d.face === d.face && last.d.size === d.size && last.d.tracking === d.tracking && last.d.dy === d.dy && !!last.d.strike === !!d.strike) {
+        if (last?.kind === "text" && last.d.face === d.face && last.d.size === d.size && last.d.tracking === d.tracking && last.d.dy === d.dy && !!last.d.strike === !!d.strike && last.d.ref === d.ref) {
           last.text += d.text;
         } else {
           els.push({ kind: "text", d, text: d.text });
@@ -655,7 +658,7 @@ export class ParagraphSetter {
       els.forEach((e, i) => {
         if (e.kind === "text") {
           const w = widths[i] * scale;
-          pieces.push({ x, dy: e.d.dy, text: e.text, face: e.d.face, size: e.d.size, tracking: e.d.tracking, width: w, strike: e.d.strike, scale: scale !== 1 ? scale : undefined });
+          pieces.push({ x, dy: e.d.dy, text: e.text, face: e.d.face, size: e.d.size, tracking: e.d.tracking, width: w, strike: e.d.strike, scale: scale !== 1 ? scale : undefined, ...(e.d.ref ? { ref: e.d.ref } : {}) });
           x += w;
         } else if (e.kind === "gap") {
           x += e.w;

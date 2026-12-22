@@ -27,6 +27,8 @@ author: Ada Writer
 language: en
 cover: emerald-city.png
 cover-alt: A green city
+bibliography: refs.bib
+nocite: "@*"
 publisher: Tiny Press
 description: A book that uses everything.
 ---
@@ -42,10 +44,15 @@ description: A book that uses everything.
 - [[Glossary]]
 - [[About]]
 `,
+  "refs.bib": `@book{lopez2021, author = {L{\\'o}pez, Ana and Roe, B.}, title = {Tides \\& {Time}}, publisher = {Tiny Press}, year = 2021}
+@online{web2020, author = {{World Tide Office}}, title = {Tables}, url = {https://example.com/?a=1&b=2}, date = {2020-05-01}}
+`,
   "Dedication.md": note("Dedication", "For everyone.", "section: dedication"),
   "Preface.md": note("Preface", "A preface.", "section: preface"),
   "One.md": note("One", `A paragraph with *italic*, **bold**, ~~strike~~, \`code\`, H~2~O, x^2^, a [link](https://example.com/?a=1&b=2), and a [[Two|wikilink]].\\
-Second line after a break.
+Second line after a break. As [@lopez2021, p. 3; @web2020] and @lopez2021 say.[^cite]
+
+[^cite]: See also [-@web2020].
 
 {.center}
 ## Centered heading

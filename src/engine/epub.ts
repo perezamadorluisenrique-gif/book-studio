@@ -211,6 +211,8 @@ interface WriterCtx {
   /** Chapter document holding each note's first reference. */
   refDoc: Map<string, string>;
   sceneGlyph: string;
+  /** Document of each bibliography entry. */
+  entryDoc: Map<string, string>;
 }
 
 function openTags(s: RunStyle): [string, string] {
@@ -243,6 +245,14 @@ function textWithMarkers(text: string, pos: number, slots: Slot[], markers: Page
   return out + esc(text.slice(from));
 }
 
+/** The attributes of the link a run belongs to: a citation, or a web address. */
+function linkOf(ctx: WriterCtx, style: InlineStyle): string | null {
+  const doc = style.ref ? ctx.entryDoc.get(style.ref) : undefined;
+  if (doc) return `class="cite" href="${doc}#${style.ref}" epub:type="biblioref" role="doc-biblioref"`;
+  const href = safeHref(style.href);
+  return href ? `href="${esc(href)}"` : null;
+}
+
 function renderInlines(ctx: WriterCtx, inlines: Inline[], slots: Slot[] = []): string {
   let out = "";
   let pos = 0;
@@ -264,7 +274,7 @@ function renderInlines(ctx: WriterCtx, inlines: Inline[], slots: Slot[] = []): s
       i++;
       continue;
     }
-    const href = safeHref(inl.style.href);
+    const target = linkOf(ctx, inl.style);
     let j = i;
     let inner = "";
     do {
@@ -274,8 +284,8 @@ function renderInlines(ctx: WriterCtx, inlines: Inline[], slots: Slot[] = []): s
       inner += o + textWithMarkers(run.text, pos, slots, ctx.markers) + c;
       pos += run.text.length;
       j++;
-    } while (href && j < inlines.length && inlines[j].kind === "text" && safeHref((inlines[j] as Extract<Inline, { kind: "text" }>).style.href) === href);
-    out += href ? `<a href="${esc(href)}">${inner}</a>` : inner;
+    } while (target && j < inlines.length && inlines[j].kind === "text" && linkOf(ctx, (inlines[j] as Extract<Inline, { kind: "text" }>).style) === target);
+    out += target ? `<a ${target}>${inner}</a>` : inner;
     i = j;
   }
   flush(Infinity);
@@ -295,9 +305,18 @@ function noteRef(ctx: WriterCtx, noteId: string): string {
 function renderBlocks(ctx: WriterCtx, blocks: Block[], state: ParaState, nested: boolean): string {
   const { theme, markers } = ctx;
   let out = "";
-  for (const b of blocks) {
+  blocks.forEach((b, at) => {
     switch (b.kind) {
       case "paragraph": {
+        if (b.entry) {
+          const listed = (k: number) => {
+            const other = blocks[k];
+            return other?.kind === "paragraph" && !!other.entry;
+          };
+          out += `${listed(at - 1) ? "" : '<ul class="references">\n'}<li id="${b.entry}">${renderInlines(ctx, b.inlines, markers.take(b.id))}</li>\n${listed(at + 1) ? "" : "</ul>\n"}`;
+          state.noIndent = true;
+          break;
+        }
         const cls: string[] = [];
         if (state.noIndent && !theme.body.blockParagraphs) cls.push("noindent");
         if (b.align) cls.push(b.align);
@@ -384,7 +403,7 @@ function renderBlocks(ctx: WriterCtx, blocks: Block[], state: ParaState, nested:
         break;
       }
     }
-  }
+  });
   return out;
 }
 
@@ -567,6 +586,9 @@ function bookCss(book: Book, theme: Theme, faces: { family: Family; file: FontFi
   css.push(`.toc h1 { ${t(ch.title)}; text-align: ${ch.title.align}; margin: ${em(ch.sink * 10)} 0 1.5em; font-size: ${em(ch.title.size / base)}; }`);
   css.push(".toc ol { list-style: none; padding-left: 0; margin: 0; } .toc ol ol { padding-left: 1.5em; } .toc li { margin: 0.35em 0; } .toc a { text-decoration: none; color: inherit; }");
   css.push(".notes ol { padding-left: 2em; } .notes li { margin-bottom: 0.5em; } .notes li p { text-indent: 0; } a.backlink { text-decoration: none; }");
+  if (book.chapters.some((c) => c.blocks.some((b) => b.kind === "paragraph" && b.entry))) {
+    css.push(".references { list-style: none; margin: 0; padding: 0; } .references li { margin: 0 0 0.5em; padding-left: 1.8em; text-indent: -1.8em; text-align: left; } a.cite { color: inherit; text-decoration: none; }");
+  }
   if (theme.easy) {
     // Easy reading: open letter and word spacing, no italics (emphasis is bold), no small caps. Line spacing, family and alignment come from the theme above.
     css.push(`body { letter-spacing: ${em(theme.body.tracking ?? 0)}; word-spacing: 0.16em; }`);
@@ -668,7 +690,8 @@ export async function epubParts(book: Book, opts: EpubOptions): Promise<Map<stri
 
   const noteNumber = new Map<string, number>();
   for (const c of book.chapters) for (const n of c.notes) noteNumber.set(n.id, n.number);
-  const ctx: WriterCtx = { book, theme, lang, markers, imageHref, noteNumber, refCount: new Map(), refDoc: new Map(), sceneGlyph };
+  const ctx: WriterCtx = { book, theme, lang, markers, imageHref, noteNumber, refCount: new Map(), refDoc: new Map(), sceneGlyph, entryDoc: new Map() };
+  for (const c of book.chapters) for (const b of c.blocks) if (b.kind === "paragraph" && b.entry) ctx.entryDoc.set(b.entry, `${c.id}.xhtml`);
 
   const docs: XDoc[] = [];
   const page = (id: string, file: string, title: string, inner: string, o: { matter?: Matter; bodyClass?: string; linear?: boolean } = {}) => {

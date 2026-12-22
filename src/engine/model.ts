@@ -19,6 +19,8 @@ export interface InlineStyle {
   /** Part of a formula (from `$...$`): typography rules skip it. */
   math?: boolean;
   href?: string;
+  /** The bibliography entry a citation points at (`entry` of its paragraph). */
+  ref?: string;
 }
 
 export type Inline =
@@ -50,7 +52,7 @@ export interface PdfInsert {
 }
 
 export type Block =
-  | { kind: "paragraph"; id: string; inlines: Inline[]; src: SourceRef; /** Set with `{.center}` or `{.right}` at the end of the paragraph. */ align?: "center" | "right" }
+  | { kind: "paragraph"; id: string; inlines: Inline[]; src: SourceRef; /** Set with `{.center}` or `{.right}` at the end of the paragraph. */ align?: "center" | "right"; /** An entry of the bibliography, set with a hanging indent: its id, "ref-3". */ entry?: string }
   | { kind: "heading"; id: string; level: number; inlines: Inline[]; src: SourceRef }
   | { kind: "sceneBreak"; id: string; src: SourceRef }
   | { kind: "pageBreak"; id: string; src: SourceRef }
@@ -177,6 +179,8 @@ export interface Book {
   images: Map<string, ImageAsset>;
   /** The bytes of each PDF in `pdf` blocks (Pro). */
   pdfs?: Map<string, Uint8Array>;
+  /** Citations in the PDF link to their entry (`pdf-links: true`). Off for print: KDP asks for files without annotations. */
+  pdfLinks?: boolean;
   settings: BookSettings;
   /** Where the book came from, for messages and audit locations. */
   manifestPath: string;

@@ -83,7 +83,7 @@ export class FlowBuilder {
     const line = set.lines[lineIndex];
     const draws: Draw[] = [];
     for (const p of line.pieces) {
-      draws.push({ kind: "text", x: left + p.x, y: baseline + p.dy, text: p.text, face: p.face, size: p.size, tracking: p.tracking || undefined, scale: p.scale });
+      draws.push({ kind: "text", x: left + p.x, y: baseline + p.dy, text: p.text, face: p.face, size: p.size, tracking: p.tracking || undefined, scale: p.scale, ...(p.ref ? { link: { ref: p.ref, w: p.width } } : {}) });
       if (p.strike) {
         const y = baseline + p.dy - p.size * 0.28;
         draws.push({ kind: "rule", x1: left + p.x, y1: y, x2: left + p.x + p.width, y2: y, width: p.size * 0.05 });
@@ -288,6 +288,16 @@ export class FlowBuilder {
     return items;
   }
 
+  /** An entry of the bibliography: flush left, its other lines indented, with some air after it. */
+  private entry(inlines: Inline[], id: string, blockId: string, src: SourceRef, frame: Frame): VItem[] {
+    const hang = this.env.bodySize * 1.8;
+    const set = this.env.setter.set(inlines, frame.base, { width: frame.width - hang, align: "left", indent: -hang, hyphenate: false, noteNumber: this.env.noteNumber });
+    const boxes = this.lineBoxes(set, { left: frame.left + hang, blockId, src });
+    const first = boxes[0]?.draws.find((d): d is TextDraw => d.kind === "text");
+    if (first) first.anchor = id;
+    return [...boxes, { type: "space", height: this.L * 0.5 }];
+  }
+
   private note(note: Note): VItem[] {
     const hang = this.env.bodySize * 1.8;
     const base: RunStyle = { ...this.base, size: this.env.bodySize * 0.92 };
@@ -310,6 +320,11 @@ export class FlowBuilder {
     blocks.forEach((b, idx) => {
       switch (b.kind) {
         case "paragraph": {
+          if (b.entry) {
+            items.push(...this.entry(b.inlines, b.entry, b.id, b.src, frame));
+            state.noIndent = true;
+            break;
+          }
           if (theme.body.blockParagraphs && idx > 0) items.push({ type: "space", height: L * 0.5 });
           const indent = theme.body.blockParagraphs || state.noIndent || b.align ? 0 : theme.body.indent * this.env.bodySize;
           const setOpts: SetOptions = {

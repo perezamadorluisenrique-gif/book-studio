@@ -743,6 +743,31 @@ button.mod-cta {
   margin-top: 8px;
 }
 
+.dt-cite-files {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dt-cite-files li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.dt-cite-files span {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dt-cite-files button {
+  flex: none;
+  min-height: 36px;
+}
+
 .dt-thumb {
   height: auto;
   max-width: 96px;

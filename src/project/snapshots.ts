@@ -46,11 +46,13 @@ export function toPrune(all: Snapshot[], max = MAX_SNAPSHOTS): string[] {
   return [...auto, ...manual].slice(0, extra).map((s) => s.id);
 }
 
-/** The book as it was in the snapshot. Pictures stay as they are now; a cover that no longer exists is dropped. */
+/** The book as it was in the snapshot. Pictures stay as they are now; a cover that no longer exists is dropped, and so the bibliography files of today are kept. */
 export function restoreSnapshot(p: Project, s: Snapshot, now: number): Project {
   const back = JSON.parse(JSON.stringify(s.content)) as SnapshotContent;
   const cover = back.meta.cover?.trim();
   if (cover && !p.assets.some((a) => a.name === cover)) delete back.meta.cover;
+  if (p.meta.bibliography) back.meta.bibliography = p.meta.bibliography;
+  else delete back.meta.bibliography;
   return { ...p, ...back, updatedAt: now };
 }
 
