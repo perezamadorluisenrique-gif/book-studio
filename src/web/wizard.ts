@@ -19,6 +19,8 @@ export interface WizardDeps {
   /** A new version of the project (a step, a style, a detail). `layout` lists the settings that changed. */
   change(next: Project, layout?: string[]): void;
   plan(): Plan;
+  /** The first pages of the book as it is laid out now; empty while it is being built. */
+  pages(width: number): Promise<HTMLCanvasElement[]>;
   /** A small picture of the first page of chapter one in a style; null when it can't be made. */
   thumbnail(project: Project, theme: string, trim: string, width: number): Promise<HTMLCanvasElement | null>;
   /** A small picture of a cover template with this book's title and author; null when it can't be made. */
@@ -38,6 +40,7 @@ export const GUIDE_COVERS = ["classic-navy", "modern-bold", "red-band", "green-f
 const COVER_WIDTH = 120;
 const LANGUAGES = ["en", "es", "fr", "de", "it", "pt", "ca", "gl", "nl"];
 const THUMB_WIDTH = 110;
+const PAGE_WIDTH = 190;
 
 /** Keeps `is-checked` on the label whose radio is chosen, so the style picker needs no `:has()` selector. */
 function markChecked(grid: HTMLElement): void {
@@ -51,6 +54,7 @@ export class Wizard {
   private report: string[] = [];
   private gen = 0;
   private checklist: HTMLElement | null = null;
+  private pagesBox: HTMLElement | null = null;
   private shownStep: Onboarding | null = null;
 
   constructor(
@@ -74,6 +78,7 @@ export class Wizard {
   /** The built book changed: bring the checklist of the last step up to date. */
   refresh(): void {
     const p = this.deps.project();
+    if (p && onboardingOf(p) === 1) void this.fillPages();
     if (!p || onboardingOf(p) !== 5 || !this.checklist) return;
     this.fillChecklist(p);
   }
@@ -98,6 +103,7 @@ export class Wizard {
     this.shownStep = step;
     this.gen++;
     this.checklist = null;
+    this.pagesBox = null;
     clear(this.box);
     this.box.hidden = false;
     const names = { 1: t("wiz.s1"), 2: t("wiz.s2"), 3: t("wiz.s3"), 4: t("wiz.s4"), 5: t("wiz.s5") } as const;
@@ -117,7 +123,7 @@ export class Wizard {
     const skip = h("button", { cls: "wiz-skip", text: t("wiz.skip"), attr: { type: "button", "aria-label": t("wiz.skipLabel"), id: "wiz-skip" }, on: { click: () => this.go("done") } });
     const back = step > 1 ? h("button", { text: t("wiz.back"), attr: { type: "button", id: "wiz-back" }, on: { click: () => this.go((step - 1) as Onboarding) } }) : null;
     const next = h("button", { cls: "mod-cta", text: step === 5 ? t("wiz.finish") : t("wiz.next"), attr: { type: "button", id: "wiz-next" }, on: { click: () => this.go(step === 5 ? "done" : ((step + 1) as Onboarding)) } });
-    this.box.append(h("section", { cls: "wiz", attr: { "aria-labelledby": "wiz-heading", role: "region" } }, h("nav", { attr: { "aria-label": t("wiz.label") } }, bar), heading, body, h("div", { cls: "wiz-actions" }, back, next, skip)));
+    this.box.append(h("section", { cls: ["wiz", step === 1 && "wiz-first"], attr: { "aria-labelledby": "wiz-heading", role: "region" } }, h("nav", { attr: { "aria-label": t("wiz.label") } }, bar), heading, body, h("div", { cls: "wiz-actions" }, back, next, skip)));
     if (step === 1) this.step1(body, p);
     else if (step === 2) this.step2(body, p);
     else if (step === 3) this.step3(body, p);
@@ -131,6 +137,20 @@ export class Wizard {
   private step1(body: HTMLElement, p: Project): void {
     body.append(h("p", { cls: "wiz-lead", text: tn("wiz.chapters", p.chapters.length) }), h("p", { text: t("wiz.s1.help") }));
     if (this.report.length) body.append(h("ul", { cls: "wiz-report" }, ...this.report.map((l) => h("li", { text: l, cls: l.startsWith("✓") ? "wiz-ok" : "" }))));
+    this.pagesBox = h("div", { cls: "wiz-pages", attr: { role: "img", "aria-label": t("wiz.pagesLabel") } });
+    body.append(this.pagesBox);
+    void this.fillPages();
+  }
+
+  /** The author sees their own pages on the first step, without having to find the preview. */
+  private async fillPages(): Promise<void> {
+    const box = this.pagesBox;
+    if (!box) return;
+    const gen = this.gen;
+    const pages = await this.deps.pages(PAGE_WIDTH);
+    if (gen !== this.gen || box !== this.pagesBox || !pages.length) return;
+    clear(box);
+    box.append(...pages);
   }
 
   private step2(body: HTMLElement, p: Project): void {

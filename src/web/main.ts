@@ -12,6 +12,8 @@ import { createProject, renameProject } from "../project/ops";
 import { startSettings } from "../project/start-link";
 import { exportZip, importZip, zipName } from "../project/zip";
 import { projectFromText } from "../project/import-text";
+import { exportLibrary, planRestore, readLibrary, type Library } from "../project/library";
+import { readMoveConfig, receiveBooks, sendBooks } from "./move";
 import { remoteLayout } from "./layout-remote";
 import { registerPwa } from "./pwa";
 import { showSearch } from "./search";
@@ -370,6 +372,7 @@ const wizard = new Wizard($("wizard"), {
   project: () => workspace.current,
   change: (next, layout) => workspace.change(next, layout),
   plan: () => license.plan(),
+  pages: (width) => studio.firstPages(3, width),
   thumbnail: async (project, theme, trim, width) => themeThumbnail(project, theme, trim, await studio.fontSet(), width),
   coverThumbnail: async (id, width) => {
     const base = await studio.coverBase();
@@ -429,6 +432,7 @@ async function open(next: Folder): Promise<void> {
 // ── My books ──
 
 function showStudio(): void {
+  doc.body.classList.remove("is-first");
   $("projects").hidden = true;
   $("studio").hidden = false;
 }
@@ -464,6 +468,33 @@ async function saveVersion(p: Project, kind: SnapshotKind, name: string, force: 
 }
 
 // ── Copies and imports ──
+
+/** Every book with its saved versions and the settings, as one file. */
+async function copyEverything(): Promise<Uint8Array> {
+  await workspace.flush();
+  const projects = await listProjects();
+  const snapshots = (await Promise.all(projects.map((p) => listSnapshots(p.id)))).flat();
+  const prefs = JSON.parse(readLocal("book-studio") ?? "{}") as Record<string, unknown>;
+  return exportLibrary({ projects, snapshots, prefs });
+}
+
+async function backupAll(): Promise<void> {
+  const data = await copyEverything();
+  download({ name: `Book Studio books ${new Date().toISOString().slice(0, 10)}.zip`, data, mime: "application/zip" });
+  for (const p of await listProjects()) store.set(`backup:${p.id}`, Date.now());
+  toast(t("proj.backupAllDone"));
+}
+
+/** Put the books of a copy next to the ones here, never over them. */
+async function restoreLibrary(lib: Library): Promise<number> {
+  const plan = planRestore(await listProjects(), lib, newId, (name) => t("proj.copyName", { name }));
+  for (const p of plan.projects) await putProject(p);
+  for (const s of plan.snapshots) await putSnapshot(s);
+  // Settings chosen here win over the ones in the copy.
+  for (const [k, v] of Object.entries(plan.prefs)) if (store.get(k) === undefined) store.set(k, v);
+  toast(plan.projects.length ? t("proj.restored", { n: plan.projects.length }) : t("proj.restoredNone"));
+  return plan.projects.length;
+}
 
 /** Download a copy of a book as a zip and remember when. */
 async function backupProject(p: Project): Promise<void> {
@@ -588,7 +619,12 @@ async function showProjects(focus?: string): Promise<void> {
       backup: backupProject,
       lastBackup: (p) => store.get<number>(`backup:${p.id}`),
       backupDue: (p) => backupDue(Date.now(), { lastBackup: store.get<number>(`backup:${p.id}`), firstSeen: firstSeen(p), updatedAt: p.updatedAt }),
-      importZip: async (file) => saveImported(await importZip(file, { now: Date.now(), newId })),
+      backupAll,
+      importZip: async (file) => {
+        const lib = await readLibrary(file);
+        if (lib) await restoreLibrary(lib);
+        else await saveImported(await importZip(file, { now: Date.now(), newId }));
+      },
       importFolder: async () => {
         const f = await chooseFolder();
         if (f) await saveImported(await vaultToProjects(filesOf(f), { now: Date.now(), newId }));
@@ -705,6 +741,33 @@ $("reopen-folder").addEventListener("click", () => {
   })();
 });
 
+// ── A new address ──
+
+/** On the old address: say where the app lives now and offer to take the books there. */
+function showMoved(to: string): void {
+  const site = new URL(to).host;
+  const move = (e: Event) => {
+    const button = e.currentTarget as HTMLButtonElement;
+    button.disabled = true;
+    toast(t("move.moving"));
+    void sendBooks(to, copyEverything)
+      .then(
+        (n) => toast(n ? t("move.done", { n, site }) : t("move.already", { site })),
+        () => toast(t("move.failed", { site })),
+      )
+      .finally(() => (button.disabled = false));
+  };
+  const bar = h(
+    "div",
+    { cls: "app-moved", attr: { id: "moved-bar", role: "region", "aria-label": t("move.label") } },
+    h("p", { text: t("move.text", { site }) }),
+    h("button", { cls: "mod-cta", text: t("move.go"), attr: { type: "button", id: "move-go" }, on: { click: move } }),
+    h("button", { text: t("proj.backupAll"), attr: { type: "button", id: "move-copy" }, on: { click: () => void backupAll().catch((e: unknown) => toast(t("proj.failed", { error: e instanceof Error ? e.message : String(e) }))) } }),
+    h("a", { text: t("move.open", { site }), attr: { href: to } }),
+  );
+  doc.body.insertBefore(bar, doc.body.firstChild);
+}
+
 // Offline: save the app on the device, and offer a new version without reloading under the person's hands.
 registerPwa({
   ready: () => toast(t("pwa.ready")),
@@ -728,4 +791,14 @@ void (async () => {
   const params = new URLSearchParams(location.search);
   if (params.has("sample")) await openSample();
   else await showProjects(params.get("start") === "import" ? "import" : undefined);
+  const move = await readMoveConfig(webFetch, doc.baseURI);
+  if (move.to) showMoved(move.to);
+  if (move.from && params.has("receive")) {
+    receiveBooks(move.from, async (bytes) => {
+      const lib = await readLibrary(bytes);
+      const added = lib ? await restoreLibrary(lib) : 0;
+      await showProjects();
+      return added;
+    });
+  }
 })();

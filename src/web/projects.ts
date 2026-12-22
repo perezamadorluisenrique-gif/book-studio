@@ -27,6 +27,8 @@ export interface ProjectsDeps {
   lastBackup(p: Project): number | undefined;
   /** True when the book changed and its last copy is over a week old. */
   backupDue(p: Project): boolean;
+  /** Download every book, with its saved versions, as one file. */
+  backupAll(): Promise<void>;
   /** Make books from a .zip (a copy, or any zipped folder of notes). */
   importZip(file: File): Promise<void>;
   /** Ask for a folder of Markdown notes and make a book from it. */
@@ -44,7 +46,7 @@ const ACCEPT = ".md,.markdown,.txt,.docx,.odt,.rtf,text/plain,text/markdown,appl
 /** The headline, a drop zone for the manuscript and a link to a sample, for a person who has no books yet. */
 function drawLanding(deps: ProjectsDeps, give: (file: File) => void): { el: HTMLElement; drop: HTMLElement; input: HTMLInputElement } {
   const input = h("input", { attr: { type: "file", accept: ACCEPT, hidden: "", tabindex: "-1", "aria-label": t("land.dropLabel") } });
-  const drop = h("div", { cls: "land-drop", attr: { role: "button", tabindex: "0", id: "land-drop" } }, h("strong", { text: t("land.drop") }), h("span", { text: t("land.dropHint") }));
+  const drop = h("div", { cls: "land-drop", attr: { role: "button", tabindex: "0", id: "land-drop" } }, h("span", { cls: "land-button", text: t("land.button") }), h("span", { text: t("land.dropHint") }));
   const take = (file: File | undefined) => {
     if (!file) return;
     if (/\.(docx|odt|rtf|md|markdown|txt)$/i.test(file.name)) give(file);
@@ -80,6 +82,12 @@ function drawLanding(deps: ProjectsDeps, give: (file: File) => void): { el: HTML
     drop,
     input,
     h("p", { cls: "land-sample" }, h("button", { cls: "link-button", text: t("land.sample"), attr: { type: "button", id: "land-sample" }, on: { click: () => deps.sample() } })),
+    h(
+      "figure",
+      { cls: "land-pages" },
+      h("img", { attr: { src: `img/landing-${getLocale() === "es" ? "es" : "en"}-studio.webp`, alt: t("land.pageAlt"), width: "600", height: "900" } }),
+      h("figcaption", { text: t("land.pageCaption") }),
+    ),
   );
   return { el, drop, input };
 }
@@ -102,7 +110,7 @@ function reportLines(r: DocxReport): string[] {
 
 function fail(deps: ProjectsDeps, e: unknown): void {
   const m = e instanceof Error ? e.message : String(e);
-  deps.notify(m === "docx.notDocx" || m === "docx.tooBig" || m === "odt.notOdt" || m === "rtf.notRtf" ? t(m) : t("proj.failed", { error: m }));
+  deps.notify(m === "docx.notDocx" || m === "docx.tooBig" || m === "odt.notOdt" || m === "rtf.notRtf" || m === "lib.newer" || m === "lib.damaged" ? t(m) : t("proj.failed", { error: m }));
 }
 
 // Each call draws the screen after reading the list; when two overlap, only the last one draws, so the form
@@ -131,6 +139,8 @@ export async function renderProjects(box: HTMLElement, deps: ProjectsDeps, focus
   }
 
   clear(box);
+  // A first visit shows only what an author needs: the folder buttons come back once there is a book.
+  box.ownerDocument.body.classList.toggle("is-first", !projects.length);
   const nameInput = h("input", { attr: { type: "text", id: "proj-name", autocomplete: "off", value: "" } });
   nameInput.placeholder = t("proj.defaultName");
   const radio = (value: string, label: string, checked: boolean) =>
@@ -330,10 +340,13 @@ export async function renderProjects(box: HTMLElement, deps: ProjectsDeps, focus
     h("p", { cls: "proj-intro", text: t("proj.intro") }),
     PRO_INCLUDED && deps.catalog ? h("p", null, h("button", { text: t("proj.catalog"), attr: { type: "button", id: "proj-catalog" }, on: { click: () => deps.catalog?.(box, () => again("title")) } })) : null,
     note,
+    // A returning author sees their books first, with the one button that keeps them all safe.
+    projects.length ? list : null,
+    projects.length ? h("p", null, h("button", { text: t("proj.backupAll"), attr: { type: "button", id: "proj-backup-all" }, on: { click: () => void deps.backupAll().then(() => again("title"), (e: unknown) => fail(deps, e)) } })) : null,
     form,
     importBox,
     importForm,
-    projects.length ? list : h("p", { cls: "proj-none", text: t("proj.none") }),
+    projects.length ? null : h("p", { cls: "proj-none", text: t("proj.none") }),
   );
 
   // Put the keyboard focus somewhere sensible after a change.
@@ -349,5 +362,5 @@ export async function renderProjects(box: HTMLElement, deps: ProjectsDeps, focus
     } catch {
       // Needs a user gesture: the focused drop zone is the fallback.
     }
-  } else if (focus === "title") box.querySelector<HTMLElement>("#proj-title")?.focus();
+  } else if (focus === "title") box.querySelector<HTMLElement>("#proj-title")?.focus({ preventScroll: true });
 }

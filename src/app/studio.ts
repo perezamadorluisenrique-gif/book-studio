@@ -242,6 +242,26 @@ export class Studio {
   /** Called after each build of the book finishes and its screens are drawn. */
   onBuilt: (() => void) | null = null;
 
+  /** The book's first pages as small pictures, from the chapter opener on; empty until it has been built. */
+  async firstPages(count: number, width: number): Promise<HTMLCanvasElement[]> {
+    const built = this.built;
+    if (!built) return [];
+    const { layout, book } = built;
+    const fonts = await this.loadFonts();
+    const painter = new PagePainter(fonts, book.images);
+    // The first chapter's pages: front matter and blank pages say little about the book.
+    const printed = layout.pages.filter((p) => p.role !== "blank");
+    const opener = printed.findIndex((p) => p.matter === "body" && p.role === "opener");
+    const out: HTMLCanvasElement[] = [];
+    for (const page of printed.slice(Math.max(opener, 0), Math.max(opener, 0) + count)) {
+      const canvas = h("canvas");
+      await painter.paint(canvas, layout, page, { scale: width / layout.widthPt, dpr: Math.min(window.devicePixelRatio || 1, 2) });
+      canvas.style.width = `${width}px`;
+      out.push(canvas);
+    }
+    return out;
+  }
+
   async build(): Promise<void> {
     if (this.building) {
       this.queued = true;

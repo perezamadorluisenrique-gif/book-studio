@@ -122,6 +122,13 @@ export async function vaultToProjects(files: ImportFiles, opts: { now: number; n
     const chapters: ProjectChapter[] = [];
     const lists: Record<SectionKind, string[]> = { front: [], body: [], back: [] };
     for (const e of manifest.entries) {
+      // A part is a line of the book note, not a note of its own.
+      if (e.kind === "part") {
+        const id = `c${chapters.length + 1}`;
+        chapters.push({ id, title: e.title, body: "", kind: "part" });
+        lists.body.push(id);
+        continue;
+      }
       if (e.kind !== "chapter") continue;
       const path = resolve(e.target, bookPath);
       if (!path || !/\.(md|markdown)$/i.test(path)) {

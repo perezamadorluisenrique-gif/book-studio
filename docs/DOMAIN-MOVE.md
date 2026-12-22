@@ -1,0 +1,76 @@
+# Moving the web app to books.bolsterfy.com
+
+Not switched on. Books written in the web app are stored by the browser **per address**, and GitHub Pages
+redirects `…github.io/book-studio/` for good once that repository gets a custom domain. So the domain must
+**not** be set on this repository: the old address would stop loading and authors could not reach their books.
+
+Instead, a second public repository serves the new address and this one stays where it is, offering to
+send the books over.
+
+## Before
+1. `books.bolsterfy.com` is verified in the GitHub account (Settings → Pages) and has a CNAME to
+   `perezamadorluisenrique-gif.github.io` (DNS only).
+
+## Switch on
+1. Create a public repository `books-web` with the file below as `.github/workflows/pages.yml`.
+   Settings → Pages: source "GitHub Actions", custom domain `books.bolsterfy.com`, Enforce HTTPS. Run it.
+2. Check the new address: the app opens, the sample builds, `move.json` says `from`.
+3. In `book-studio`, Settings → Secrets and variables → Actions → Variables, set
+   `SITE_URL=https://books.bolsterfy.com/` and `MOVED_TO=https://books.bolsterfy.com/`. Run "Web app".
+   The old address now shows "Move my books" and points search engines to the new one.
+
+To undo, delete the two variables and run "Web app" again.
+
+```yaml
+name: Web app
+on:
+  schedule:
+    - cron: "17 6 * * *" # picks up changes merged in book-studio
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: perezamadorluisenrique-gif/book-studio
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:web
+        env:
+          BOOK_STUDIO_SITE_URL: https://books.bolsterfy.com/
+          BOOK_STUDIO_MOVED_FROM: https://perezamadorluisenrique-gif.github.io/book-studio/
+      - run: npm run epubcheck
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/web
+      - id: deployment
+        uses: actions/deploy-pages@v4
+```
+
+The daily run means the new address can be a day behind: after merging in `book-studio`, run `books-web`
+by hand (always before anyone moves books, so it can read copies made by the old one). GitHub stops
+scheduled runs after 60 days without commits in `books-web`.
+
+Deleting the variables does not bring back books written at the new address: download them there and import
+them at the old one.
+
+Every `*.github.io` page of this account shares the old origin, so any of them can already read the books
+there and could send books to the new address. Importing only ever adds; it never overwrites.
+
+The web app is the free edition and makes no licence calls, so the shop's allowed origins need no change.
