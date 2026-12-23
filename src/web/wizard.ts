@@ -19,6 +19,8 @@ export interface WizardDeps {
   /** A new version of the project (a step, a style, a detail). `layout` lists the settings that changed. */
   change(next: Project, layout?: string[]): void;
   plan(): Plan;
+  /** Download a copy of the book (the .zip). */
+  backup(project: Project): void;
   /** The first pages of the book as it is laid out now; empty while it is being built. */
   pages(width: number): Promise<HTMLCanvasElement[]>;
   /** A small picture of the first page of chapter one in a style; null when it can't be made. */
@@ -245,7 +247,9 @@ export class Wizard {
   private step5(body: HTMLElement, p: Project): void {
     const button = (label: string, kind: "pdf" | "cover" | "epub", primary = false) => h("button", { cls: primary ? "mod-cta" : undefined, text: label, attr: { type: "button" }, on: { click: () => this.deps.download(kind) } });
     this.checklist = h("div", { cls: "wiz-checklist" });
-    body.append(h("p", { text: t("wiz.s5.help") }), h("div", { cls: "wiz-downloads" }, button(t("wiz.dlPdf"), "pdf", true), button(t("wiz.dlCover"), "cover"), button(t("wiz.dlEpub"), "epub")), this.checklist);
+    body.append(h("p", { text: t("wiz.s5.help") }), h("div", { cls: "wiz-downloads" }, button(t("wiz.dlPdf"), "pdf", true), button(t("wiz.dlCover"), "cover"), button(t("wiz.dlEpub"), "epub")),
+      h("div", { cls: "wiz-safe" }, h("p", { text: t("wiz.safe") }), h("button", { text: t("proj.backup"), attr: { type: "button", id: "wiz-backup" }, on: { click: () => this.deps.backup(this.deps.project() ?? p) } })),
+      this.checklist);
     this.fillChecklist(p);
   }
 

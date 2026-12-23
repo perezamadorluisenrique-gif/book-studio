@@ -11,6 +11,8 @@ import { DOCUMENT_EXTENSION } from "../project/import-file";
 import type { Project } from "../project/model";
 import { TEMPLATE_IDS, isTemplateId, type TemplateId } from "../project/templates";
 
+declare const __PRO_SHOP__: string;
+
 export interface ProjectsDeps {
   list(): Promise<Project[]>;
   create(name: string, template: boolean | TemplateId): Promise<Project>;
@@ -83,14 +85,29 @@ function drawLanding(deps: ProjectsDeps, give: (file: File) => void): { el: HTML
     drop,
     input,
     h("p", { cls: "land-sample" }, h("button", { cls: "link-button", text: t("land.sample"), attr: { type: "button", id: "land-sample" }, on: { click: () => deps.sample() } })),
-    h(
-      "figure",
-      { cls: "land-pages" },
-      h("img", { attr: { src: `img/landing-${getLocale() === "es" ? "es" : "en"}-studio.webp`, alt: t("land.pageAlt"), width: "600", height: "900" } }),
-      h("figcaption", { text: t("land.pageCaption") }),
-    ),
+    landingPages(),
+    landingPlans(),
   );
   return { el, drop, input };
+}
+
+/** A real Word file next to the pages Book Studio makes from it (pictures: scripts/landing-shots.ts). */
+function landingPages(): HTMLElement {
+  const lang = getLocale() === "es" ? "es" : "en";
+  const figure = (name: "word" | "studio", alt: string, caption: string, width: string, height: string) =>
+    h("figure", { cls: `land-${name}` }, h("img", { attr: { src: `img/landing-${lang}-${name}.webp`, alt, width, height } }), h("figcaption", { text: caption }));
+  return h("div", { cls: "land-pages" }, figure("word", t("land.wordAlt"), t("land.wordCaption"), "612", "792"), figure("studio", t("land.pageAlt"), t("land.pageCaption"), "1200", "900"));
+}
+
+/** What is free and, only in a build where Pro can be bought for the web app, what Pro adds. */
+function landingPlans(): HTMLElement {
+  const lang = getLocale() === "es" ? "es" : "en";
+  const plan = (title: string, keys: readonly Parameters<typeof t>[0][]) => h("section", { cls: "land-plan" }, h("h3", { text: title }), h("ul", null, ...keys.map((k) => h("li", { text: t(k) }))));
+  const free = plan(t("land.freeTitle"), ["land.free1", "land.free2", "land.free3"]);
+  if (!__PRO_SHOP__) return h("div", { cls: "land-plans" }, free);
+  const pro = plan(t("land.proTitle"), ["land.pro1", "land.pro2", "land.pro3"]);
+  pro.appendChild(h("p", null, h("a", { text: t("land.proMore"), attr: { href: `https://plugins.bolsterfy.com/plugins/book-studio-pro?ref=app-home-${lang}`, target: "_blank", rel: "noopener" } })));
+  return h("div", { cls: "land-plans" }, free, pro);
 }
 
 /** The report of a Word import as sentences. */
@@ -259,6 +276,21 @@ export async function renderProjects(box: HTMLElement, deps: ProjectsDeps, focus
   const list = h("ul", { cls: "proj-list", attr: { "aria-label": t("proj.listLabel") } });
   for (const p of projects) list.appendChild(row(p));
 
+  /** The warning a returning author should not miss, with the copy of everything next to it. */
+  function keepSafe(): HTMLElement {
+    const times = projects.map((p) => deps.lastBackup(p));
+    // The copy that protects every book is as old as the oldest one.
+    const all = times.every((n) => n !== undefined) ? Math.min(...(times)) : undefined;
+    return h(
+      "div",
+      { cls: "proj-safe", attr: { role: "group", "aria-labelledby": "proj-safe-title" } },
+      h("h3", { text: t("proj.safeTitle"), attr: { id: "proj-safe-title" } }),
+      h("p", { cls: "proj-intro", text: t("proj.intro") }),
+      h("button", { cls: "mod-cta", text: t("proj.backupAll"), attr: { type: "button", id: "proj-backup-all" }, on: { click: () => void deps.backupAll().then(() => again("title"), (e: unknown) => fail(deps, e)) } }),
+      h("p", { cls: "proj-sub", text: all ? t("proj.backedUp", { date: date.format(all) }) : t("proj.safeNever") }),
+    );
+  }
+
   function row(p: Project): HTMLElement {
     const li = h("li", { cls: "proj-item", attr: { "data-id": p.id } });
     const last = deps.lastBackup(p);
@@ -338,12 +370,12 @@ export async function renderProjects(box: HTMLElement, deps: ProjectsDeps, focus
     box,
     ...(landing ? [landing.el] : []),
     h("h2", { text: t("proj.title"), attr: { id: "proj-title", tabindex: "-1" } }),
-    h("p", { cls: "proj-intro", text: t("proj.intro") }),
+    projects.length ? null : h("p", { cls: "proj-intro", text: t("proj.intro") }),
     PRO_INCLUDED && deps.catalog ? h("p", null, h("button", { text: t("proj.catalog"), attr: { type: "button", id: "proj-catalog" }, on: { click: () => deps.catalog?.(box, () => again("title")) } })) : null,
     note,
     // A returning author sees their books first, with the one button that keeps them all safe.
+    projects.length ? keepSafe() : null,
     projects.length ? list : null,
-    projects.length ? h("p", null, h("button", { text: t("proj.backupAll"), attr: { type: "button", id: "proj-backup-all" }, on: { click: () => void deps.backupAll().then(() => again("title"), (e: unknown) => fail(deps, e)) } })) : null,
     form,
     importBox,
     importForm,

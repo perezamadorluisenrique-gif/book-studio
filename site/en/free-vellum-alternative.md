@@ -15,7 +15,7 @@ Vellum makes good-looking books, but it runs only on a Mac and you pay to genera
 - An EPUB 3 with a navigable table of contents and the book's language on every page.
 - All sixteen paperback trim sizes in KDP's help, and the five hardcover sizes.
 - Nine styles, footnotes at the page foot, drop caps and ornamental scene breaks.
-- A cover designer with twenty templates, plus the full wraparound sheet with spine, bleed and barcode area.
+- A cover designer with eight templates, plus the full wraparound sheet with spine, bleed and barcode area.
 - A first-book guide: drop a Word file, pick a style, fill in the details and download.
 - No account, no watermark, no page or book limit. Nothing is uploaded and there are no cookies or analytics.
 

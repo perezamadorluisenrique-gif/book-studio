@@ -21,6 +21,7 @@ When compacting, keep the list of modified files, the test commands run and thei
 - Import and publishing (C): `src/project/import-text.ts` (splits `.md`/`.txt` into chapters; also builds the project), `import-docx.ts` (zip + XML parser given by the caller; browser `DOMParser`, tests use `@xmldom/xmldom` via `tests/docx-helper.ts`; loaded with a dynamic `import()`), `checklist.ts` (pure rules of the free publish checklist, drawn by `src/web/publish.ts`). Docx fixtures and snapshots: `tests/fixtures/docx/` (README lists what is not covered). `Studio.publishFacts()` gives the checklist the built book's numbers.
 
 - Opening Pro in the web app with a key (`docs/PRO-WEB.md`): off unless the build names a shop (`BOOK_STUDIO_PRO_SHOP`), and the published one must not until the owner opens that sale. `src/web/pro-{shop,pack,access}.ts` and `scripts/pro-pack.mjs` only fetch and keep a pack; no Pro code. Check: `npx vitest run tests/pro-web.test.ts` and `npx vitest run --config vitest.e2e.config.ts tests/e2e/pro-web.e2e.ts` (a stand-in shop; the first test checks that the ordinary build has none of it).
+- At its own address the app must show no link to github.io or the repository (they carry the account's name): `npx vitest run tests/web-address.test.ts`.
 - Books live per address: never set a custom domain on this repo's Pages (it would strand authors' books). Follow `docs/DOMAIN-MOVE.md`; `npx vitest run --config vitest.e2e.config.ts tests/e2e/move.e2e.ts` checks upload-to-pages, the copy of all books and the hand-over.
 
 ## Rules

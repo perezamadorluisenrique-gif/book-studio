@@ -27,4 +27,4 @@ Antes de exportar tu cubierta, recuerda la lista de KDP: un solo PDF con contrac
 
 ## Sin hacer cuentas
 
-[Book Studio](app:) construye esta hoja por ti con el número real de páginas de tu libro, con 20 plantillas de cubierta, un código de barras a partir de tu ISBN y el lomo al día mientras el libro cambia. Gratis y sin cuenta.
+[Book Studio](app:) construye esta hoja por ti con el número real de páginas de tu libro, con 8 plantillas de cubierta, un código de barras a partir de tu ISBN y el lomo al día mientras el libro cambia. Gratis y sin cuenta.

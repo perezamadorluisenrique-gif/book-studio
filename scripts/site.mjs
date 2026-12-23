@@ -7,7 +7,7 @@
 //   app:                 the web app            app:?sample=leyendas
 //   guide:<slug>         a guide in the same language
 //   download:<book>/<kind>   kind = pdf | epub | zip, from downloads.json
-//   pro:                 the Book Studio Pro page in the same language
+//   pro:                 Book Studio Pro's page in the shop, with ?ref=guide-<this page>
 //   hub:                 the guides index in the same language
 //   tool:<key>           a free KDP tool in the same language (key from site/tools/routes.json); tool: alone is the tools index
 // and placeholders on lines of their own: {{guides}}, {{downloads}} and, on the tool pages, {{tool}}, {{figures}} and {{tools}}.
@@ -22,8 +22,13 @@ import { Marked } from "marked";
 import { parse as parseYaml } from "yaml";
 
 export const SITE = process.env.BOOK_STUDIO_SITE_URL || "https://perezamadorluisenrique-gif.github.io/book-studio/";
-export const PRO_PAGE = { en: "https://perezamadorluisenrique-gif.github.io/pro/book-studio/", es: "https://perezamadorluisenrique-gif.github.io/pro/book-studio/es/" };
+export const SHOP = "https://plugins.bolsterfy.com";
+export const PRO_PAGE = `${SHOP}/plugins/book-studio-pro`;
+// Set when the sale of Pro in the web app opens (docs/PRO-WEB.md). Until then the parts of a page between
+// <!-- pro-web --> and <!-- /pro-web --> are left out, and those between <!-- no-pro-web --> and its end are shown.
+const proWebOpen = () => Boolean((process.env.BOOK_STUDIO_PRO_SHOP ?? "").trim());
 export const LANGS = ["en", "es"];
+const HELP = { en: "help", es: "ayuda" };
 const REPO = "https://github.com/perezamadorluisenrique-gif/book-studio";
 const PLUGIN = "https://obsidian.md/plugins?id=book-studio";
 
@@ -42,6 +47,11 @@ const UI = {
     privacy: "No accounts, no cookies, no analytics. Your manuscript never leaves your device.",
     source: "Source code",
     plugin: "Obsidian plugin",
+    help: "Help",
+    licence: "MIT licence",
+    freeHead: "Free, for good",
+    proHead: "What Pro adds",
+    proMore: "See Book Studio Pro (one-time purchase)",
     updated: "Updated",
     nav: "Site",
     kinds: { pdf: "Print PDF", epub: "EPUB", zip: "Markdown source" },
@@ -50,8 +60,8 @@ const UI = {
     wholeHead: "Do the whole book with Book Studio",
     wholeText: "Book Studio is free. It sets your chapters as a KDP print PDF with the full cover sheet, and as an EPUB, in your browser. Nothing you type leaves your device.",
     wholeButton: "Open the free web app",
-    before: "Set like a word processor",
-    after: "Set by Book Studio",
+    before: "Your Word file",
+    after: "The book Book Studio makes from it",
   },
   es: {
     skip: "Ir al contenido",
@@ -67,6 +77,11 @@ const UI = {
     privacy: "Sin cuentas, sin cookies, sin analítica. Tu manuscrito nunca sale de tu dispositivo.",
     source: "Código fuente",
     plugin: "Plugin de Obsidian",
+    help: "Ayuda",
+    licence: "Licencia MIT",
+    freeHead: "Gratis, para siempre",
+    proHead: "Lo que añade Pro",
+    proMore: "Ver Book Studio Pro (pago único)",
     updated: "Actualizado",
     nav: "Sitio",
     kinds: { pdf: "PDF de imprenta", epub: "EPUB", zip: "Fuente en Markdown" },
@@ -75,8 +90,8 @@ const UI = {
     wholeHead: "Haz el libro entero con Book Studio",
     wholeText: "Book Studio es gratis. Maqueta tus capítulos como PDF de imprenta para KDP, con la cubierta completa, y como EPUB, en tu navegador. Nada de lo que escribes sale de tu dispositivo.",
     wholeButton: "Abrir la app web gratis",
-    before: "Maquetado como en un procesador de textos",
-    after: "Maquetado por Book Studio",
+    before: "Tu Word",
+    after: "El libro que Book Studio hace con él",
   },
 };
 
@@ -139,11 +154,16 @@ function up(page) {
   return "../".repeat(pagePath(page).split("/").filter(Boolean).length);
 }
 
+/** Which page sent the visit to the shop: at most 40 letters, digits, "-" or "_". */
+export function proRef(page) {
+  return `guide-${page.tool ? `tool-${page.tool}` : page.slug.replace(/\//g, "-") || "home"}`.slice(0, 40);
+}
+
 function resolveHref(href, page, ctx) {
   const root = up(page);
   if (href.startsWith("app:")) return `${root}${href.slice(4)}`;
   if (href === "hub:") return `${root}${page.lang}/`;
-  if (href === "pro:") return `${PRO_PAGE[page.lang]}?ref=site`;
+  if (href === "pro:") return `${PRO_PAGE}?ref=${proRef(page)}`;
   if (href.startsWith("tool:")) {
     const key = href.slice(5).split("#")[0];
     const target = ctx.pages.find((p) => p.lang === page.lang && (key === "" ? p.type === "toolhub" : p.tool === key));
@@ -171,7 +191,9 @@ function formatBytes(n) {
 
 function guidesList(page, ctx) {
   const items = ctx.pages
-    .filter((p) => p.lang === page.lang && p.type !== "hub" && p.type !== "landing" && p.type !== "tool" && p.type !== "toolhub")
+    .filter((p) => p.lang === page.lang && p.type !== "hub" && p.type !== "landing" && p.type !== "help" && p.type !== "tool" && p.type !== "toolhub")
+    // The front page is for writers who arrive with a Word file: nothing there talks about Obsidian.
+    .filter((p) => page.type !== "landing" || !/obsidian/i.test(`${p.title} ${p.description}`))
     .sort((a, b) => a.order - b.order)
     .map((p) => `<li><a href="${up(page)}${pagePath(p)}">${esc(p.title)}</a><br><span class="muted">${esc(p.description)}</span></li>`);
   return `<ul class="guide-list">\n${items.join("\n")}\n</ul>`;
@@ -260,6 +282,15 @@ function beforeAfter(page, ctx) {
   return `<div class="before-after">\n${fig(ba.word.img, ba.word.alt, ui.before)}\n${fig(ba.studio.img, ba.studio.alt, ui.after)}\n</div>\n<p class="muted">${inlineMd(ba.caption, page, ctx)}</p>`;
 }
 
+/** What is free and, once it can be bought for the web app, what Pro adds. */
+function plans(page, ctx) {
+  const ui = UI[page.lang];
+  const p = need(page, "plans");
+  const list = (items) => `<ul>\n${items.map((i) => `<li>${inlineMd(i, page, ctx)}</li>`).join("\n")}\n</ul>`;
+  const pro = proWebOpen() ? `\n<section class="plan plan-pro"><h2>${ui.proHead}</h2>\n${list(p.pro)}\n<p><a href="${esc(resolveHref("pro:", page, ctx))}" rel="noopener">${ui.proMore}</a></p></section>` : "";
+  return `<div class="plans">\n<section class="plan"><h2>${ui.freeHead}</h2>\n${list(p.free)}</section>${pro}\n</div>`;
+}
+
 function compareTable(page, ctx) {
   const c = need(page, "compare");
   const cell = (t) => inlineMd(t, page, ctx);
@@ -287,7 +318,9 @@ function wholeBook(page) {
 /** Markdown body to HTML, with the site's link schemes and placeholders resolved. */
 export function renderBody(page, ctx) {
   const marked = markedFor(page, ctx);
-  let html = marked.parse(page.body);
+  const open = proWebOpen();
+  const body = page.body.replace(/<!-- (pro-web|no-pro-web) -->\n([\s\S]*?)<!-- \/\1 -->\n?/g, (_, kind, text) => ((kind === "pro-web") === open ? text : ""));
+  let html = marked.parse(body);
   html = html.replace(/<p>\{\{guides\}\}<\/p>/g, () => guidesList(page, ctx));
   html = html.replace(/<p>\{\{downloads\}\}<\/p>/g, () => downloadsTable(page, ctx));
   html = html.replace(/<p>\{\{tools\}\}<\/p>/g, () => toolsList(page, ctx));
@@ -296,6 +329,7 @@ export function renderBody(page, ctx) {
   html = html.replace(/<p>\{\{steps\}\}<\/p>/g, () => stepsList(page, ctx));
   html = html.replace(/<p>\{\{beforeafter\}\}<\/p>/g, () => beforeAfter(page, ctx));
   html = html.replace(/<p>\{\{compare\}\}<\/p>/g, () => compareTable(page, ctx));
+  html = html.replace(/<p>\{\{plans\}\}<\/p>/g, () => plans(page, ctx));
   html = html.replace(/<p>\{\{faq\}\}<\/p>/g, () => faqList(page, ctx));
   if (/\{\{\w+\}\}/.test(html)) throw new Error(`${page.file}: unknown placeholder`);
   // The page title is the h1 in the template; headings in the body start at h2.
@@ -330,8 +364,20 @@ function heroBlock(page, ctx) {
   return `<section class="hero" aria-labelledby="hero-title">
 <h1 id="hero-title">${esc(page.h1 ?? page.title)}</h1>
 <p class="lead">${inlineMd(hero.lead, page, ctx)}</p>
-<p class="hero-actions">${link(hero.primary, "btn primary")} ${link(hero.secondary, "btn")}</p>
+<p class="hero-actions">${link(hero.primary, "btn primary")}</p>
+<p class="hero-more">${link(hero.secondary, "quiet")}</p>
 </section>`;
+}
+
+// The repository's and the old pages' addresses carry the account's name: at the app's own address
+// (BOOK_STUDIO_SITE_URL) no page links to them, and the licence is a file of the site (licenses.txt).
+function footerLinks(page, root) {
+  const ui = UI[page.lang];
+  const out = [`<a href="${root}">${ui.app}</a>`, `<a href="${root}${page.lang}/${HELP[page.lang]}/">${ui.help}</a>`];
+  if (page.type !== "landing") out.push(`<a href="${PLUGIN}" rel="noopener">${ui.plugin}</a>`);
+  if (SITE.includes(".github.io/")) out.push(`<a href="${REPO}" rel="noopener">${ui.source}</a>`);
+  out.push(`<a href="${root}licenses.txt">${ui.licence}</a>`, "Siulved54");
+  return out.join(" · ");
 }
 
 /** A whole HTML document for one page. */
@@ -376,7 +422,8 @@ ${page.type === "tool" ? `<script src="${root}tools/tools.js" defer></script>\n`
 <a href="${root}${page.lang}/">${ui.guides}</a>
 <a href="${root}${pagePath(ctx.pages.find((p) => p.lang === page.lang && p.type === "toolhub"))}">${ui.tools}</a>
 <a href="${root}${pagePath(pair)}" hreflang="${pair.lang}" lang="${pair.lang}" aria-label="${ui.switchLabel}">${ui.switchTo}</a>
-<a class="cta" href="${root}${page.lang === "es" ? "?sample=leyendas" : ""}">${ui.app}</a>
+<a href="${root}${page.lang}/${HELP[page.lang]}/">${ui.help}</a>
+<a${page.type === "landing" ? "" : ' class="cta"'} href="${root}${page.lang === "es" ? "?sample=leyendas" : ""}">${ui.app}</a>
 </nav>
 </header>
 <main id="main"${page.type === "landing" ? ' class="landing-main"' : ""}>
@@ -387,7 +434,7 @@ ${page.type === "tool" ? wholeBook(page) : ""}</article>
 </main>
 <footer class="site-footer">
 <p>${ui.privacy}</p>
-<p><a href="${root}">${ui.app}</a> · <a href="${PLUGIN}" rel="noopener">${ui.plugin}</a> · <a href="${REPO}" rel="noopener">${ui.source}</a> · MIT · Siulved54</p>
+<p>${footerLinks(page, root)}</p>
 </footer>
 </body>
 </html>
@@ -403,13 +450,14 @@ export function auditPages(pages) {
     if (p.description.length < 70 || p.description.length > 160) problems.push(`${where}: description is ${p.description.length} characters (70–160)`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.updated)) problems.push(`${where}: updated must be YYYY-MM-DD`);
     if (!pages.some((q) => q.lang !== p.lang && q.slug === p.pair && q.pair === p.slug)) problems.push(`${where}: no matching ${p.lang === "en" ? "es" : "en"} page that pairs back`);
-    if (!["hub", "article", "howto", "landing", "tool", "toolhub"].includes(p.type)) problems.push(`${where}: unknown type ${p.type}`);
+    if (!["hub", "article", "howto", "landing", "help", "tool", "toolhub"].includes(p.type)) problems.push(`${where}: unknown type ${p.type}`);
     if (p.type === "howto" && !Array.isArray(p.steps)) problems.push(`${where}: a howto lists its steps`);
     if (p.type === "landing") {
       if (!String(p.hero?.primary?.href).startsWith("app:")) problems.push(`${where}: the main button must open the app`);
       if (!Array.isArray(p.steps) || p.steps.length !== 3) problems.push(`${where}: a landing page lists three steps`);
       if (!Array.isArray(p.faq) || p.faq.length !== 6) problems.push(`${where}: a landing page answers six questions`);
       if (!p.compare?.rows?.length) problems.push(`${where}: a landing page has a comparison table`);
+      if (!p.plans?.free?.length || !p.plans?.pro?.length) problems.push(`${where}: a landing page says what is free and what Pro adds`);
     } else if (p.type === "tool") {
       if (!p.body.includes("{{tool}}")) problems.push(`${where}: a tool page mounts its tool with {{tool}}`);
       if (!p.body.includes("{{figures}}")) problems.push(`${where}: a tool page shows the date of its figures with {{figures}}`);

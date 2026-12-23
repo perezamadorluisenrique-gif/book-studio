@@ -1445,7 +1445,7 @@ describe("web app, publish checklist", () => {
 
 describe.runIf(!PRO_INCLUDED)("web app, Pro tips", () => {
   const PUBLISH = "Check what is missing before publishing on KDP";
-  const PAGE = "https://perezamadorluisenrique-gif.github.io/pro/book-studio/";
+  const PAGE = "https://plugins.bolsterfy.com/plugins/book-studio-pro";
 
   async function startBook(page: Page, name: string): Promise<void> {
     // window.open is replaced so the click is seen and no tab opens.
@@ -1484,7 +1484,7 @@ describe.runIf(!PRO_INCLUDED)("web app, Pro tips", () => {
     expect(Math.abs(Date.now() - (kept.proHintShown?.["bsweb-store"] ?? 0))).toBeLessThan(120_000);
 
     await tip.getByRole("button", { name: "Learn more" }).click();
-    expect(await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened)).toEqual([`${PAGE}?ref=bsweb-store`]);
+    expect(await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened)).toEqual([`${PAGE}?ref=app-bsweb-store`]);
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
 
@@ -1563,7 +1563,7 @@ describe.runIf(!PRO_INCLUDED)("web app, Pro tips", () => {
     expect(await page.locator(".siulved-pro-hint").count()).toBe(1);
     await page.keyboard.press("Escape");
     await tip.getByRole("button", { name: "Learn more" }).click();
-    expect(await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened)).toEqual([`${PAGE}?ref=bs-hardcover`]);
+    expect(await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened)).toEqual([`${PAGE}?ref=app-bs-hardcover`]);
     await page.close();
   });
 });

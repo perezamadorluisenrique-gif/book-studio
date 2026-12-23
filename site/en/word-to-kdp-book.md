@@ -25,7 +25,7 @@ The first screen has a drop zone. The importer splits the text into chapters and
 
 ## 3. Pick a style and fill in the details
 
-A four-step guide asks for the style, then the title, author, language and cover. The cover designer has twenty templates, or you can upload a JPG or PNG.
+A four-step guide asks for the style, then the title, author, language and cover. The cover designer has eight templates, or you can upload a JPG or PNG.
 
 ## 4. Check the report
 

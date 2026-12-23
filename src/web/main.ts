@@ -394,6 +394,7 @@ const wizard = new Wizard($("wizard"), {
   project: () => workspace.current,
   change: (next, layout) => workspace.change(next, layout),
   plan: () => license.plan(),
+  backup: (p) => void workspace.flush().then(() => backupProject(p)),
   pages: (width) => studio.firstPages(3, width),
   thumbnail: async (project, theme, trim, width) => themeThumbnail(project, theme, trim, await studio.fontSet(), width),
   coverThumbnail: async (id, width) => {
@@ -710,6 +711,7 @@ function applyPageText(): void {
   $("lang").setAttribute("aria-label", t("web.language"));
   $("noscript").textContent = t("web.noscript");
   doc.querySelector("#meta-description")?.setAttribute("content", t("web.description"));
+  $("help-link").setAttribute("href", locale === "es" ? "es/ayuda/" : "en/help/");
   // The first guides link goes to the English pages; say so for screen readers when the app is in Spanish.
   if (locale === "es") $("guides-en").setAttribute("lang", "en");
   else $("guides-en").removeAttribute("lang");

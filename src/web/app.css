@@ -1407,9 +1407,16 @@ button.mod-cta {
 body.is-first #open-folder,
 body.is-first #reopen-folder { display: none; }
 .land-button { justify-self: center; padding: 0.75rem 1.5rem; border-radius: 8px; background: var(--app-accent); color: var(--app-surface); font-size: 1.2rem; font-weight: 700; }
-.land-pages { margin: 1.5rem auto 0; max-width: 18rem; }
-.land-pages img { display: block; width: 100%; height: auto; border: 1px solid var(--app-line); }
-.land-pages figcaption { margin-top: 0.5rem; font-size: 0.85rem; color: var(--app-muted); }
+.land-pages { display: grid; gap: 1rem; align-items: end; max-width: 52rem; margin: 1.75rem auto 0; }
+.land-pages figure { margin: 0; }
+.land-pages img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--app-line); }
+.land-pages figcaption { margin-top: 0.5rem; font-size: 0.9rem; color: var(--app-muted); }
+@media (min-width: 44rem) { .land-pages { grid-template-columns: 0.86fr 1.64fr; } }
+.land-plans { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin: 1.5rem auto 0; max-width: 52rem; text-align: left; }
+.land-plan { flex: 1 1 16rem; max-width: 26rem; padding: 0 1rem; border: 1px solid var(--app-line); border-radius: 10px; background: var(--app-surface); }
+.land-plan h3 { font-size: 1.05rem; }
+.proj-safe { margin: 0 0 1.25rem; padding: 0.25rem 1rem; border: 2px solid var(--app-accent); border-radius: 10px; background: var(--app-surface); }
+.proj-safe h3 { margin: 0.6rem 0 0; font-size: 1.1rem; }
 .wiz-pages { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.5rem 0 1rem; }
 .wiz-pages canvas { max-width: 30%; height: auto; border: 1px solid var(--app-line); }
 .app-moved { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-bottom: 2px solid var(--app-accent); }

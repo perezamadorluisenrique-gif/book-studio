@@ -25,7 +25,7 @@ La primera pantalla tiene una zona para soltar el archivo. El importador divide 
 
 ## 3. Elige un estilo y rellena los datos
 
-Una guía de cuatro pasos te pide el estilo y luego el título, el autor, el idioma y la cubierta. El diseñador de cubiertas tiene veinte plantillas, o puedes subir un JPG o PNG.
+Una guía de cuatro pasos te pide el estilo y luego el título, el autor, el idioma y la cubierta. El diseñador de cubiertas tiene ocho plantillas, o puedes subir un JPG o PNG.
 
 ## 4. Revisa el informe
 
