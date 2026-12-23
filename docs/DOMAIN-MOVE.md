@@ -1,6 +1,6 @@
-# Moving the web app to books.bolsterfy.com
+# Moving the web app to books.plugins.bolsterfy.com
 
-Not switched on. Books written in the web app are stored by the browser **per address**, and GitHub Pages
+Not switched on: the owner is not ready yet (2026-12-23). Do not do any of the steps until he asks. Books written in the web app are stored by the browser **per address**, and GitHub Pages
 redirects `…github.io/book-studio/` for good once that repository gets a custom domain. So the domain must
 **not** be set on this repository: the old address would stop loading and authors could not reach their books.
 
@@ -8,15 +8,15 @@ Instead, a second public repository serves the new address and this one stays wh
 send the books over.
 
 ## Before
-1. `books.bolsterfy.com` is verified in the GitHub account (Settings → Pages) and has a CNAME to
+1. `books.plugins.bolsterfy.com` is verified in the GitHub account (Settings → Pages) and has a CNAME to
    `perezamadorluisenrique-gif.github.io` (DNS only).
 
 ## Switch on
 1. Create a public repository `books-web` with the file below as `.github/workflows/pages.yml`.
-   Settings → Pages: source "GitHub Actions", custom domain `books.bolsterfy.com`, Enforce HTTPS. Run it.
+   Settings → Pages: source "GitHub Actions", custom domain `books.plugins.bolsterfy.com`, Enforce HTTPS. Run it.
 2. Check the new address: the app opens, the sample builds, `move.json` says `from`.
 3. In `book-studio`, Settings → Secrets and variables → Actions → Variables, set
-   `SITE_URL=https://books.bolsterfy.com/` and `MOVED_TO=https://books.bolsterfy.com/`. Run "Web app".
+   `SITE_URL=https://books.plugins.bolsterfy.com/` and `MOVED_TO=https://books.plugins.bolsterfy.com/`. Run "Web app".
    The old address now shows "Move my books" and points search engines to the new one.
 
 To undo, delete the two variables and run "Web app" again.
@@ -53,7 +53,7 @@ jobs:
       - run: npm test
       - run: npm run build:web
         env:
-          BOOK_STUDIO_SITE_URL: https://books.bolsterfy.com/
+          BOOK_STUDIO_SITE_URL: https://books.plugins.bolsterfy.com/
           BOOK_STUDIO_MOVED_FROM: https://perezamadorluisenrique-gif.github.io/book-studio/
       - run: npm run epubcheck
       - uses: actions/upload-pages-artifact@v3
