@@ -5,6 +5,8 @@ export interface PwaHooks {
   ready(): void;
   /** A newer version is installed and waiting; call `apply()` to switch to it (the page reloads). */
   update(apply: () => void): void;
+  /** The page is not one the worker keeps (the Pro edition has its own files): switch versions without asking or reloading. */
+  quiet?: boolean;
 }
 
 export function registerPwa(hooks: PwaHooks): void {
@@ -12,11 +14,13 @@ export function registerPwa(hooks: PwaHooks): void {
   const sw = navigator.serviceWorker;
   // Whether this page was opened by an earlier version: only then is a new worker an "update", not a first install.
   const hadController = !!sw.controller;
-  const offer = (reg: ServiceWorkerRegistration) =>
+  const offer = (reg: ServiceWorkerRegistration) => {
+    if (hooks.quiet) return void reg.waiting?.postMessage("skip-waiting");
     hooks.update(() => {
       sw.addEventListener("controllerchange", () => window.location.reload(), { once: true });
       reg.waiting?.postMessage("skip-waiting");
     });
+  };
   sw.register("sw.js").then(
     (reg) => {
       if (reg.waiting && hadController) offer(reg);

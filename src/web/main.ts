@@ -16,6 +16,8 @@ import { exportLibrary, planRestore, readLibrary, type Library } from "../projec
 import { readMoveConfig, receiveBooks, sendBooks } from "./move";
 import { remoteLayout } from "./layout-remote";
 import { registerPwa } from "./pwa";
+import type { ProAccess } from "./pro-access";
+import { keyFromHash } from "./pro-shop";
 import { showSearch } from "./search";
 import { themeThumbnail } from "./theme-thumbs";
 import { Wizard } from "./wizard";
@@ -35,6 +37,7 @@ import { coverThumbnail, designFor } from "./cover-thumbs";
 import { showPublishChecklist } from "./publish";
 import { deleteProject, deleteSnapshot, getHandle, listProjects, listSnapshots, putProject, putSnapshot, setHandle } from "./store";
 import { hintHostFromStore } from "../app/pro-tip";
+import { PRO_SHOP } from "../config";
 import { Studio } from "../app/studio";
 import { detectLocale, setLocale, t, type Locale } from "../app/ui-i18n";
 import { createDiagramRenderer } from "../app/diagram-render";
@@ -47,6 +50,18 @@ import { createResolver } from "../engine/resolve";
 
 // The web app has a single window, so it uses the page's document (Obsidian's activeDocument doesn't exist here).
 const doc: Document = window.document;
+
+// Where this page's own files are: next to it, or under pro/<version>/ when it is the Pro edition this browser keeps.
+const PACK = doc.querySelector<HTMLMetaElement>('meta[name="bs-pack"]')?.content ?? "";
+const FILES = new URL(PACK ? `pro/${PACK}/` : "./", doc.baseURI);
+
+/** The key a purchase email's link carries after #, taken out of the address bar at once. */
+function takeLinkKey(): string | null {
+  const key = PRO_SHOP ? keyFromHash(location.hash) : null;
+  if (key) history.replaceState(history.state, "", location.pathname + location.search);
+  return key;
+}
+const linkKey = takeLinkKey();
 
 // ── Folders ──
 
@@ -168,6 +183,12 @@ function localStore(): Store {
   return {
     get: <T>(k: string) => data[k] as T | undefined,
     set: (k, v) => {
+      // Another tab may have saved something since (a Pro key, say): start from what is there now.
+      try {
+        data = JSON.parse(readLocal(KEY) ?? "null") as Record<string, unknown> | null ?? data;
+      } catch {
+        // Unreadable: keep what this page has.
+      }
       if (v === undefined) delete data[k];
       else data[k] = v;
       writeLocal(KEY, JSON.stringify(data));
@@ -233,7 +254,7 @@ const host: StudioHost = {
   kind: "web",
   source: () => (current ? current.vault : folder ? vaultFor(folder) : null),
   listBooks: () => (current ? Promise.resolve([{ path: current.vault.bookPath, title: current.vault.bookTitle }]) : folder ? findBooks(folder) : Promise.resolve([])),
-  layout: remoteLayout(new URL("layout-worker.js", doc.baseURI)),
+  layout: remoteLayout(new URL("layout-worker.js", FILES)),
   // Mermaid is a chunk of its own, fetched only when a book has a diagram (the offline copy keeps it).
   diagrams: createDiagramRenderer(async () => {
     const { default: mermaid } = await import("mermaid");
@@ -241,7 +262,7 @@ const host: StudioHost = {
     return mermaid;
   }),
   loadFont: async (f: FontFile) => {
-    const res = await webFetch(new URL(`fonts/${f}.ttf`, doc.baseURI));
+    const res = await webFetch(new URL(`fonts/${f}.ttf`, FILES));
     if (!res.ok) throw new Error(t("web.fontFailed", { font: f }));
     return new Uint8Array(await res.arrayBuffer());
   },
@@ -267,6 +288,7 @@ const host: StudioHost = {
     return current ? (src: SourceRef) => workspace.openSource(src) : undefined;
   },
   openLicense: () => {
+    if (PRO_SHOP) return void pro?.open();
     const box = h("div");
     renderLicensePanel(box, license, host, fetchPost);
     void showDialog("Book Studio Pro", [box], [{ label: t("web.done"), value: "ok", primary: true }]);
@@ -768,20 +790,61 @@ function showMoved(to: string): void {
   doc.body.insertBefore(bar, doc.body.firstChild);
 }
 
+/** A bar at the top of the page with one button. */
+function showBar(id: string, text: string, label: string, run: () => void): void {
+  const bar = h("div", { cls: "app-update", attr: { id, role: "status" } }, h("span", { text }), h("button", { cls: "mod-cta", text: label, attr: { type: "button" }, on: { click: run } }));
+  doc.body.insertBefore(bar, doc.body.firstChild);
+}
+
 // Offline: save the app on the device, and offer a new version without reloading under the person's hands.
 registerPwa({
+  quiet: PACK !== "",
   ready: () => toast(t("pwa.ready")),
   update: (apply) => {
-    if (doc.getElementById("update-bar")) return;
-    const bar = h(
-      "div",
-      { cls: "app-update", attr: { id: "update-bar", role: "status" } },
-      h("span", { text: t("pwa.update") }),
-      h("button", { cls: "mod-cta", text: t("pwa.reload"), attr: { type: "button" }, on: { click: () => void workspace.flush().finally(apply) } }),
-    );
-    doc.body.insertBefore(bar, doc.body.firstChild);
+    if (!doc.getElementById("update-bar")) showBar("update-bar", t("pwa.update"), t("pwa.reload"), () => void workspace.flush().finally(apply));
   },
 });
+
+// ── Book Studio Pro ──
+
+// Only in a build that names a shop; without one nothing below runs and no shop is ever contacted.
+let pro: ProAccess | null = null;
+
+async function startPro(): Promise<void> {
+  // The build flag itself, not PRO_SHOP: only then does esbuild leave the file out of a build without a shop.
+  const module = __PRO_SHOP__ ? await import("./pro-access") : null;
+  if (!module) return;
+  const access = new module.ProAccess({
+    shop: PRO_SHOP,
+    base: new URL("./", doc.baseURI).href,
+    pack: PACK,
+    // Read afresh: another tab may have changed the key since this page opened.
+    store: { set: (k, v) => store.set(k, v), get: (k) => localStore().get(k) },
+    fetcher: webFetch,
+    show: (title, body) => void showDialog(title, [body], [{ label: t("pub.close"), value: "ok" }]),
+    notify: toast,
+    openUrl: (url) => host.openUrl(url),
+    flush: async () => {
+      await workspace.flush();
+      return !workspace.unsaved;
+    },
+    offer: (text, label, run) => {
+      doc.getElementById("pro-bar")?.remove();
+      showBar("pro-bar", text, label, run);
+    },
+  });
+  pro = access;
+  const label = PACK ? "proweb.buttonOn" : "proweb.button";
+  const title = doc.querySelector(".app-title");
+  if (PACK && title) title.textContent = "Book Studio Pro";
+  $("nav-source").appendChild(h("button", { text: t(label), attr: { type: "button", id: "open-pro", "data-i18n": label }, on: { click: () => access.open() } }));
+  window.addEventListener("hashchange", () => {
+    const key = takeLinkKey();
+    if (key) void access.start(key);
+  });
+  access.sayEnded();
+  await access.start(linkKey);
+}
 
 void (async () => {
   applyPageText();
@@ -791,6 +854,7 @@ void (async () => {
   const params = new URLSearchParams(location.search);
   if (params.has("sample")) await openSample();
   else await showProjects(params.get("start") === "import" ? "import" : undefined);
+  if (PRO_SHOP) void startPro();
   const move = await readMoveConfig(webFetch, doc.baseURI);
   if (move.to) showMoved(move.to);
   if (move.from && params.has("receive")) {

@@ -33,6 +33,12 @@ export const EXTRA_PUBLIC_KEYS: Record<string, string> = Object.fromEntries(
  */
 export const PRO_LICENSE_TEST: OnlineConfig | null = typeof __PRO_LICENSE_TEST__ === "object" ? __PRO_LICENSE_TEST__ : null;
 
+/**
+ * The shop whose keys open Book Studio Pro in the web app (BOOK_STUDIO_PRO_SHOP), an https origin. Empty until
+ * that sale opens: then the web app has no key window and never contacts a shop. No build of the plugin sets it.
+ */
+export const PRO_SHOP: string = typeof __PRO_SHOP__ === "string" ? __PRO_SHOP__ : "";
+
 export const PRODUCT_NAME = "Book Studio";
 /** The release version, from manifest.json, for the PDF producer and EPUB generator fields. */
 export const VERSION: string = typeof __VERSION__ === "string" ? __VERSION__ : "dev";

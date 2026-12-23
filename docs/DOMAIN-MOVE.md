@@ -73,4 +73,5 @@ them at the old one.
 Every `*.github.io` page of this account shares the old origin, so any of them can already read the books
 there and could send books to the new address. Importing only ever adds; it never overwrites.
 
-The web app is the free edition and makes no licence calls, so the shop's allowed origins need no change.
+The published web app asks no shop about licences: the window that opens Book Studio Pro with a key is off until
+that sale opens. When it does, the shop must allow this address and both builds need a variable: `docs/PRO-WEB.md`.

@@ -22,6 +22,12 @@ describe("the copy of all books", () => {
     expect(back).toEqual(lib);
   });
 
+  it("never carries the Pro key or this browser's id", async () => {
+    const prefs = { lang: "es", license: { key: "BSPRO-SECRET" }, installId: "one-browser", proSeen: "1.5.0", proEnded: true };
+    const back = await readLibrary(await exportLibrary({ projects: [], snapshots: [], prefs }));
+    expect(back?.prefs).toEqual({ lang: "es" });
+  });
+
   it("is told apart from the zip of one book", async () => {
     expect(await readLibrary(await exportZip(book("a", "Tides")))).toBeNull();
   });
