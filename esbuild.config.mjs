@@ -111,7 +111,14 @@ function studioCss() {
 
 function copyWebStatic() {
   mkdirSync("dist/web", { recursive: true });
-  cpSync("src/web/index.html", "dist/web/index.html");
+  // A new web address is switched on from outside (repository variables in pages.yml), never here:
+  // BOOK_STUDIO_SITE_URL is the address search engines should keep; MOVED_TO (old address) and
+  // MOVED_FROM (new address) turn on the hand-over of books (src/web/move.ts).
+  const page = readFileSync("src/web/index.html", "utf8");
+  const site = process.env.BOOK_STUDIO_SITE_URL;
+  writeFileSync("dist/web/index.html", site ? page.replaceAll("https://perezamadorluisenrique-gif.github.io/book-studio/", site) : page);
+  const move = { to: process.env.BOOK_STUDIO_MOVED_TO || undefined, from: process.env.BOOK_STUDIO_MOVED_FROM || undefined };
+  writeFileSync("dist/web/move.json", JSON.stringify(move));
   cpSync("src/web/app.css", "dist/web/app.css");
   writeFileSync("dist/web/studio.css", studioCss());
   cpSync("src/web/app.webmanifest", "dist/web/app.webmanifest");

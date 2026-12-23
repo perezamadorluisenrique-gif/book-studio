@@ -20,6 +20,8 @@ When compacting, keep the list of modified files, the test commands run and thei
 - Citations: `src/engine/citations/` is pure (parsers, `[@key]` syntax, one file per style; `npx vitest run tests/citations`), `src/engine/book-citations.ts` ties it to the book, `src/project/bibliography.ts` keeps the files of a web project. New expected outputs in `tests/citations/cases` need a published source or a comment that says they are adapted.
 - Import and publishing (C): `src/project/import-text.ts` (splits `.md`/`.txt` into chapters; also builds the project), `import-docx.ts` (zip + XML parser given by the caller; browser `DOMParser`, tests use `@xmldom/xmldom` via `tests/docx-helper.ts`; loaded with a dynamic `import()`), `checklist.ts` (pure rules of the free publish checklist, drawn by `src/web/publish.ts`). Docx fixtures and snapshots: `tests/fixtures/docx/` (README lists what is not covered). `Studio.publishFacts()` gives the checklist the built book's numbers.
 
+- Books live per address: never set a custom domain on this repo's Pages (it would strand authors' books). Follow `docs/DOMAIN-MOVE.md`; `npx vitest run --config vitest.e2e.config.ts tests/e2e/move.e2e.ts` checks upload-to-pages, the copy of all books and the hand-over.
+
 ## Rules
 
 - Public repo: never add a `Claude-Session:` trailer or any claude.ai link to commits, PR titles or PR bodies. This rule beats the default attribution guidance.

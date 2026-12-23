@@ -99,12 +99,14 @@ describe("folder to projects", () => {
     expect(p.meta).toEqual({ title: "My Book", author: "Ana" });
     expect(p.chapters.map((c) => [c.title, c.body])).toEqual([
       ["Foreword", "Hello."],
+      ["Part One", ""],
       ["First", "Text one."],
       ["Second", "Plain text, no heading."],
       ["Thanks", "To you."],
     ]);
-    expect(p.sections.map((s) => [s.kind, s.chapterIds.length])).toEqual([["front", 1], ["body", 2], ["back", 1]]);
-    expect(p.chapters[3].kind).toBe("acknowledgments");
+    expect(p.sections.map((s) => [s.kind, s.chapterIds.length])).toEqual([["front", 1], ["body", 3], ["back", 1]]);
+    expect(p.chapters[1].kind).toBe("part");
+    expect(p.chapters[4].kind).toBe("acknowledgments");
     expect(p.assets.map((a) => a.name)).toEqual(["pic.png"]);
   });
 

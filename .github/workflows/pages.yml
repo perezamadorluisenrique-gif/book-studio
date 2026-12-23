@@ -39,6 +39,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:web
+        env:
+          # Empty until the app gets its own address (docs/DOMAIN-MOVE.md).
+          BOOK_STUDIO_SITE_URL: ${{ vars.SITE_URL }}
+          BOOK_STUDIO_MOVED_TO: ${{ vars.MOVED_TO }}
       - run: npm run epubcheck
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

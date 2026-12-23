@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 import { Marked } from "marked";
 import { parse as parseYaml } from "yaml";
 
-export const SITE = "https://perezamadorluisenrique-gif.github.io/book-studio/";
+export const SITE = process.env.BOOK_STUDIO_SITE_URL || "https://perezamadorluisenrique-gif.github.io/book-studio/";
 export const PRO_PAGE = { en: "https://perezamadorluisenrique-gif.github.io/pro/book-studio/", es: "https://perezamadorluisenrique-gif.github.io/pro/book-studio/es/" };
 export const LANGS = ["en", "es"];
 const REPO = "https://github.com/perezamadorluisenrique-gif/book-studio";
