@@ -15,6 +15,10 @@ export interface Library {
   prefs: Record<string, unknown>;
 }
 
+/** Settings that belong to this browser and never travel in a copy: the Pro key, and the id the shop counts as one device. */
+const OF_THIS_BROWSER = ["license", "installId", "proSeen", "proEnded", "proRelease", "proTried"];
+const shareable = (prefs: Record<string, unknown>) => Object.fromEntries(Object.entries(prefs).filter(([k]) => !OF_THIS_BROWSER.includes(k)));
+
 type StoredAsset = Omit<ProjectAsset, "data"> & { file: string };
 type StoredProject = Omit<Project, "assets"> & { assets: StoredAsset[] };
 
@@ -28,7 +32,7 @@ export async function exportLibrary(lib: Library): Promise<Uint8Array> {
       return { ...a, file };
     }),
   }));
-  zip.file(LIBRARY_FILE, JSON.stringify({ format: 1, projects, snapshots: lib.snapshots, prefs: lib.prefs }));
+  zip.file(LIBRARY_FILE, JSON.stringify({ format: 1, projects, snapshots: lib.snapshots, prefs: shareable(lib.prefs) }));
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } });
 }
 
@@ -52,7 +56,7 @@ export async function readLibrary(data: Uint8Array | ArrayBuffer | Blob): Promis
     }
     projects.push({ ...p, assets });
   }
-  return { projects, snapshots: raw.snapshots ?? [], prefs: raw.prefs ?? {} };
+  return { projects, snapshots: raw.snapshots ?? [], prefs: shareable(raw.prefs ?? {}) };
 }
 
 /** A project as text, to tell whether two copies of a book are the same (the time of the last change aside). */

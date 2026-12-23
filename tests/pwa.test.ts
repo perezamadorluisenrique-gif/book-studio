@@ -27,11 +27,12 @@ describe("web app manifest", () => {
 });
 
 describe("service worker template", () => {
-  it("has the three places the build fills in, once each", () => {
+  it("has the places the build fills in, once each", () => {
     const sw = readFileSync("src/web/sw.js", "utf8");
     expect(sw.split("__BUILD__")).toHaveLength(2);
     expect(sw.split("__FILES__")).toHaveLength(2);
     expect(sw.split("__LAZY__")).toHaveLength(2);
+    expect(sw.split("__PRO__")).toHaveLength(2);
   });
 });
 

@@ -406,6 +406,11 @@ export class Workspace {
     return this.chain;
   }
 
+  /** Whether something written is still not saved (after `flush()`: the save failed). */
+  get unsaved(): boolean {
+    return this.dirty && this.project !== null;
+  }
+
   // ── Changing the chapters ──
 
   private commit(next: Project, focus?: ListFocus): void {

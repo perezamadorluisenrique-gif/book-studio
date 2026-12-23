@@ -1414,3 +1414,14 @@ body.is-first #reopen-folder { display: none; }
 .wiz-pages canvas { max-width: 30%; height: auto; border: 1px solid var(--app-line); }
 .app-moved { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-bottom: 2px solid var(--app-accent); }
 .app-moved p { margin: 0; flex: 1 1 18rem; }
+
+/* The Book Studio Pro window (only in a build that names a shop). */
+.app-pro { display: flex; flex-direction: column; gap: 12px; }
+.app-pro p { margin: 0; }
+.app-pro-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.app-pro-row input { flex: 1 1 16em; min-width: 0; min-height: 32px; padding: 4px 10px; border: 1px solid var(--app-line); border-radius: 6px; background: var(--app-bg); }
+.app-pro-row #pro-key { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.87em; }
+@media (max-width: 480px) { .app-pro-row #pro-key { flex-basis: 100%; } }
+.app-pro-error { color: var(--app-danger); }
+.app-pro-status:empty, .app-pro-error:empty { display: none; }
+.app-pro .app-pro-note { color: var(--app-muted); font-size: 0.87em; }

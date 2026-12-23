@@ -39,6 +39,10 @@ export default defineConfig([
     rules: { "no-undef": "off" },
   },
   {
+    files: ["src/web/main.ts"],
+    languageOptions: { globals: { __PRO_SHOP__: "readonly" } },
+  },
+  {
     files: ["src/web/**", "site/**", "tests/**", "scripts/**", "*.mjs"],
     rules: {
       "obsidianmd/prefer-create-el": "off",

@@ -1,6 +1,7 @@
 // The "My books" screen of the web app: create a book (blank or from the Starter Book template),
 // see the list, open, rename or delete one. It draws the screen and calls back; it saves nothing itself.
 
+import { FREE_EDITION } from "../config";
 import { append, clear, h } from "../app/dom";
 import { PRO_INCLUDED } from "../edition";
 import type { Dialog } from "../app/host";
@@ -78,7 +79,7 @@ function drawLanding(deps: ProjectsDeps, give: (file: File) => void): { el: HTML
     "section",
     { cls: "land", attr: { "aria-labelledby": "land-title" } },
     h("h2", { text: t("land.title"), attr: { id: "land-title" } }),
-    h("p", { cls: "land-lead", text: t("land.lead") }),
+    h("p", { cls: "land-lead", text: t(FREE_EDITION ? "land.lead" : "proweb.lead") }),
     drop,
     input,
     h("p", { cls: "land-sample" }, h("button", { cls: "link-button", text: t("land.sample"), attr: { type: "button", id: "land-sample" }, on: { click: () => deps.sample() } })),

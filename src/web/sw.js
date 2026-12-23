@@ -17,6 +17,25 @@ const FILES = __FILES__;
 const LAZY_CACHE = "bs-lazy";
 const LAZY = __LAZY__;
 
+// Book Studio Pro, saved by the page after its key was checked (src/web/pro-pack.ts). Each version's files live under
+// pro/<version>/ and pro/current.json says which one opens; without it, or with ?edition=free, the free app opens.
+const PRO = __PRO__;
+const PRO_CACHE = "bs-pro";
+
+async function proFile(rel) {
+  if (!(await caches.has(PRO_CACHE))) return undefined;
+  return (await caches.open(PRO_CACHE)).match(self.registration.scope + rel);
+}
+
+async function proPage() {
+  try {
+    const current = await proFile("pro/current.json");
+    return current && (await proFile(`pro/${(await current.json()).version}/index.html`));
+  } catch {
+    return undefined;
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CORE).then((cache) => cache.addAll(FILES)));
 });
@@ -28,7 +47,7 @@ self.addEventListener("message", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      for (const key of await caches.keys()) if (key !== CORE && key !== SAMPLES && key !== TOOLS && key !== LAZY_CACHE) await caches.delete(key);
+      for (const key of await caches.keys()) if (key !== CORE && key !== SAMPLES && key !== TOOLS && key !== LAZY_CACHE && !(PRO && key === PRO_CACHE)) await caches.delete(key);
       // Chunks of an older build are never asked for again.
       const lazy = await caches.open(LAZY_CACHE);
       for (const req of await lazy.keys()) if (!LAZY.includes(new URL(req.url).href.slice(self.registration.scope.length))) await lazy.delete(req);
@@ -48,7 +67,12 @@ self.addEventListener("fetch", (event) => {
 
   // The page itself: the network first so a new release shows up, the saved copy when offline.
   if (req.mode === "navigate" && (rel === "" || rel === "index.html")) {
-    event.respondWith(fetch(req).catch(() => caches.open(CORE).then((c) => c.match("./", { ignoreSearch: true })).then((r) => r || Response.error())));
+    const free = () => fetch(req).catch(() => caches.open(CORE).then((c) => c.match("./", { ignoreSearch: true })).then((r) => r || Response.error()));
+    event.respondWith(PRO && url.searchParams.get("edition") !== "free" ? proPage().then((r) => r || free()) : free());
+    return;
+  }
+  if (PRO && rel.startsWith("pro/")) {
+    event.respondWith(proFile(rel).then((r) => r || new Response("", { status: 404 })));
     return;
   }
   // The tools: the network first so a fix shows up, the saved copy when offline (the address may carry ?pages=… values).

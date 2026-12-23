@@ -22,6 +22,12 @@ const proPreview = !freeEdition && process.env.BOOK_STUDIO_PRO_PREVIEW === "1";
 const extraKeys = process.env.BOOK_STUDIO_EXTRA_PUBLIC_KEYS ?? "";
 const proLicenseTestApi = (process.env.PRO_LICENSE_TEST_API ?? "").replace(/\/+$/, "");
 
+// The web app can open Book Studio Pro with a key from this shop. Empty until that sale opens (docs/PRO-WEB.md).
+const proShop = (process.env.BOOK_STUDIO_PRO_SHOP ?? "").trim().replace(/\/$/, "");
+if (proShop && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(proShop)) throw new Error(`BOOK_STUDIO_PRO_SHOP must be a plain https origin, got ${proShop}`);
+// Tests build a second web app next to the real one.
+const webOut = process.env.BOOK_STUDIO_WEB_OUT || "dist/web";
+
 // JSZip's prebuilt browser file asks the page's require() for Node's
 // "stream", which Obsidian reports as an error. Bundling JSZip from its source
 // instead lets the request resolve here, to an empty module: the stream API is
@@ -65,6 +71,7 @@ const common = {
     __EXTRA_PUBLIC_KEYS__: JSON.stringify(extraKeys),
     // The whole e2e configuration lives here, so a release build has none of it.
     __PRO_LICENSE_TEST__: JSON.stringify(proLicenseTestApi ? { provider: "polar", accountId: "e2e-org", productId: "e2e-benefit", apiBase: proLicenseTestApi } : null),
+    __PRO_SHOP__: JSON.stringify(""),
     __VERSION__: JSON.stringify(JSON.parse(readFileSync("manifest.json", "utf8")).version),
   },
   loader: { ".ttf": "binary" },
@@ -82,10 +89,11 @@ const plugin = {
 // that load when a book asks for them; the service worker keeps them for offline use.
 const web = {
   ...common,
+  define: { ...common.define, __PRO_SHOP__: JSON.stringify(proShop) },
   entryPoints: { app: "src/web/main.ts", "layout-worker": "src/web/layout-worker.ts" },
   format: "esm",
   splitting: true,
-  outdir: "dist/web",
+  outdir: webOut,
   chunkNames: "chunks/[name]-[hash]",
   metafile: true,
 };
@@ -110,39 +118,39 @@ function studioCss() {
 }
 
 function copyWebStatic() {
-  mkdirSync("dist/web", { recursive: true });
+  mkdirSync(webOut, { recursive: true });
   // A new web address is switched on from outside (repository variables in pages.yml), never here:
   // BOOK_STUDIO_SITE_URL is the address search engines should keep; MOVED_TO (old address) and
   // MOVED_FROM (new address) turn on the hand-over of books (src/web/move.ts).
   const page = readFileSync("src/web/index.html", "utf8");
   const site = process.env.BOOK_STUDIO_SITE_URL;
-  writeFileSync("dist/web/index.html", site ? page.replaceAll("https://perezamadorluisenrique-gif.github.io/book-studio/", site) : page);
+  writeFileSync(`${webOut}/index.html`, site ? page.replaceAll("https://perezamadorluisenrique-gif.github.io/book-studio/", site) : page);
   const move = { to: process.env.BOOK_STUDIO_MOVED_TO || undefined, from: process.env.BOOK_STUDIO_MOVED_FROM || undefined };
-  writeFileSync("dist/web/move.json", JSON.stringify(move));
-  cpSync("src/web/app.css", "dist/web/app.css");
-  writeFileSync("dist/web/studio.css", studioCss());
-  cpSync("src/web/app.webmanifest", "dist/web/app.webmanifest");
-  cpSync("src/web/icons", "dist/web/icons", { recursive: true, filter: (src) => !src.endsWith(".svg") });
-  cpSync("sample", "dist/web/sample", { recursive: true });
+  writeFileSync(`${webOut}/move.json`, JSON.stringify(move));
+  cpSync("src/web/app.css", `${webOut}/app.css`);
+  writeFileSync(`${webOut}/studio.css`, studioCss());
+  cpSync("src/web/app.webmanifest", `${webOut}/app.webmanifest`);
+  cpSync("src/web/icons", `${webOut}/icons`, { recursive: true, filter: (src) => !src.endsWith(".svg") });
+  cpSync("sample", `${webOut}/sample`, { recursive: true });
   // The browser can't list a folder over HTTP, so the sample ships its file list.
   for (const book of readdirSync("sample")) {
     const dir = join("sample", book);
-    if (statSync(dir).isDirectory()) writeFileSync(join("dist/web/sample", book, "files.json"), JSON.stringify(listFiles(dir).sort(), null, 1));
+    if (statSync(dir).isDirectory()) writeFileSync(join(`${webOut}/sample`, book, "files.json"), JSON.stringify(listFiles(dir).sort(), null, 1));
   }
   // The web app fetches fonts on demand instead of inlining them like the plugin does.
-  cpSync("fonts", "dist/web/fonts", { recursive: true, filter: (src) => !src.endsWith(".txt") || src.endsWith("OFL.txt") });
+  cpSync("fonts", `${webOut}/fonts`, { recursive: true, filter: (src) => !src.endsWith(".txt") || src.endsWith("OFL.txt") });
 }
 
 // The offline copy: the page, the app, its styles, its icons and the fonts. The cache name carries a hash of
 // those files, so each build replaces the old copy. The guides and the sample books are not part of it.
 function writeServiceWorker(lazy) {
-  const chunks = existsSync("dist/web/chunks") ? listFiles("dist/web/chunks").map((f) => `chunks/${f}`).filter((f) => !lazy.includes(f)) : [];
-  const files = ["app.js", "layout-worker.js", ...chunks, "app.css", "studio.css", "app.webmanifest", ...listFiles("dist/web/icons").map((f) => `icons/${f}`), ...listFiles("dist/web/fonts").filter((f) => f.endsWith(".ttf")).map((f) => `fonts/${f}`)].sort();
+  const chunks = existsSync(`${webOut}/chunks`) ? listFiles(`${webOut}/chunks`).map((f) => `chunks/${f}`).filter((f) => !lazy.includes(f)) : [];
+  const files = ["app.js", "layout-worker.js", ...chunks, "app.css", "studio.css", "app.webmanifest", ...listFiles(`${webOut}/icons`).map((f) => `icons/${f}`), ...listFiles(`${webOut}/fonts`).filter((f) => f.endsWith(".ttf")).map((f) => `fonts/${f}`)].sort();
   const hash = createHash("sha256");
-  for (const f of ["index.html", ...files]) hash.update(f).update(readFileSync(join("dist/web", f)));
+  for (const f of ["index.html", ...files]) hash.update(f).update(readFileSync(join(webOut, f)));
   const list = ["./", "index.html", ...files];
-  const sw = readFileSync("src/web/sw.js", "utf8").replace("__BUILD__", hash.digest("hex").slice(0, 12)).replace("__FILES__", JSON.stringify(list)).replace("__LAZY__", JSON.stringify(lazy));
-  writeFileSync("dist/web/sw.js", sw);
+  const sw = readFileSync("src/web/sw.js", "utf8").replace("__BUILD__", hash.digest("hex").slice(0, 12)).replace("__FILES__", JSON.stringify(list)).replace("__LAZY__", JSON.stringify(lazy)).replace("__PRO__", JSON.stringify(proShop !== ""));
+  writeFileSync(`${webOut}/sw.js`, sw);
 }
 
 // Obsidian loads a plugin's styles from styles.css next to main.js.
@@ -153,7 +161,7 @@ function copyPluginStatic() {
 const targets = [];
 if (!only || only === "plugin") targets.push(plugin);
 if (!only || only === "web") {
-  rmSync("dist/web", { recursive: true, force: true });
+  rmSync(webOut, { recursive: true, force: true });
   targets.push(web);
 }
 
