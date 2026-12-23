@@ -15,6 +15,8 @@ export interface HintHost {
   set(next: HintSettings): void;
 }
 
+declare const __WEB_PRO_PAGE__: string | undefined;
+
 /** The public page of Book Studio Pro. */
 export const PRO_PAGE = "book-studio";
 
@@ -70,7 +72,7 @@ export function drawTip(parent: HTMLElement, hints: HintHost, place: TipPlace, o
     h(
       "div",
       { cls: "siulved-pro-hint-actions" },
-      h("button", { cls: "siulved-pro-hint-more", text: t("tip.more"), attr: { type: "button" }, on: { click: () => open(hintUrl(PRO_PAGE, place)) } }),
+      h("button", { cls: "siulved-pro-hint-more", text: t("tip.more"), attr: { type: "button" }, on: { click: () => open(typeof __WEB_PRO_PAGE__ === "string" && __WEB_PRO_PAGE__ ? `${__WEB_PRO_PAGE__}?ref=app-${place}` : hintUrl(PRO_PAGE, place)) } }),
       h("button", {
         cls: "siulved-pro-hint-off",
         text: t("tip.off"),

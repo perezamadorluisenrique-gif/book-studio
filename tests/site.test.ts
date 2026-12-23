@@ -38,6 +38,7 @@ describe("guide pages", () => {
   }
   // The app's own files, which esbuild.config.mjs writes in a real build.
   writeFileSync(join(out, "index.html"), "app");
+  writeFileSync(join(out, "licenses.txt"), "licences");
   mkdirSync(join(out, "fonts"), { recursive: true });
   for (const f of ["AtkinsonHyperlegible-Regular", "AtkinsonHyperlegible-Bold", "AtkinsonHyperlegible-Italic", "CrimsonPro-Bold"]) writeFileSync(join(out, "fonts", `${f}.ttf`), "x");
 
@@ -48,11 +49,12 @@ describe("guide pages", () => {
   it("has 10 guides and a landing page in each language, all passing the audit", () => {
     expect(auditPages(pages)).toEqual([]);
     for (const lang of ["en", "es"]) {
-      expect(pages.filter((p) => p.lang === lang && p.type !== "landing")).toHaveLength(10);
+      expect(pages.filter((p) => p.lang === lang && p.type !== "landing" && p.type !== "help")).toHaveLength(10);
+      expect(pages.filter((p) => p.lang === lang && p.type === "help")).toHaveLength(1);
       expect(pages.filter((p) => p.lang === lang && p.type === "landing")).toHaveLength(1);
     }
-    expect(built.pages).toBe(38); // 22 guides and landing pages, 14 tool pages, 2 tools indexes
-    expect(files).toHaveLength(38);
+    expect(built.pages).toBe(40); // 2 help pages, 22 guides and landing pages, 14 tool pages, 2 tools indexes
+    expect(files).toHaveLength(40);
   });
 
   it("links only to pages and files that exist, and loads nothing from another host", () => {
@@ -108,8 +110,10 @@ describe("guide pages", () => {
       const html = readFileSync(file, "utf8");
       expect(html.match(/<h1[ >]/g), lang).toHaveLength(1);
       expect(html).toMatch(/<a class="btn primary" href="\.\.\/\?start=import">/);
-      expect(html).toMatch(/<a class="btn" href="\.\.\/\?sample=/);
+      expect(html).toMatch(/<a class="quiet" href="\.\.\/\?sample=/);
+      expect(html.match(/class="btn primary"/g), lang).toHaveLength(1);
       expect(html.match(/<table>/g)?.length).toBe(2); // the comparison and the sample downloads
+      expect(html).not.toMatch(/obsidian/i);
       expect(html).toContain("Vellum");
       expect(html).toContain("Kindle Create");
       expect(html.match(/<h3>[^<]+\?<\/h3>/g)).toHaveLength(6);
@@ -124,7 +128,7 @@ describe("guide pages", () => {
 
   it("writes a sitemap with every page and a robots.txt that points to it", () => {
     const map = readFileSync(join(out, "sitemap.xml"), "utf8");
-    expect(map.match(/<loc>/g)).toHaveLength(39); // the app and 38 pages
+    expect(map.match(/<loc>/g)).toHaveLength(41); // the app and 40 pages
     expect(readFileSync(join(out, "robots.txt"), "utf8")).toContain(`Sitemap: ${SITE}sitemap.xml`);
   });
 });

@@ -1,8 +1,7 @@
 /// <reference types="node" />
 // Makes the pictures on the landing pages (site/img/landing-*.webp) from the real engine and the real app:
 //
-//   - "Word" and "Book Studio" versions of the same passage: the same book, the same font, set by the same engine,
-//     once the way a word processor sets it (greedy lines, no hyphens, no microtypography, a plain page) and once by Book Studio.
+//   - A real .docx page and the book pages Book Studio makes from it (needs `soffice`).
 //   - Screenshots of the app for the three steps (needs `npm run build:web` first).
 //
 // `npm run landing-shots` writes everything; `-- --pages` or `-- --app` does only that part.
@@ -15,11 +14,11 @@ import { join } from "node:path";
 import { chromium, type Page } from "playwright";
 import { buildBook, exportPdf } from "../src/app/pipeline";
 import { FontSet } from "../src/engine/fonts";
-import { LayoutCache } from "../src/engine/layout/index";
-import type { Layout, LayoutPage } from "../src/engine/layout/types";
-import { isManifestFrontmatter } from "../src/engine/manifest";
 import { splitFrontmatter } from "../src/engine/markdown";
-import { fsVault } from "../tests/helpers/fsVault";
+import { importFile } from "../src/project/import-file";
+import { projectFromImport } from "../src/project/import-text";
+import { projectToVault } from "../src/project/to-vault";
+import { parseXml } from "../tests/docx-helper";
 import { serve } from "../tests/e2e/serve";
 
 const OUT = "site/img";
@@ -57,58 +56,83 @@ function save(name: string, data: Buffer): void {
 
 // ── Before and after ──
 
-/** The lines of a full page of running text that start a paragraph, with their row on the page and first characters. */
-function bodyLines(page: LayoutPage): { key: string; row: number }[] {
-  if (page.role !== "body" || (page.stats?.short ?? 0) > 0) return [];
-  const rows = new Map<number, { x: number; text: string }[]>();
-  for (const d of page.draws) if (d.kind === "text") rows.set(d.y, [...(rows.get(d.y) ?? []), { x: d.x, text: d.text }]);
-  const lines = [...rows.entries()].sort((p, q) => p[0] - q[0]).map(([, words]) => words.sort((p, q) => p.x - q.x));
-  if (lines.length < 26) return [];
-  const left = Math.min(...lines.map((l) => l[0].x));
-  const out: { key: string; row: number }[] = [];
-  lines.forEach((l, row) => {
-    const text = l.map((w) => w.text).join(" ");
-    if (l[0].x > left + 6 && text.length > 20) out.push({ key: text.slice(0, 18), row });
-  });
-  return out;
-}
+// A real Word file and the pages Book Studio makes of it. The manuscript is written here the way most authors
+// hand one over (Letter paper, Times, 1.5 line spacing), saved as .docx by LibreOffice (`soffice`), and then
+// read by the same importer the app uses. The left picture is page 1 of that .docx; the right one is the first
+// two pages of its first chapter in the finished book.
 
-/** A paragraph that starts near the top of a full page in both layouts, from 35 % into the book. */
-function matchingPages(a: Layout, b: Layout): [number, number] {
-  const starts = (l: Layout) => {
-    const m = new Map<string, number>();
-    l.pages.forEach((p, i) => {
-      if (i < l.pages.length * 0.35) return;
-      for (const line of bodyLines(p)) if (line.row >= 2 && line.row <= 14 && !m.has(line.key)) m.set(line.key, i);
-    });
-    return m;
-  };
-  const sb = starts(b);
-  for (const [key, i] of starts(a)) {
-    const j = sb.get(key);
-    if (j !== undefined) return [i, j];
-  }
-  throw new Error("No paragraph starts near the top of a full page in both layouts");
+function manuscriptHtml(dir: string, files: string[]): string {
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const chapters = files.map((f) => {
+    const { body } = splitFrontmatter(readFileSync(join(dir, f), "utf8"));
+    const blocks = body.split(/\n{2,}/).map((b) => b.trim()).filter((b) => b && !b.startsWith("!["));
+    const title = blocks[0].startsWith("#") ? blocks.shift()!.replace(/^#+\s*/, "") : f.replace(/^.*\/\d+ |\.md$/g, "");
+    const paragraphs = blocks.filter((b) => !b.startsWith("#")).map((b) => `<p>${esc(b.replace(/[*_]/g, "").replace(/\n/g, " "))}</p>`);
+    return `<h1>${esc(title)}</h1>\n${paragraphs.join("\n")}`;
+  });
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+@page { size: 8.5in 11in; margin: 1in }
+body { font-family: "Liberation Serif", "Times New Roman", serif; font-size: 12pt }
+h1 { font-size: 16pt; text-align: center }
+p { line-height: 150%; text-indent: 0.4in; margin: 0 0 6pt 0; text-align: left }
+</style></head><body>${chapters.join("\n")}</body></html>`;
 }
 
 async function pages(): Promise<void> {
   const fonts = await FontSet.load(async (f) => new Uint8Array(readFileSync(new URL(`../fonts/${f}.ttf`, import.meta.url))));
   const work = mkdtempSync(join(tmpdir(), "bs-shots-"));
-  for (const [lang, dir] of [["es", "sample/leyendas"], ["en", "sample/oz"]] as const) {
-    const vault = fsVault(dir);
-    const manifest = vault.paths.find((p) => p.endsWith(".md") && isManifestFrontmatter(splitFrontmatter(readFileSync(join(dir, p), "utf8")).frontmatter))!;
-    const studio = await buildBook(vault, manifest, fonts);
-    const plain = await buildBook(vault, manifest, fonts, {}, { cache: new LayoutCache(true) });
-    const [si, pi] = matchingPages(studio.layout, plain.layout);
-    say(`${lang}: Book Studio page ${si + 1} of ${studio.layout.pages.length}, plain page ${pi + 1} of ${plain.layout.pages.length}`);
-    for (const [name, built, index] of [["studio", studio, si], ["word", plain, pi]] as const) {
-      const pdf = join(work, `${lang}-${name}.pdf`);
-      writeFileSync(pdf, (await exportPdf(built, fonts)).data);
-      const prefix = join(work, `${lang}-${name}`);
-      execFileSync("pdftoppm", ["-png", "-r", "100", "-f", String(index + 1), "-l", String(index + 1), "-singlefile", pdf, prefix]);
-      save(`landing-${lang}-${name}.webp`, await toWebp(readFileSync(`${prefix}.png`), 0.75));
+  const soffice = (...a: string[]) => execFileSync("soffice", ["--headless", ...a, "--outdir", work], { stdio: "ignore" });
+  const books = [
+    { lang: "es", dir: "sample/leyendas", name: "Leyendas", files: ["Leyendas/02 Los ojos verdes.md", "Leyendas/03 El rayo de luna.md"] },
+    { lang: "en", dir: "sample/oz", name: "The Wizard of Oz", files: ["Chapters/01 The Cyclone.md", "Chapters/02 The Council with the Munchkins.md"] },
+  ] as const;
+  for (const { lang, dir, name, files } of books) {
+    const base = `manuscript-${lang}`;
+    writeFileSync(join(work, `${base}.html`), manuscriptHtml(dir, [...files]));
+    soffice("--infilter=HTML (StarWriter)", "--convert-to", "docx:MS Word 2007 XML", join(work, `${base}.html`));
+    soffice("--convert-to", "pdf", join(work, `${base}.docx`));
+    execFileSync("pdftoppm", ["-png", "-r", "72", "-f", "1", "-l", "1", "-singlefile", join(work, `${base}.pdf`), join(work, `${lang}-word`)]);
+    save(`landing-${lang}-word.webp`, await toWebp(readFileSync(join(work, `${lang}-word.png`)), 0.8));
+
+    const imported = await importFile(new Uint8Array(readFileSync(join(work, `${base}.docx`))), parseXml, `${base}.docx`);
+    const project = projectFromImport(imported, { name, id: "p1", language: lang, now: 0 });
+    const book = projectToVault(project);
+    const built = await buildBook(book, book.bookPath, fonts);
+    // The first page of the first chapter.
+    const opener = built.layout.pages.findIndex((p) => p.role === "opener");
+    if (opener < 0) throw new Error(`${lang}: the first chapter was not found`);
+    const pdf = join(work, `${lang}-book.pdf`);
+    writeFileSync(pdf, (await exportPdf(built, fonts)).data);
+    const spread: string[] = [];
+    for (const n of [opener + 1, opener + 2]) {
+      execFileSync("pdftoppm", ["-png", "-r", "100", "-f", String(n), "-l", String(n), "-singlefile", pdf, join(work, `${lang}-p${n}`)]);
+      spread.push(readFileSync(join(work, `${lang}-p${n}.png`)).toString("base64"));
     }
+    save(`landing-${lang}-studio.webp`, await toWebp(await sideBySide(spread), 0.8));
   }
+}
+
+/** Two page pictures next to each other, as an open book. */
+async function sideBySide(pngs: string[]): Promise<Buffer> {
+  const page = await browser.newPage();
+  const out = await page.evaluate(async (data) => {
+    const imgs = await Promise.all(data.map(async (d) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${d}`;
+      await img.decode();
+      return img;
+    }));
+    const c = document.createElement("canvas");
+    c.width = imgs[0].naturalWidth * 2;
+    c.height = imgs[0].naturalHeight;
+    const g = c.getContext("2d")!;
+    imgs.forEach((img, i) => g.drawImage(img, i * imgs[0].naturalWidth, 0));
+    g.fillStyle = "#c9c7c0";
+    g.fillRect(imgs[0].naturalWidth - 1, 0, 2, c.height);
+    return c.toDataURL("image/png").split(",")[1];
+  }, pngs);
+  await page.close();
+  return Buffer.from(out, "base64");
 }
 
 // ── The app ──
@@ -142,6 +166,7 @@ async function app(): Promise<void> {
       await page.locator(".bs-page.is-painted").first().waitFor({ timeout: 60_000 });
       await page.waitForTimeout(500);
       await shoot(page, `landing-${lang}-step2.webp`);
+      await page.locator("#wiz-next").click();
       await page.locator("#wiz-next").click();
       await page.locator("#wiz-next").click();
       await page.locator(".wiz-downloads").waitFor();

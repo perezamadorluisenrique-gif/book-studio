@@ -1,6 +1,6 @@
 ---
 title: "Haz la cubierta de tu libro de tapa blanda para KDP, gratis"
-description: "Haz la cubierta completa para KDP en tu navegador, gratis: lomo, sangrado y código de barras calculados, veinte plantillas y exporta a PDF, JPG y PNG."
+description: "Haz la cubierta completa para KDP en tu navegador, gratis: lomo, sangrado y código de barras calculados, ocho plantillas y exporta a PDF, JPG y PNG."
 slug: hacer-la-cubierta-kdp
 pair: make-a-kdp-cover
 updated: 2026-11-29
@@ -25,7 +25,7 @@ Dibuja la hoja completa con el lomo, un sangrado de 0,125 in (3,2 mm) y la zona 
 
 ## 3. Elige una plantilla o sube tu imagen
 
-Hay veinte plantillas y fondos generativos. Puedes añadir capas de texto e imágenes, deshacer y pegar a las guías. Añade una foto o un texto de contraportada si quieres.
+Hay ocho plantillas y fondos generativos. Puedes añadir capas de texto e imágenes, deshacer y pegar a las guías. Añade una foto o un texto de contraportada si quieres.
 
 ## 4. Revisa las guías y los avisos
 

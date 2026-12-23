@@ -6,7 +6,7 @@ export interface SitePage {
   slug: string;
   pair: string;
   updated: string;
-  type: "hub" | "landing" | "article" | "howto";
+  type: "hub" | "landing" | "article" | "howto" | "help";
   order: number;
   steps?: string[];
   h1?: string;

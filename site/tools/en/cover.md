@@ -27,4 +27,4 @@ Before you export your cover, remember KDP's checklist: one PDF with back, spine
 
 ## Skip the arithmetic
 
-[Book Studio](app:) builds this sheet for you from the real page count of your book, with 20 cover templates, a barcode from your ISBN, and the spine updating as the book changes. Free, no account.
+[Book Studio](app:) builds this sheet for you from the real page count of your book, with 8 cover templates, a barcode from your ISBN, and the spine updating as the book changes. Free, no account.

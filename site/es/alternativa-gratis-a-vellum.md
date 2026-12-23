@@ -15,7 +15,7 @@ Vellum hace libros muy bonitos, pero solo funciona en Mac y pagas para generar l
 - Un EPUB 3 con índice navegable y el idioma del libro en cada página.
 - Los dieciséis tamaños de tapa blanda de la ayuda de KDP y los cinco de tapa dura.
 - Nueve estilos, notas al pie, capitulares y separadores de escena con adorno.
-- Un diseñador de cubiertas con veinte plantillas y la cubierta completa con lomo, sangrado y zona del código de barras.
+- Un diseñador de cubiertas con ocho plantillas y la cubierta completa con lomo, sangrado y zona del código de barras.
 - Una guía del primer libro: sueltas un Word, eliges estilo, rellenas los datos y descargas.
 - Sin cuenta, sin marca de agua, sin límite de páginas ni de libros. No se sube nada y no hay cookies ni analítica.
 

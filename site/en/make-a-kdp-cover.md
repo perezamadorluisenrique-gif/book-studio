@@ -1,6 +1,6 @@
 ---
 title: "Make a KDP Paperback Cover for Free"
-description: "Make a full wraparound KDP paperback cover free in your browser: spine, bleed and barcode area worked out, twenty templates, PDF, JPG and PNG export."
+description: "Make a full wraparound KDP paperback cover free in your browser: spine, bleed and barcode area worked out, eight templates, PDF, JPG and PNG export."
 slug: make-a-kdp-cover
 pair: hacer-la-cubierta-kdp
 updated: 2026-11-29
@@ -25,7 +25,7 @@ It lays out the full sheet with the spine, a bleed of 0.125 in and the area KDP 
 
 ## 3. Pick a template or upload your art
 
-There are twenty templates and generative backgrounds. You can add layers of text and images, undo, and snap to the guides. Add a back cover photo or blurb if you like.
+There are eight templates and generative backgrounds. You can add layers of text and images, undo, and snap to the guides. Add a back cover photo or blurb if you like.
 
 ## 4. Check the guides and warnings
 

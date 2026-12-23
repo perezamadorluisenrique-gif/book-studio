@@ -72,6 +72,8 @@ const common = {
     // The whole e2e configuration lives here, so a release build has none of it.
     __PRO_LICENSE_TEST__: JSON.stringify(proLicenseTestApi ? { provider: "polar", accountId: "e2e-org", productId: "e2e-benefit", apiBase: proLicenseTestApi } : null),
     __PRO_SHOP__: JSON.stringify(""),
+    // The web app's Pro tip leads to the shop; the plugin keeps the page in pro-hint.ts.
+    __WEB_PRO_PAGE__: JSON.stringify(""),
     __VERSION__: JSON.stringify(JSON.parse(readFileSync("manifest.json", "utf8")).version),
   },
   loader: { ".ttf": "binary" },
@@ -89,7 +91,7 @@ const plugin = {
 // that load when a book asks for them; the service worker keeps them for offline use.
 const web = {
   ...common,
-  define: { ...common.define, __PRO_SHOP__: JSON.stringify(proShop) },
+  define: { ...common.define, __PRO_SHOP__: JSON.stringify(proShop), __WEB_PRO_PAGE__: JSON.stringify("https://plugins.bolsterfy.com/plugins/book-studio-pro") },
   entryPoints: { app: "src/web/main.ts", "layout-worker": "src/web/layout-worker.ts" },
   format: "esm",
   splitting: true,
@@ -128,6 +130,7 @@ function copyWebStatic() {
   const move = { to: process.env.BOOK_STUDIO_MOVED_TO || undefined, from: process.env.BOOK_STUDIO_MOVED_FROM || undefined };
   writeFileSync(`${webOut}/move.json`, JSON.stringify(move));
   cpSync("src/web/app.css", `${webOut}/app.css`);
+  writeFileSync(`${webOut}/licenses.txt`, licences());
   writeFileSync(`${webOut}/studio.css`, studioCss());
   cpSync("src/web/app.webmanifest", `${webOut}/app.webmanifest`);
   cpSync("src/web/icons", `${webOut}/icons`, { recursive: true, filter: (src) => !src.endsWith(".svg") });
@@ -139,6 +142,19 @@ function copyWebStatic() {
   }
   // The web app fetches fonts on demand instead of inlining them like the plugin does.
   cpSync("fonts", `${webOut}/fonts`, { recursive: true, filter: (src) => !src.endsWith(".txt") || src.endsWith("OFL.txt") });
+}
+
+// The licences that travel with the app (MIT and OFL ask for their text in every copy), as one file of the
+// site, so no page needs a link to the source repository.
+function licences() {
+  const out = [`Book Studio\n\n${readFileSync("LICENSE", "utf8").trim()}`, `Fonts\n\n${readFileSync("fonts/OFL.txt", "utf8").trim()}`];
+  for (const name of Object.keys(JSON.parse(readFileSync("package.json", "utf8")).dependencies)) {
+    const dir = join("node_modules", name);
+    const file = readdirSync(dir).find((f) => /^(licen[cs]e|copying)/i.test(f));
+    const id = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).license;
+    out.push(`${name} (${id})\n\n${file ? readFileSync(join(dir, file), "utf8").trim() : ""}`.trim());
+  }
+  return `${out.join(`\n\n${"-".repeat(72)}\n\n`)}\n`;
 }
 
 // The offline copy: the page, the app, its styles, its icons and the fonts. The cache name carries a hash of

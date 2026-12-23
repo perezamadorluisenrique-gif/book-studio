@@ -44,7 +44,10 @@ in both cases the books would not open. Either open the database without a versi
 2. Set `BOOK_STUDIO_PRO_SHOP` (the shop's https origin) in the "Build" step of `.github/workflows/pages.yml`, and in
    `books-web` if the new address is on (`docs/DOMAIN-MOVE.md`).
 3. In the same change, README "Network use" and "Privacy" say what the shop receives and when.
-4. Try it with a real key in Chrome, Safari and a phone.
+   The same variable shows what Pro adds on the front page and the landing pages, and the help pages' web
+   activation and contact sections (`site/*.md`, between `<!-- pro-web -->` marks).
+4. Check that a message sent from the shop's contact form reaches someone: the help pages point there.
+5. Try it with a real key in Chrome, Safari and a phone.
 
 Setting it back to empty later deletes the saved Pro from every browser at its next visit.
 

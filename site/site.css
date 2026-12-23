@@ -363,10 +363,45 @@ main .btn:hover {
 
 .before-after {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-  max-width: 44rem;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  align-items: end;
+  max-width: 56rem;
   margin: 1rem auto 0.5rem;
+}
+
+@media (min-width: 44rem) {
+  .before-after {
+    grid-template-columns: 0.86fr 1.64fr;
+  }
+}
+
+.before-after img {
+  width: 100%;
+  height: auto;
+  background: #fff;
+}
+
+.hero-more {
+  text-align: center;
+  margin-top: 0.5rem;
+}
+
+.plans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  margin: 2rem 0;
+}
+
+.plan {
+  flex: 1 1 18rem;
+  max-width: 26rem;
+  padding: 0 1.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
 }
 
 .before-after figure,
