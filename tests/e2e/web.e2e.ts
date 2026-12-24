@@ -239,10 +239,12 @@ describe("web app, writing", () => {
     await page.getByRole("button", { name: "My books" }).click();
     await page.getByLabel("Book name").fill(name);
     if (template) await page.getByLabel("The Starter Book template").check();
+    // The sample's pages stay on the screen until the new book is laid out: marked, so they don't pass for its pages.
+    await page.evaluate(() => document.querySelectorAll<HTMLElement>(".bs-page").forEach((p) => (p.dataset.sample = "")));
     await page.getByRole("button", { name: "Create book" }).click();
     await page.locator("#ed-text").waitFor();
     // On a phone the preview is on another tab and is not painted until you open it.
-    if ((page.viewportSize()?.width ?? 1280) > 900) await page.locator(".bs-page.is-painted").first().waitFor({ timeout: 60_000 });
+    if ((page.viewportSize()?.width ?? 1280) > 900) await page.locator(".bs-page.is-painted:not([data-sample])").first().waitFor({ timeout: 60_000 });
   }
 
   const saved = (page: Page) => page.locator(".ed-status", { hasText: "Saved" }).waitFor();
@@ -256,7 +258,12 @@ describe("web app, writing", () => {
     const context = await browser.newContext({ acceptDownloads: true, locale: "en-US" });
     const page = await context.newPage();
     await startBook(page, "Writing test");
-    const before = await pixels(page);
+    // A new book is laid out twice as it opens, and between the two there are no painted pages to compare with.
+    const before = await vi.waitFor(async () => {
+      const now = await pixels(page);
+      expect(Object.keys(now)).not.toEqual([]);
+      return now;
+    });
     const phrase = "The quick brown fox jumps over the lazy dog.";
     await page.locator("#ed-text").fill(`${phrase}\n\nA second paragraph, so the page has something to show.`);
     await vi.waitFor(
