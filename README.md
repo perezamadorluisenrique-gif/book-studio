@@ -1,19 +1,41 @@
 # Book Studio
 
+You already wrote the book in your notes. Turn it into a paperback PDF ready for Amazon KDP and an EPUB for ebook stores, without leaving Obsidian.
+
+[![Install free](https://raw.githubusercontent.com/perezamadorluisenrique-gif/book-studio/main/docs/install-free.svg)](https://obsidian.md/plugins?id=book-studio)
+
+![Plain notes become the facing pages of a printed book, shown in four of the styles, with the buttons to export a print PDF and an EPUB](https://raw.githubusercontent.com/perezamadorluisenrique-gif/book-studio/main/docs/cover.gif)
+
+Free and open source, on desktop and mobile. Your manuscript never leaves your device. Not on Obsidian? [Try it in your browser](https://perezamadorluisenrique-gif.github.io/book-studio/).
+
+## Book Studio Pro: for when you're ready to sell
+
+[![The same book shown in six of the twelve styles, with Thriller, Romance and Fantasy marked as Pro](https://raw.githubusercontent.com/perezamadorluisenrique-gif/book-studio/main/docs/pro.png)](https://plugins.bolsterfy.com/plugins/book-studio-pro?ref=readme-book-studio)
+
+- **Thriller, Romance and Fantasy styles**, on top of the nine free ones.
+- **Paperback, hardcover and ebook from the same notes**, each with its own ISBN, exported together.
+- **An index with page numbers**, box sets and an accessible EPUB.
+
+[![See Book Studio Pro](https://raw.githubusercontent.com/perezamadorluisenrique-gif/book-studio/main/docs/see-pro.svg)](https://plugins.bolsterfy.com/plugins/book-studio-pro?ref=readme-book-studio)
+
+**$29, one-time payment.** No subscription: it is yours to keep on up to 3 devices, with a year of updates. For Obsidian on a computer. It includes everything in the free Book Studio.
+
+## How it works
+
 Turn a folder of Markdown notes into a **print-ready paperback PDF** for Amazon KDP and an **EPUB 3** for every ebook store. Everything happens on your device: your manuscript is never uploaded anywhere.
 
 No Pandoc, no LaTeX, nothing else to install, and it works on Obsidian mobile too.
 
 ![Book Studio in Obsidian: book settings, export buttons and a facing-pages preview](https://raw.githubusercontent.com/perezamadorluisenrique-gif/book-studio/main/docs/screenshot.png)
 
-**[Try it in your browser →](https://perezamadorluisenrique-gif.github.io/book-studio/)** The web app opens with a sample book, *The Wonderful Wizard of Oz*, already typeset.
+**[Try the web app →](https://perezamadorluisenrique-gif.github.io/book-studio/)** The web app opens with a sample book, *The Wonderful Wizard of Oz*, already typeset.
 
 Book Studio comes in two forms that share one engine and one interface:
 
 - **An Obsidian plugin.** It works on the vault you write in, rebuilds the preview as you type and saves exports to a vault folder.
 - **A web app.** Open a folder of Markdown files, such as your vault, in the browser, or write a book right there: it has a chapter editor, a book-details form, a cover image, and a **Publish checklist** of what KDP still needs. You can also import a Word (`.docx`), Markdown or text manuscript. Books you write in the web app are kept in your browser only. Nothing is uploaded.
 
-Book Studio is free: unlimited books, every KDP trim size, the Classic, Modern, Elegant, Non-fiction, Large Print, Literary, Minimal, Memoir and Textbook themes, footnotes at the page foot, the full wraparound cover, the KDP preflight and details sheet, the print PDF and EPUB 3. A separate paid edition, **[Book Studio Pro](https://perezamadorluisenrique-gif.github.io/pro/book-studio/)** (one-time payment), adds genre themes, a back-of-book index, editions, box sets and the accessible-EPUB pack. See [Book Studio Pro](#book-studio-pro).
+Book Studio is free: unlimited books, every KDP trim size, the Classic, Modern, Elegant, Non-fiction, Large Print, Literary, Minimal, Memoir and Textbook themes, footnotes at the page foot, the full wraparound cover, the KDP preflight and details sheet, the print PDF and EPUB 3. What the paid edition adds is under [What is free and what is Pro](#what-is-free-and-what-is-pro).
 
 ## Features
 
@@ -199,9 +221,9 @@ It writes the KDP paperback PDF and the EPUB 3, and checks the PDF against KDP's
 
 A ready-to-copy technical book with that workflow is in `examples/technical-book/`. Before a change to the CLI, run `npm run check:cli` (builds the example and runs EPUBCheck on it).
 
-## Book Studio Pro
+## What is free and what is Pro
 
-This repository and its releases are the **free edition**, and everything above is in it. [Book Studio Pro](https://perezamadorluisenrique-gif.github.io/pro/book-studio/) is a separate, paid edition (one-time payment), on sale now; its code is not in this repository. It adds:
+This repository and its releases are the **free edition**, and everything above is in it. [Book Studio Pro](https://plugins.bolsterfy.com/plugins/book-studio-pro?ref=readme-book-studio) is a separate, paid edition (one-time payment), on sale now; its code is not in this repository. It adds:
 
 - **Genre themes**: Thriller, Romance and Fantasy, and the ones to come.
 - A **back-of-book index** built from `index-terms`.

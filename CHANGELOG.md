@@ -4,7 +4,7 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
-## Unreleased
+## 0.7.2
 
 - Citations and bibliography, free. Name a `.bib` or CSL-JSON file from Zotero or another reference manager in `bibliography:` (or add it in the web app, under Book: details), write `[@key]`, `[@key, p. 33]` or `@key` in your notes, and the PDF and the EPUB print the citation and the list of works cited. Three styles, in English and Spanish: APA 7, ISO 690 and Vancouver (`citation-style:`). A key that is not in the file shows in Problems.
 - Importing Word, OpenDocument, RTF and Markdown keeps more: footnotes inside tables and text boxes, moved text, nested tables and simple formulas; text prints exactly as typed (dollar signs, web addresses, numbers, bold next to a comma); several title lines make one title. When chapters are only bold lines, the web app asks whether to split the book there.
@@ -12,6 +12,7 @@ renames the `Unreleased` heading below to that version.
 - Accents stored as separate marks, as Macs and some PDFs do, print correctly. Maths signs and plain Greek letters print outside formulas.
 - The KDP check fails when the book has characters no bundled font can print, and names them.
 - Web app: a book open in two tabs no longer loses what one of them wrote.
+- New README opening with a short demo, and a clearer description.
 
 ## 0.7.1
 
