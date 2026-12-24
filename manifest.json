@@ -1,9 +1,9 @@
 {
   "id": "book-studio",
   "name": "Book Studio",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "minAppVersion": "1.7.2",
-  "description": "Turn notes into a print-ready paperback PDF and an EPUB 3, entirely on your device.",
+  "description": "Turn your notes into a real book: a print-ready paperback PDF and an EPUB for ebook stores. Your manuscript never leaves your device.",
   "author": "Siulved54",
   "authorUrl": "https://github.com/perezamadorluisenrique-gif",
   "isDesktopOnly": false
