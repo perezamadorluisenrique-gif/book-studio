@@ -112,11 +112,27 @@ describe("the same book in two tabs", () => {
     const one = await openTab(context, "Tides");
     await write(one, "Chapter One", "Written after the list was drawn.");
     await list.getByRole("button", { name: /^Rename/ }).click();
-    const name = list.locator(".proj-item input, .proj-row input, .proj input").first();
+    const name = list.getByLabel("New name");
     await name.fill("High Tides");
     await name.press("Enter");
     await list.getByRole("button", { name: "Open High Tides" }).waitFor();
     expect((await kept(list)).book).toContain("Written after the list was drawn.");
+    await context.close();
+  });
+
+  it("is saved the moment the page is put aside, as phones may close it there", async () => {
+    const context = await withBook();
+    const page = await openTab(context, "Tides");
+    await page.evaluate(() => {
+      const area = document.querySelector<HTMLTextAreaElement>(".ws textarea")!;
+      area.value = "Typed and gone.";
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+      // The half second that typing waits before it is saved never comes.
+      window.setTimeout = (() => 0) as unknown as typeof window.setTimeout;
+      Object.defineProperty(document, "hidden", { value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect.poll(async () => (await kept(page)).book, { timeout: 400 }).toContain("Typed and gone.");
     await context.close();
   });
 });

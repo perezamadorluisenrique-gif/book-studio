@@ -35,7 +35,7 @@ import { mountCatalogPanel } from "../app/catalog-panel";
 import { openCoverEditor } from "./cover-editor";
 import { coverThumbnail, designFor } from "./cover-thumbs";
 import { showPublishChecklist } from "./publish";
-import { deleteProject, deleteSnapshot, getHandle, listProjects, listSnapshots, putProject, putSnapshot, setHandle } from "./store";
+import { deleteProject, deleteSnapshot, getHandle, getProject, listProjects, listSnapshots, putProject, putSnapshot, saveProject, setHandle } from "./store";
 import { hintHostFromStore } from "../app/pro-tip";
 import { PRO_SHOP } from "../config";
 import { Studio } from "../app/studio";
@@ -308,8 +308,13 @@ const license = new LicenseManager(host);
 let studio = new Studio(host, $("studio"), license);
 
 // The writing screen for book projects. The studio moves into its third column while a project is open.
+const otherTabs = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("book-studio-books");
 const workspace = new Workspace($("workspace"), {
-  save: putProject,
+  save: async (p, known) => {
+    if (await saveProject(p, known)) toast(t("ver.otherTab"));
+    otherTabs?.postMessage(p.id);
+  },
+  stored: getProject,
   changed: (project, saved) => {
     current = { project, vault: projectToVault(project) };
     studio.scheduleBuild(saved ? 200 : 900);
@@ -460,9 +465,15 @@ function showStudio(): void {
   $("studio").hidden = false;
 }
 
+/** The book as it is stored now: another tab may have written in it since the list was drawn. */
+async function asItIs(p: Project): Promise<Project> {
+  return (await getProject(p.id).catch(() => undefined)) ?? p;
+}
+
 /** Open a saved book: the studio reads the notes generated from it. */
-async function openProject(project: Project, report?: string[]): Promise<void> {
+async function openProject(listed: Project, report?: string[]): Promise<void> {
   await workspace.close();
+  const project = await asItIs(listed);
   wizard.hide();
   await refreshing;
   folder = null;
@@ -634,12 +645,15 @@ async function showProjects(focus?: string): Promise<void> {
         await putProject(project);
         return { project, notes: imported.notes };
       },
-      rename: async (p, name) => putProject(renameProject(p, name, Date.now())),
+      rename: async (p, name) => {
+        await putProject(renameProject(await asItIs(p), name, Date.now()));
+        otherTabs?.postMessage(p.id);
+      },
       remove: async (p) => deleteProject(p.id),
       open: (p, report) => void openProject(p, report),
       ask: (d) => host.ask(d),
       notify: toast,
-      backup: backupProject,
+      backup: async (p) => backupProject(await asItIs(p)),
       lastBackup: (p) => store.get<number>(`backup:${p.id}`),
       backupDue: (p) => backupDue(Date.now(), { lastBackup: store.get<number>(`backup:${p.id}`), firstSeen: firstSeen(p), updatedAt: p.updatedAt }),
       backupAll,
@@ -739,6 +753,11 @@ async function changeLocale(next: Locale): Promise<void> {
 
 // Best effort: keep the last words if the page is closed while a save is waiting.
 window.addEventListener("pagehide", () => void workspace.flush());
+// A phone may close a page it has put aside without a word, and a page that slept heard nothing from the other tabs.
+doc.addEventListener("visibilitychange", () => void (doc.hidden ? workspace.flush() : workspace.refresh()));
+otherTabs?.addEventListener("message", (e) => {
+  if (e.data === workspace.current?.id) void workspace.refresh();
+});
 
 const langSelect = $<HTMLSelectElement>("lang");
 langSelect.value = locale;
