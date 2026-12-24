@@ -79,6 +79,16 @@ const PART_WORDS = `${NUMBER_WORDS}|primera|segunda|tercera|cuarta|quinta|sexta|
 /** "Parte I", "Part Two", "Parte 3: El mar", "Primera parte", "First part". */
 export const PART_TITLE = new RegExp(`^\\s*(?:(?:parte|part)\\s+(?:\\d{1,2}|[ivxlcdm]{1,6}|${PART_WORDS})\\b|(?:${PART_WORDS})\\s+(?:parte|part)\\b)[\\s.:\\-–—]*`, "i");
 
+/** The name of text that came without one, until the book's language is known. */
+const NO_TITLE = "Untitled";
+
+/** What the pages before the first chapter are called in the book, by language. */
+const OPENING: Record<string, string> = { en: "Opening Pages", es: "Páginas iniciales", fr: "Pages liminaires", de: "Vorspann", it: "Pagine iniziali", pt: "Páginas iniciais" };
+
+export function openingTitle(language: string): string {
+  return OPENING[language.toLowerCase().split(/[-_]/)[0]] ?? OPENING.en;
+}
+
 function classify(title: string): { kind: SectionKind; section?: string } {
   const t = title.trim();
   for (const [re, section] of FRONT) if (re.test(t)) return { kind: "front", section };
@@ -212,7 +222,7 @@ export function importText(raw: string, fileName = ""): ImportedBook {
   const add = (name: string, body: string): void => {
     const id = `c${chapters.length + 1}`;
     const c = classify(name);
-    const chapter: ProjectChapter = { id, title: name || "Untitled", body: tidy(body) };
+    const chapter: ProjectChapter = { id, title: name || NO_TITLE, body: tidy(body) };
     if (c.section) chapter.kind = c.section;
     // A part has no text of its own: it is the divider before its chapters. One with text stays a chapter.
     else if (PART_TITLE.test(name) && !chapter.body.trim() && c.kind === "body") chapter.kind = "part";
@@ -233,13 +243,21 @@ export function importText(raw: string, fileName = ""): ImportedBook {
     const first = cuts[0].line;
     const intro = tidy(slice(0, first));
     if (intro) {
-      add("Untitled", intro);
+      add(NO_TITLE, intro);
       notes.push("intro");
     }
     cuts.forEach((cut, i) => {
       const end = i + 1 < cuts.length ? cuts[i + 1].line : lines.length;
       add(cut.title, slice(cut.line + 1, end));
     });
+    // A title page or a note before chapter one is not chapter one: in the front matter it takes no number.
+    // When it is a good part of the book, the headings just start late, and the text stays with the chapters.
+    const body = chapters.filter((c) => c.id !== "c1" && sections.body.includes(c.id)).reduce((n, c) => n + c.body.length, 0);
+    if (intro && intro.length < body / 2) {
+      sections.body.shift();
+      sections.front.unshift("c1");
+      notes.push("front");
+    }
   }
 
   const order: SectionKind[] = ["front", "body", "back"];
@@ -263,13 +281,15 @@ export interface ImportOptions {
 /** A new project made from chapters that were already split (also used by the Word import). */
 export function projectFromImport(imported: ImportedBook & { assets?: ProjectAsset[] }, o: ImportOptions): Project {
   const name = o.name?.trim() || imported.title || o.fileName?.replace(/\.[^.]+$/, "").trim() || "Untitled";
+  const language = imported.language ?? o.language ?? "en";
+  const chapters = imported.notes.includes("front") ? imported.chapters.map((c) => (c.id === "c1" ? { ...c, title: openingTitle(language) } : c)) : imported.chapters;
   return {
     id: o.id,
     name,
-    meta: { title: name, author: imported.author ?? "", language: imported.language ?? o.language ?? "en", ...(imported.subtitle ? { subtitle: imported.subtitle } : {}) },
+    meta: { title: name, author: imported.author ?? "", language, ...(imported.subtitle ? { subtitle: imported.subtitle } : {}) },
     settings: { theme: "classic", trim: "6x9" },
     sections: imported.sections,
-    chapters: imported.chapters,
+    chapters,
     assets: imported.assets ?? [],
     updatedAt: o.now,
     ...(o.guide ? { onboarding: 1 as const } : {}),

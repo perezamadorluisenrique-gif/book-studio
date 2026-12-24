@@ -12,6 +12,7 @@ import { composeCover } from "./cover/cover";
 import { checkIsbn } from "./cover/isbn";
 import { SPINE_TEXT_MIN_PAGES, type CoverGeometry } from "./cover/geometry";
 import type { FontSet } from "./fonts";
+import { listGlyphs, missingGlyphs } from "./layout";
 import type { Layout } from "./layout/types";
 import type { Book, SourceRef } from "./model";
 import { BLEED, bindingOf, HARDCOVER, KDP_MAX_PAGES, KDP_MIN_PAGES, kdpMinInside, kdpMinOutside, pageRange, trimMaxPages } from "./trims";
@@ -181,6 +182,16 @@ const RULES: Rule[] = [
         if (out.length >= 10) break;
       }
       return out;
+    },
+  },
+  {
+    id: "letters",
+    title: "Every letter has a font that can print it",
+    run: ({ layout, fonts }) => {
+      const missing = missingGlyphs(layout.pages, fonts);
+      if (!missing.size) return [];
+      const page = [...missing.values()][0].folio;
+      return [{ rule: "letters", severity: "error", message: `These characters print as empty boxes, because no bundled font has them: ${listGlyphs(missing)}. Replace them, or publish this text as an EPUB only.`, ...(page ? { page } : {}) }];
     },
   },
   {

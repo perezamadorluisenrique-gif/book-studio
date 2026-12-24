@@ -3,13 +3,13 @@
     {
       "kind": "front",
       "chapterIds": [
+        "c1",
         "c2"
       ]
     },
     {
       "kind": "body",
       "chapterIds": [
-        "c1",
         "c3",
         "c4"
       ]

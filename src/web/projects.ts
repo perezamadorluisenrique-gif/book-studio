@@ -231,7 +231,7 @@ export async function renderProjects(box: HTMLElement, deps: ProjectsDeps, focus
       }
       const { project, notes, report } = await deps.importManuscript({ text: bytes ? undefined : text, bytes, fileName, name: title, guide });
       const done = tn("imp.done", project.chapters.length, { name: project.name });
-      const extra = [notes.includes("intro") ? t("imp.intro") : "", ...(report ? reportLines(report) : [])].filter(Boolean);
+      const extra = [notes.includes("front") ? t("imp.front", { title: project.chapters[0].title }) : notes.includes("intro") ? t("imp.intro") : "", ...(report ? reportLines(report) : [])].filter(Boolean);
       // The first-book guide shows what was left out on its first step; the plain form asks in a window.
       if (guide) {
         deps.notify(done);

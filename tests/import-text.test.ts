@@ -1,6 +1,8 @@
 // Tests for splitting a Markdown or plain-text manuscript into chapters.
 import { describe, expect, it } from "vitest";
+import { loadBook } from "../src/engine/book";
 import { importText, projectFromText } from "../src/project/import-text";
+import { projectToVault } from "../src/project/to-vault";
 
 const titles = (t: string, f?: string) => importText(t, f).chapters.map((c) => c.title);
 
@@ -48,6 +50,25 @@ describe("importText", () => {
     const r = importText("Preface text.\n\n# One\n\nx");
     expect(r.chapters.map((c) => c.title)).toEqual(["Untitled", "One"]);
     expect(r.notes).toContain("intro");
+  });
+
+  it("puts a title page before chapter one in the front matter, named in the book's language and without a number", async () => {
+    const raw = "ANTES DE VOLVER\n\nPara mi madre\n\n# El tren\n\n" + "Llovía sobre la vía. ".repeat(40) + "\n\n# La casa\n\nNadie abrió.";
+    const { project } = projectFromText(raw, { id: "p", now: 1, language: "es" });
+    expect(project.sections).toEqual([
+      { kind: "front", chapterIds: ["c1"] },
+      { kind: "body", chapterIds: ["c2", "c3"] },
+    ]);
+    expect(project.chapters[0].title).toBe("Páginas iniciales");
+    const vault = projectToVault(project);
+    const book = await loadBook(vault, vault.bookPath);
+    expect(book.chapters.map((c) => [c.number, c.titleText])).toEqual([[undefined, "Páginas iniciales"], [1, "El tren"], [2, "La casa"]]);
+  });
+
+  it("leaves the text with the chapters when most of the book comes before the first heading", () => {
+    const { project, imported } = projectFromText("Llovía sobre la vía. ".repeat(40) + "\n\n# Final\n\nNadie abrió.", { id: "p", now: 1, language: "es" });
+    expect(imported.notes).not.toContain("front");
+    expect(project.sections).toEqual([{ kind: "body", chapterIds: ["c1", "c2"] }]);
   });
 
   it("places dedication in front matter and about the author at the back", () => {
