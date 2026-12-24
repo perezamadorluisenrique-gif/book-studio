@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import JSZip from "jszip";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { proPack } from "../scripts/pro-pack.mjs";
 import { isNewer, PackError, readPack } from "../src/web/pro-pack";
 import { cleanKey, keyFromHash, Shop, ShopError } from "../src/web/pro-shop";
@@ -40,6 +40,43 @@ describe("the shop's answers", () => {
     // Half a key is refused without asking the shop.
     expect(await problem(new Shop("https://shop.test", "id", () => Promise.reject(new Error("asked"))).activate(KEY.slice(0, -1)))).toBe("invalid");
     expect(await problem(answer(200, { valid: true, plugin: "typography-pro", activated: false }).activate(KEY))).toBe("wrong-product");
+  });
+});
+
+describe("the download", () => {
+  const zip = (bytes: number[][], total: number, ends: boolean) =>
+    new Shop("https://shop.test", "id", () =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(c) {
+              for (const b of bytes) c.enqueue(new Uint8Array(b));
+              if (ends) c.close();
+            },
+          }),
+          { headers: { "Content-Length": String(total) } },
+        ),
+      ),
+    ).fetchZip("https://shop.test/zip", (p) => seen.push(p));
+  let seen: number[] = [];
+
+  it("says how far it is and returns every byte in order", async () => {
+    seen = [];
+    expect([...(await zip([[1, 2], [3], [4]], 4, true))]).toEqual([1, 2, 3, 4]);
+    expect(seen).toEqual([50, 75, 100]);
+  });
+
+  it("that ends early or goes silent is a cut connection, not a short file nor an endless wait", async () => {
+    await expect(zip([[1, 2]], 4, true)).rejects.toMatchObject({ problem: "network" });
+    vi.useFakeTimers();
+    try {
+      const silent = zip([[1, 2]], 4, false);
+      const refused = expect(silent).rejects.toMatchObject({ problem: "network" });
+      await vi.advanceTimersByTimeAsync(20_001);
+      await refused;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
