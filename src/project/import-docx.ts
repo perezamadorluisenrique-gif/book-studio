@@ -7,8 +7,8 @@
 // Pure code: the caller gives the XML parser (the browser's DOMParser; tests use xmldom).
 
 import JSZip from "jszip";
-import { words } from "./import-text";
-import { cleanText, finishImport, render,  MAX_PART_BYTES, type Block, type ImportedDocx, type Seg, type ReportCode, type SourcePara } from "./import-shared";
+import { BOLD_LINES, chapterLine, plainText, words } from "./import-text";
+import { cleanText, finishImport, render, MAX_PART_BYTES, type Block, type ImportedDocx, type Seg, type ReportCode, type SourcePara } from "./import-shared";
 import type { ProjectAsset } from "./model";
 
 export type { DocxReport, ImportedDocx, ReportCode, WordCheck } from "./import-shared";
@@ -20,6 +20,7 @@ export const MAX_DOCX_BYTES = 40 * 1024 * 1024;
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
+const M = "http://schemas.openxmlformats.org/officeDocument/2006/math";
 const WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
 
 type El = Element;
@@ -47,7 +48,7 @@ interface Ctx {
   /** Style ids the person said are chapter titles. */
   titleStyles: Set<string>;
   /** Every body paragraph with its style, to look for a style of chapter titles. */
-  paras: { style: string; text: string; heading: boolean }[];
+  paras: { style: string; text: string; heading: boolean; bold: boolean }[];
 }
 
 const bump = (c: Ctx, code: ReportCode, n = 1): void => void c.counts.set(code, (c.counts.get(code) ?? 0) + n);
@@ -143,6 +144,7 @@ function runSegments(c: Ctx, p: El, out: Seg[], fmt = { b: false, i: false }): v
         else if (k === "tab") out.push({ text: " ", b, i, x });
         else if (k === "noBreakHyphen") out.push({ text: "-", b, i, x });
         else if (k === "sym") out.push({ text: "", b, i });
+        else if (k === "cr") out.push({ text: "\uE000BR", b: false, i: false });
         else if (k === "br") {
           const type = attr(part, "type");
           if (type === "page") out.push({ text: `\uE000PB`, b: false, i: false });
@@ -176,12 +178,34 @@ function runSegments(c: Ctx, p: El, out: Seg[], fmt = { b: false, i: false }): v
       if (url && /^(https?:|mailto:)/i.test(url)) {
         out.push({ text: "\uE000RAW[\uE000", b: false, i: false }, ...inner, { text: `\uE000RAW](<${url}>)\uE000`, b: false, i: false });
       } else out.push(...inner);
-    } else if (n === "ins" || n === "smartTag" || n === "sdt" || n === "fldSimple" || n === "sdtContent") {
+    } else if (n === "ins" || n === "moveTo" || n === "customXml" || n === "bdo" || n === "dir" || n === "smartTag" || n === "sdt" || n === "fldSimple" || n === "sdtContent") {
       if (n === "ins") bump(c, "insertions");
       runSegments(c, n === "sdt" ? (child(node, "sdtContent") ?? node) : node, out, fmt);
     } else if (n === "del") bump(c, "deletions");
-    else if (n === "oMath" || n === "oMathPara") bump(c, "equations");
+    else if (n === "oMath" || n === "oMathPara") {
+      const simple = plainMath(node);
+      if (simple) out.push(...simple);
+      else bump(c, "equations");
+    }
   }
+}
+
+/** A formula that is only letters, signs, superscripts and subscripts ("α", "10²", "Hα") as text; null when it needs real math. */
+function plainMath(e: El, x = ""): Seg[] | null {
+  const out: Seg[] = [];
+  for (const k of kids(e)) {
+    if (k.namespaceURI !== M) continue;
+    const n = k.localName;
+    if (n === "t") out.push({ text: k.textContent ?? "", b: false, i: false, x });
+    else if (n === "r" || n === "oMath" || n === "e" || n === "sSup" || n === "sSub" || n === "sSubSup" || n === "sup" || n === "sub") {
+      // A superscript inside a superscript has no plain form.
+      if (x && (n === "sup" || n === "sub")) return null;
+      const inner = plainMath(k, n === "sup" ? "u" : n === "sub" ? "d" : x);
+      if (!inner) return null;
+      out.push(...inner);
+    } else if (!/Pr$/.test(n)) return null;
+  }
+  return out;
 }
 
 function noteText(c: Ctx, note: El): string {
@@ -192,7 +216,7 @@ function noteText(c: Ctx, note: El): string {
     .map((p) => render(c, paragraphSegs(c, p)).replace(/\n+/g, " ").trim())
     .filter(Boolean);
   c.inNote = saved;
-  return parts.join(" ");
+  return parts.join("<br>");
 }
 
 /** A thin line drawn as a shape (LibreOffice saves a horizontal rule this way): no picture, no text, under about 3 pt high. */
@@ -242,9 +266,11 @@ function paragraphBlock(c: Ctx, p: El): Block[] {
     if (!text) return;
     const heading = /^heading\s*(\d)$/i.exec(style) ?? /^t[ií]tulo\s*(\d)$/i.exec(style);
     const outline = attr(child(ppr, "outlineLvl"), "val");
-    const level = c.titleStyles.has(styleId) ? 1 : heading ? Number(heading[1]) : outline !== null && /^\d$/.test(outline) && Number(outline) < 6 ? Number(outline) + 1 : 0;
-    if (idx === 0) c.paras.push({ style: styleId, text: text.replace(/\\([\\*_[\]<>`])/g, "$1").replace(/\*+/g, ""), heading: level > 0 });
-    if (level) return void blocks.push({ kind: "heading", level, text: text.replace(/\*+/g, "").replace(/\\([\\*_[\]<>`])/g, "$1").replace(/\s+/g, " ").trim() });
+    // Every letter bold, and short: how people who don't use styles write a chapter title.
+    const bold = piece.some((s) => s.b && s.text.trim()) && piece.every((s) => s.b || !s.text.trim()) && text.length <= 100 && !text.includes("\n");
+    const level = c.titleStyles.has(styleId) || (bold && c.titleStyles.has(BOLD_LINES)) ? 1 : heading ? Number(heading[1]) : outline !== null && /^\d$/.test(outline) && Number(outline) < 6 ? Number(outline) + 1 : 0;
+    if (idx === 0) c.paras.push({ style: styleId, text: plainText(text), heading: level > 0, bold });
+    if (level) return void blocks.push({ kind: "heading", level, raw: text, text: plainText(text) });
     if (style === "title" || style === "título") return void blocks.push({ kind: "paragraph", text, title: true });
     if (style === "author" || style === "autor") return void blocks.push({ kind: "paragraph", text, author: true });
     if (style === "date" || style === "fecha") return void blocks.push({ kind: "skip", text: "" });
@@ -284,6 +310,11 @@ function titleStyleCandidates(c: Ctx): NonNullable<ImportedDocx["report"]["title
   });
   const out: ReturnType<typeof titleStyleCandidates> = [];
   for (const [id, e] of by) if (e.n >= 2 && e.max <= 80 && e.followed / e.n >= 0.8) out.push({ id, name: c.styles.get(id) ?? id, count: e.n, examples: e.examples });
+  if (out.length || c.paras.filter((p) => chapterLine(p.text)).length >= 2) return out;
+  // No styles at all: short bold lines that stand alone between paragraphs of plain text.
+  const at = c.paras.flatMap((p, k) => (p.bold ? [k] : []));
+  const alone = at.filter((k) => c.paras[k + 1] && !c.paras[k + 1].bold);
+  if (alone.length >= 3 && alone.length / at.length >= 0.8 && at.length / c.paras.length <= 0.2) out.push({ id: BOLD_LINES, name: "", count: at.length, examples: alone.slice(0, 3).map((k) => c.paras[k].text.slice(0, 40)) });
   return out;
 }
 
@@ -358,22 +389,28 @@ function insideTextBox(tb: El, root: El): boolean {
   return false;
 }
 
+/** Rows of a table or cells of a row, also when Word wrapped them in a content control or a tracked change. */
+function parts(e: El, name: "tr" | "tc"): El[] {
+  return kids(e).flatMap((k) => (k.localName === name ? [k] : ["sdt", "sdtContent", "customXml", "ins", "moveTo"].includes(k.localName) ? parts(k, name) : []));
+}
+
 /** A Word table as Markdown rows. A merged cell is repeated in every cell it covers. */
 function tableRows(c: Ctx, tbl: El): string[] {
   const grid: string[][] = [];
   const above: string[] = [];
   let merged = 0;
-  for (const tr of kids(tbl).filter((k) => k.localName === "tr")) {
+  for (const tr of parts(tbl, "tr")) {
     const row: string[] = [];
-    for (const tc of kids(tr).filter((k) => k.localName === "tc")) {
+    for (const tc of parts(tr, "tc")) {
       const tcPr = child(tc, "tcPr");
       const span = Math.max(1, Number(attr(child(tcPr, "gridSpan"), "val")) || 1);
       const vm = child(tcPr, "vMerge");
       const continued = !!vm && (attr(vm, "val") ?? "continue") !== "restart";
       const text = continued
         ? (above[row.length] ?? "")
-        : kids(tc)
-            .filter((k) => k.localName === "p")
+        : // Also the paragraphs of a table or text box inside the cell: their words stay, in order.
+          Array.from(tc.getElementsByTagNameNS(W, "p"))
+            .filter((p) => !ignoredParagraph(p, tc))
             .map((p) => render(c, paragraphSegs(c, p)).replace(/ {2}\n/g, " ").trim())
             .filter(Boolean)
             .join("<br>")
@@ -438,6 +475,11 @@ export async function importDocx(bytes: Uint8Array, parse: ParseXml, fileName = 
   const blocks: Block[] = [];
   const notesAfter: Map<number, string[]> = new Map();
   let emptyRun = 0;
+  /** Write the notes found since the last call after the block that is last now. */
+  const keepNotes = (): void => {
+    if (c.pendingNotes.length && blocks.length) notesAfter.set(blocks.length - 1, [...(notesAfter.get(blocks.length - 1) ?? []), ...c.pendingNotes]);
+    c.pendingNotes = [];
+  };
   const walk = (parent: El): void => {
     for (const node of kids(parent)) {
       const n = node.localName;
@@ -452,7 +494,7 @@ export async function importDocx(bytes: Uint8Array, parse: ParseXml, fileName = 
           emptyRun = 0;
         }
         blocks.push(...found);
-        if (c.pendingNotes.length && found.length) notesAfter.set(blocks.length - 1, [...c.pendingNotes]);
+        keepNotes();
         for (const tb of Array.from(node.getElementsByTagNameNS(W, "txbxContent"))) {
           if (ignoredParagraph(tb, node) || insideTextBox(tb, node)) continue;
           bump(c, "textBoxes");
@@ -460,17 +502,20 @@ export async function importDocx(bytes: Uint8Array, parse: ParseXml, fileName = 
             const text = render(c, paragraphSegs(c, tp)).trim();
             if (text) blocks.push({ kind: "quote", text });
           }
+          keepNotes();
         }
       } else if (n === "tbl") {
         emptyRun = 0;
+        c.pendingNotes = [];
         const rows = tableRows(c, node);
         if (rows.length) {
           bump(c, "tables");
           blocks.push({ kind: "table", text: "", rows });
+          keepNotes();
         }
       }
       else if (n === "sdt") walk(child(node, "sdtContent") ?? node);
-      else if (n === "customXml" || n === "ins") walk(node);
+      else if (n === "customXml" || n === "ins" || n === "moveTo") walk(node);
     }
   };
   const body = doc.getElementsByTagNameNS(W, "body")[0];

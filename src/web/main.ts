@@ -11,7 +11,7 @@ import { vaultToProjects, type ImportFiles, type ImportResult } from "../project
 import { createProject, renameProject } from "../project/ops";
 import { startSettings } from "../project/start-link";
 import { exportZip, importZip, zipName } from "../project/zip";
-import { projectFromText } from "../project/import-text";
+import { BOLD_LINES, projectFromText } from "../project/import-text";
 import { exportLibrary, planRestore, readLibrary, type Library } from "../project/library";
 import { readMoveConfig, receiveBooks, sendBooks } from "./move";
 import { remoteLayout } from "./layout-remote";
@@ -631,8 +631,9 @@ async function showProjects(focus?: string): Promise<void> {
           // A Word file with its own styles for chapter titles: ask once, then read it again with them as titles.
           const own = imported.report.titleStyles;
           if (own.length) {
-            const names = own.map((x) => `«${x.name}» (${x.examples.map((e) => `“${e}”`).join(", ")})`).join("; ");
-            const answer = await host.ask({ title: t("imp.styles.title"), message: t("imp.styles.message", { names }), ok: t("imp.styles.yes"), cancel: t("imp.styles.no") });
+            const examples = (x: (typeof own)[number]): string => x.examples.map((e) => `“${e}”`).join(", ");
+            const message = own[0].id === BOLD_LINES ? t("imp.styles.bold", { n: own[0].count, names: examples(own[0]) }) : t("imp.styles.message", { names: own.map((x) => `«${x.name}» (${examples(x)})`).join("; ") });
+            const answer = await host.ask({ title: t("imp.styles.title"), message, ok: t("imp.styles.yes"), cancel: t("imp.styles.no") });
             if (answer === "ok") imported = await importFile(bytes, parse, fileName, { titleStyles: own.map((x) => x.id) });
           }
           const project = projectFromImport(imported, opts);
