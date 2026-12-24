@@ -5,7 +5,7 @@
 //
 // Pure code: no XML here, only the RTF text.
 
-import { words } from "./import-text";
+import { plainText as withoutMarks, words } from "./import-text";
 import { cleanText, finishImport, render, type Block, type ImportedDocx, type ReportCode, type Seg, type SourcePara } from "./import-shared";
 
 export const MAX_RTF_BYTES = 40 * 1024 * 1024;
@@ -240,7 +240,7 @@ export async function importRtf(bytes: Uint8Array, fileName = ""): Promise<Impor
     if (current.pageBefore) out.push({ kind: "pageBreak", text: "" });
     if (level) {
       place = plainText;
-      out.push({ kind: "heading", level, text: text.replace(/\*+/g, "").replace(/\\([\\*_[\]<>`])/g, "$1").replace(/\s+/g, " ").trim() });
+      out.push({ kind: "heading", level, raw: text, text: withoutMarks(text) });
     } else if (style === "title") out.push({ kind: "paragraph", text, title: true });
     else if (style === "subtitle") out.push({ kind: "paragraph", text, subtitle: true });
     else if (style === "author") out.push({ kind: "paragraph", text, author: true });

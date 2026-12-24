@@ -460,8 +460,9 @@ function pageText(draws: Draw[], fonts: FontSet): string {
   return lines.join(" ");
 }
 
-function checkGlyphs(pages: LayoutPage[], fonts: FontSet, warnings: LayoutWarning[]): void {
-  const missing = new Set<string>();
+/** Letters and symbols on the pages that no bundled font can draw, with the page each one first shows up on. They would print as empty boxes. */
+export function missingGlyphs(pages: LayoutPage[], fonts: FontSet): Map<string, LayoutPage> {
+  const missing = new Map<string, LayoutPage>();
   const seen = new Set<string>();
   for (const p of pages) {
     for (const d of p.draws) {
@@ -470,13 +471,24 @@ function checkGlyphs(pages: LayoutPage[], fonts: FontSet, warnings: LayoutWarnin
       const key = file + "\u0000" + d.text;
       if (seen.has(key)) continue;
       seen.add(key);
-      for (const ch of fonts.missing(file, d.text)) missing.add(ch);
+      for (const ch of fonts.missing(file, d.text)) if (!missing.has(ch)) missing.set(ch, p);
     }
   }
-  if (missing.size) {
-    const list = [...missing].map((c) => `${c} (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")})`).join(", ");
-    warnings.push({ severity: "warning", message: `No bundled font can print these characters: ${list}.` });
-  }
+  return missing;
+}
+
+/** How many missing characters a message names before it only counts the rest. */
+const NAMED = 12;
+
+export function listGlyphs(missing: Map<string, LayoutPage>): string {
+  const all = [...missing.keys()];
+  const list = all.slice(0, NAMED).map((c) => `${c} (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")})`).join(", ");
+  return all.length > NAMED ? `${list} and ${all.length - NAMED} more` : list;
+}
+
+function checkGlyphs(pages: LayoutPage[], fonts: FontSet, warnings: LayoutWarning[]): void {
+  const missing = missingGlyphs(pages, fonts);
+  if (missing.size) warnings.push({ severity: "warning", message: `No bundled font can print these characters, so the PDF shows an empty box in their place: ${listGlyphs(missing)}. The EPUB is not affected.` });
 }
 
 function dedupe(warnings: LayoutWarning[]): LayoutWarning[] {

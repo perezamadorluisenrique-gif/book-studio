@@ -56,11 +56,20 @@ Setting it back to empty later deletes the saved Pro from every browser at its n
 - Other apps on the same address: every `*.github.io` page of this account shares one storage, and the service
   workers of `recall-radar` and `same-pill-new-look` delete the caches they don't know, Pro included. The app brings
   it back at the next visit with a network. Open the sale on the shop's own address, or fix those two first.
-- My Licenses shows every browser as "Obsidian device" with its date, so it is hard to tell which one to free.
+- My Licenses names each browser ("Chrome on Windows") only once the shop runs its web edition change; before that
+  every one is "Obsidian device".
 - A key can be used up by browsers that forget: Chrome's incognito has a service worker, so it takes a device.
   My Licenses frees it.
 - Safari may clear a site that is not opened for 7 days, books included, unless it is on the Home Screen. The app
   brings Pro back by itself while the key is still saved.
 - A revoked key can keep working for up to 7 days, or longer with no network.
 - Pro is code in the buyer's browser: a determined person can copy it, as with the Obsidian plugin.
+- A download that ends early or sends nothing for 20 seconds is a cut connection: the app says so, keeps the key and
+  resumes at the next visit. Nothing half-downloaded is ever opened.
 - Moving to another address does not carry the key: enter it again there.
+
+## The same book in two tabs
+
+The tab that saves tells the others. One with nothing unsaved loads the new text; one with unsaved work keeps both: its
+own text stays, and what the other tab wrote is kept in Versions ("Written in another tab"). Versions hold the text and the settings,
+not the cover nor the pictures. Check: `npx vitest run --config vitest.e2e.config.ts tests/e2e/tabs.e2e.ts`.

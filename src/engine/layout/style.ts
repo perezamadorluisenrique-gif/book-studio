@@ -29,8 +29,16 @@ export interface StyledPart {
   tracking: number;
 }
 
+/**
+ * Macs and PDFs write "é" as an e plus a separate accent (NFD), which no face here can draw: joined into one letter.
+ * The marks that ask for the coloured or the plain drawing of a symbol (U+FE0E, U+FE0F) print nothing.
+ */
+function printable(text: string): string {
+  return /[\p{M}]/u.test(text) ? text.replace(/[\uFE0E\uFE0F]/gu, "").normalize("NFC") : text;
+}
+
 const SYNTH_SC_SCALE = 0.78;
-const FALLBACK_FILES: FontFile[] = ["EBGaramond-Regular", "AtkinsonHyperlegible-Regular", "CrimsonPro-Regular", "Inconsolata-Regular"];
+const FALLBACK_FILES: FontFile[] = ["EBGaramond-Regular", "AtkinsonHyperlegible-Regular", "CrimsonPro-Regular", "Inconsolata-Regular", "STIXTwoMath-Regular"];
 
 export function fromTextStyle(ts: TextStyle, oldstyle: boolean): RunStyle {
   return {
@@ -75,6 +83,7 @@ export class Styler {
   }
 
   private compute(text: string, s: RunStyle): StyledPart[] {
+    text = printable(text);
     const family = FAMILIES[s.family] ?? FAMILIES["eb-garamond"];
     const file = familyFace(family, !!s.bold, !!s.italic);
     const tracking = s.tracking ?? 0;

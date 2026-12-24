@@ -3,13 +3,13 @@
     {
       "kind": "front",
       "chapterIds": [
+        "c1",
         "c2"
       ]
     },
     {
       "kind": "body",
       "chapterIds": [
-        "c1",
         "c3",
         "c4",
         "c5",
@@ -52,7 +52,7 @@
     },
     {
       "title": "Capítulo dos",
-      "body": "Había tres reglas en la casa:\n\n\\1. No abrir la puerta del sótano.\n\n\\2. No tocar el reloj.\n\n\\3. No preguntar por el abuelo.\n\nUn cuadrado morado"
+      "body": "Había tres reglas en la casa:\n\n1\\. No abrir la puerta del sótano.\n\n2\\. No tocar el reloj.\n\n3\\. No preguntar por el abuelo.\n\nUn cuadrado morado"
     },
     {
       "title": "Parte II: La partida",

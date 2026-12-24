@@ -6,7 +6,7 @@
 // Pure code: the caller gives the XML parser (the browser's DOMParser; tests use xmldom).
 
 import JSZip from "jszip";
-import { words } from "./import-text";
+import { plainText, words } from "./import-text";
 import { cleanText, finishImport, MAX_PART_BYTES, render, type Block, type ImportedDocx, type ReportCode, type Seg, type SourcePara } from "./import-shared";
 import type { ProjectAsset } from "./model";
 import type { ParseXml } from "./import-docx";
@@ -233,8 +233,8 @@ function paragraphBlocks(c: Ctx, p: El, depthIn?: { depth: number; ordered: bool
   if (text) {
     const outline = is(p, "text", "h") ? Number(a(p, "text", "outline-level")) || 1 : 0;
     const level = c.titleStyles.has(base) ? 1 : outline || (/^heading ?(\d)$/.exec(readableStyle)?.[1] ? Number(/^heading ?(\d)$/.exec(readableStyle)?.[1]) : 0);
-    c.paras.push({ style: base, text: text.replace(/\\([\\*_[\]<>`])/g, "$1").replace(/\*+/g, ""), heading: level > 0 });
-    if (level) blocks.push({ kind: "heading", level, text: text.replace(/\*+/g, "").replace(/\\([\\*_[\]<>`])/g, "$1").replace(/\s+/g, " ").trim() });
+    c.paras.push({ style: base, text: plainText(text), heading: level > 0 });
+    if (level) blocks.push({ kind: "heading", level, raw: text, text: plainText(text) });
     else if (readableStyle === "title") blocks.push({ kind: "paragraph", text, title: true });
     else if (readableStyle === "subtitle") blocks.push({ kind: "paragraph", text, subtitle: true });
     else if (readableStyle === "author") blocks.push({ kind: "paragraph", text, author: true });

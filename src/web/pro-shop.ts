@@ -12,6 +12,9 @@ export class ShopError extends Error {
   }
 }
 
+/** How long a download may go without a byte. */
+const STALLED = 20_000;
+
 export const PRODUCT = "book-studio-pro";
 
 /** Keys come from an email: any case, with stray spaces or line breaks, or with the words around them. */
@@ -40,7 +43,7 @@ export class Shop {
     private fetcher: Fetcher,
   ) {}
 
-  private async post(path: string, key: string, bearer: boolean): Promise<{ status: number; body: Record<string, unknown> }> {
+  private async post(path: string, key: string, bearer: boolean, wait = 30_000): Promise<{ status: number; body: Record<string, unknown> }> {
     const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json" };
     if (bearer) headers.Authorization = `Bearer ${key}`;
     let res: Response;
@@ -49,7 +52,7 @@ export class Shop {
         method: "POST",
         headers,
         body: bearer ? "{}" : JSON.stringify({ license_key: key, kind: "obsidian", install_id: this.installId }),
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(wait),
       });
     } catch {
       throw new ShopError("network");
@@ -82,10 +85,10 @@ export class Shop {
     return active;
   }
 
-  /** Gives the device back. False when the shop could not be reached. */
+  /** Gives the device back. False when the shop could not be reached; somebody is waiting to read why, so not for long. */
   async release(key: string): Promise<boolean> {
     try {
-      const { status } = await this.post("deactivate", key, false);
+      const { status } = await this.post("deactivate", key, false, 10_000);
       return status === 200 || status === 404 || status === 403;
     } catch {
       return false;
@@ -102,13 +105,39 @@ export class Shop {
     return { version, url };
   }
 
-  /** The zip's bytes. A transfer that stops half way is an error, never a short file. */
-  async fetchZip(url: string): Promise<Uint8Array> {
+  /**
+   * The zip's bytes. A transfer that stops half way is an error, never a short file. A train in a tunnel does not
+   * close the connection, and Safari may not notice when one is cut: 20 seconds without a byte count as cut too.
+   */
+  async fetchZip(url: string, progress: (percent: number) => void = () => {}): Promise<Uint8Array> {
+    const stop = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const alive = <T>(step: Promise<T>): Promise<T> =>
+      Promise.race([step, new Promise<never>((_, no) => (timer = setTimeout(() => no(new ShopError("network")), STALLED)))]).finally(() => clearTimeout(timer));
     try {
-      const res = await this.fetcher(url, { signal: AbortSignal.timeout(300_000) });
+      const res = await alive(this.fetcher(url, { signal: stop.signal }));
       if (!res.ok) this.fail(res.status === 404 ? 500 : res.status);
-      return new Uint8Array(await res.arrayBuffer());
+      const total = Number(res.headers.get("Content-Length") ?? 0);
+      const parts: Uint8Array[] = [];
+      let size = 0;
+      const reader = res.body!.getReader();
+      for (;;) {
+        const { done, value } = await alive(reader.read());
+        if (done) break;
+        parts.push(value);
+        size += value.length;
+        if (total) progress(Math.min(100, Math.floor((100 * size) / total)));
+      }
+      if (size < total) throw new ShopError("network");
+      const all = new Uint8Array(size);
+      let at = 0;
+      for (const part of parts) {
+        all.set(part, at);
+        at += part.length;
+      }
+      return all;
     } catch (e) {
+      stop.abort();
       throw e instanceof ShopError ? e : new ShopError("network");
     }
   }

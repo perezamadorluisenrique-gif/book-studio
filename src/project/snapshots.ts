@@ -6,8 +6,8 @@ import type { Project } from "./model";
 /** The most versions kept for one book. */
 export const MAX_SNAPSHOTS = 20;
 
-/** Why a version was saved: the person asked, an export happened, or a restore / replace was about to change the book. */
-export type SnapshotKind = "manual" | "export" | "before-restore" | "before-replace";
+/** Why a version was saved: the person asked, an export happened, a restore / replace was about to change the book, or another tab had saved it. */
+export type SnapshotKind = "manual" | "export" | "before-restore" | "before-replace" | "other-tab";
 
 export type SnapshotContent = Pick<Project, "name" | "meta" | "settings" | "sections" | "chapters">;
 

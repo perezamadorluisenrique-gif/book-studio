@@ -15,8 +15,10 @@ import { DetailsForm } from "./details";
 import { ChapterEditor } from "./editor";
 
 export interface WorkspaceDeps {
-  /** Write the project to the browser's storage. */
-  save(p: Project): Promise<void>;
+  /** Write the project to the browser's storage; `known` is the `updatedAt` it had when it was last read or saved here. */
+  save(p: Project, known: number): Promise<void>;
+  /** The project as it is stored now. */
+  stored(id: string): Promise<Project | undefined>;
   /** The project changed: make the book from the new text. `saved` is true once it is stored. */
   changed(p: Project, saved: boolean): void;
   ask(d: Dialog): Promise<"ok" | "cancel" | "extra">;
@@ -55,6 +57,8 @@ export class Workspace {
   private chain: Promise<void> = Promise.resolve();
   /** Writes handed to the chain so far; only the last one may say "Saved", since an earlier one finishing says nothing about the rest. */
   private writes = 0;
+  /** The `updatedAt` of the open book when it was last read or saved here. */
+  private known = 0;
   private tabsEl = h("div", { cls: "ws-tabs", attr: { role: "tablist" } });
   private tabButtons = {} as Record<Tab, HTMLButtonElement>;
   private panels = {} as Record<Tab, HTMLElement>;
@@ -276,6 +280,7 @@ export class Workspace {
 
   open(project: Project): void {
     this.project = project;
+    this.known = project.updatedAt;
     this.active = bookOrder(project)[0] ?? null;
     this.renaming = null;
     this.dirty = false;
@@ -298,13 +303,17 @@ export class Workspace {
   /** Put another version of the open book in place (a restore or a replace), show it and save it. */
   replaceProject(next: Project): void {
     if (!this.project || next.id !== this.project.id) return;
+    this.put(next);
+    this.markDirty(true);
+  }
+
+  private put(next: Project): void {
     this.project = next;
     if (!this.active || !chapterById(next, this.active)) this.active = bookOrder(next)[0] ?? null;
     this.renaming = null;
     this.renderList();
     this.showActive();
     if (this.view === "details") this.details.show();
-    this.markDirty(true);
   }
 
   /** Save what is waiting and hide the screen. */
@@ -391,7 +400,8 @@ export class Workspace {
       const write = ++this.writes;
       this.chain = this.chain.then(async () => {
         try {
-          await this.deps.save(snapshot);
+          await this.deps.save(snapshot, this.known);
+          this.known = snapshot.updatedAt;
           if (this.project?.id !== snapshot.id) return;
           if (!this.dirty && write === this.writes) this.editor.setStatus("saved");
           this.deps.changed(this.project, true);
@@ -403,6 +413,20 @@ export class Workspace {
         }
       });
     }
+    return this.chain;
+  }
+
+  /** Show what another tab saved of the open book. Not over words that wait here: saving those keeps both. */
+  refresh(): Promise<void> {
+    const id = this.project?.id;
+    const writes = this.writes;
+    this.chain = this.chain.then(async () => {
+      const stored = id && !this.dirty ? await this.deps.stored(id).catch(() => undefined) : undefined;
+      if (!stored || this.dirty || writes !== this.writes || this.project?.id !== id || stored.updatedAt === this.known) return;
+      this.known = stored.updatedAt;
+      this.put(stored);
+      this.deps.changed(stored, true);
+    });
     return this.chain;
   }
 

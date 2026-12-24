@@ -2,9 +2,14 @@
   "language": "es",
   "sections": [
     {
+      "kind": "front",
+      "chapterIds": [
+        "c1"
+      ]
+    },
+    {
       "kind": "body",
       "chapterIds": [
-        "c1",
         "c2",
         "c3"
       ]

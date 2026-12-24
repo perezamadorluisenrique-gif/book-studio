@@ -152,11 +152,17 @@ export class ProAccess {
   }
 
   /** Downloads, checks and saves the version this key may use, if it is newer than `than`. Returns the version saved. */
-  private async fetchPack(key: string, than = ""): Promise<string | null> {
+  private async fetchPack(key: string, than = "", step: (text: string) => void = () => {}): Promise<string | null> {
     const shop = this.shop;
     const { version, url } = await shop.download(key);
     if (than && !isNewer(version, than)) return null;
-    const pack = await readPack(await shop.fetchZip(url));
+    // In tenths: a screen reader says every change.
+    let shown = 0;
+    const zip = await shop.fetchZip(url, (percent) => {
+      const tenth = Math.floor(percent / 10) * 10;
+      if (tenth > shown) step(`${t("proweb.downloading")} ${(shown = tenth)} %`);
+    });
+    const pack = await readPack(zip);
     if (than && !isNewer(pack.version, than)) return null;
     await installPack(pack, this.host.base);
     return pack.version;
@@ -246,7 +252,7 @@ export class ProAccess {
     const hadIt = await this.shop.activate(key);
     step(t("proweb.downloading"));
     try {
-      await this.fetchPack(key);
+      await this.fetchPack(key, "", step);
     } catch (e) {
       // Pro did not open, so this browser must not keep a device it has just taken. Waited for: a second try must come after it.
       if (!hadIt) await this.shop.release(key);
@@ -368,7 +374,7 @@ export class ProAccess {
           : button(t("proweb.openPro"), "pro-open", async () => {
               status.textContent = t("proweb.downloading");
               try {
-                if (!(await currentVersion(this.host.base))) await this.fetchPack(saved.key);
+                if (!(await currentVersion(this.host.base))) await this.fetchPack(saved.key, "", (text) => (status.textContent = text));
                 if (!(await this.reload())) status.textContent = t("proweb.unsaved");
               } catch (e) {
                 status.textContent = this.explain(e);

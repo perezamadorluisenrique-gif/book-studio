@@ -41,6 +41,12 @@ async function myBooks(page: Page): Promise<string[]> {
   return page.locator(".proj-name").allTextContents();
 }
 
+/** The names in the list, once it is drawn: on a slow machine the page has loaded before the books are read. */
+async function listed(page: Page): Promise<string[]> {
+  await page.locator(".proj-name").first().waitFor();
+  return page.locator(".proj-name").allTextContents();
+}
+
 describe("from the front page to laid-out pages", () => {
   for (const [name, viewport] of [["desktop", { width: 1280, height: 800 }], ["phone", { width: 390, height: 780 }]] as const) {
     it(`uploads a Word file and shows its pages (${name})`, async () => {
@@ -106,10 +112,10 @@ describe("books are not lost", () => {
     await page.locator("#move-go").click();
     const moved = await popup;
     await page.getByText(/Books moved to .*: 1\./).waitFor({ timeout: 60_000 });
-    expect(await moved.locator(".proj-name").allTextContents()).toEqual(["The Lighthouse"]);
+    expect(await listed(moved)).toEqual(["The Lighthouse"]);
     // The old address keeps its copy.
     await page.reload();
-    expect(await page.locator(".proj-name").allTextContents()).toEqual(["The Lighthouse"]);
+    expect(await listed(page)).toEqual(["The Lighthouse"]);
     await context.close();
   });
 });

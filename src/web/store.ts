@@ -3,7 +3,7 @@
 // Each upgrade only adds what is missing, so everything saved before stays.
 
 import type { Project } from "../project/model";
-import { toPrune, type Snapshot } from "../project/snapshots";
+import { contentOf, makeSnapshot, sameContent, toPrune, type Snapshot } from "../project/snapshots";
 
 export const DB_NAME = "book-studio";
 export const DB_VERSION = 3;
@@ -75,6 +75,37 @@ export function getProject(id: string): Promise<Project | undefined> {
 
 export async function putProject(p: Project): Promise<void> {
   await run("projects", "readwrite", (s) => s.put(p));
+}
+
+/**
+ * Save a book that was read or saved here when its `updatedAt` was `known`. If another tab has saved it since, that
+ * text becomes a saved version in the same transaction, so neither tab can wipe the other's. True when that happened.
+ */
+export async function saveProject(p: Project, known: number): Promise<boolean> {
+  const db = await open();
+  let replaced = false;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(["projects", "snapshots"], "readwrite");
+      const projects = tx.objectStore("projects");
+      const before = projects.get(p.id) as IDBRequest<Project | undefined>;
+      before.onsuccess = () => {
+        const other = before.result;
+        if (other && other.updatedAt !== known && !sameContent(contentOf(other), contentOf(p))) {
+          replaced = true;
+          tx.objectStore("snapshots").put(makeSnapshot(other, "other-tab", Date.now(), crypto.randomUUID()));
+        }
+        projects.put(p);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("IndexedDB failed"));
+      tx.onabort = () => reject(tx.error ?? new Error("IndexedDB failed"));
+    });
+  } finally {
+    db.close();
+  }
+  if (replaced) for (const id of toPrune(await listSnapshots(p.id))) await deleteSnapshot(id);
+  return replaced;
 }
 
 export async function deleteProject(id: string): Promise<void> {
