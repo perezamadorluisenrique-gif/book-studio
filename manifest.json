@@ -1,7 +1,7 @@
 {
   "id": "book-studio",
   "name": "Book Studio",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "minAppVersion": "1.7.2",
   "description": "Turn your notes into a real book: a print-ready paperback PDF and an EPUB for ebook stores. Your manuscript never leaves your device.",
   "author": "Siulved54",
