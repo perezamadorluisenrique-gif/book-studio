@@ -34,6 +34,7 @@ export function publishTipPlace(project: Project, ready: boolean, due: (place: T
 const MESSAGE = (item: CheckItem): string => {
   switch (item.id) {
     case "chapters":
+      if (item.status === "ok") return t("pub.i.chapters.ok");
       return item.n ? tn("pub.i.chaptersEmpty", item.n) : t("pub.i.chaptersNone");
     case "problems":
       return item.status === "ok" ? t("pub.i.problemsOk") : item.n === undefined ? t("pub.i.notBuilt") : tn("pub.i.problems", item.n);
@@ -84,7 +85,7 @@ export function showPublishChecklist(deps: PublishDeps, opener?: HTMLElement): v
   content.push(
     h("h3", { text: t("pub.stepsTitle") }),
     steps,
-    h("p", null, h("a", { text: t("pub.guide"), attr: { href: GUIDE[lang], target: "_blank", rel: "noopener" } })),
+    h("p", null, h("a", { text: t("pub.guide"), attr: { href: GUIDE[lang === "es" ? "es" : "en"], target: "_blank", rel: "noopener" } })),
     h("div", { cls: "pub-actions" }, h("button", { cls: "mod-cta", text: t("pub.close"), attr: { type: "button" }, on: { click: () => dialog.close() } })),
   );
   // One Pro tip, below the steps, claimed when the window opens (nothing else on screen may show one).

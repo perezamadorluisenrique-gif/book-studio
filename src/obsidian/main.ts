@@ -7,12 +7,13 @@ import { append, h, setElementFactory } from "../app/dom";
 import type { BookChoice, Dialog, OutputFile, Store, StudioHost } from "../app/host";
 import { mountCatalogPanel, type Disposer } from "../app/catalog-panel";
 import { PRO_INCLUDED } from "../edition";
+import { detectLocale, setLocale, t } from "../app/ui-i18n";
 import { LicenseError, LicenseManager } from "../app/license-manager";
 import { pickLicenseFile } from "../app/license-panel";
 import { Studio } from "../app/studio";
 import { createDiagramRenderer, type MermaidLike } from "../app/diagram-render";
 import type { VaultSource } from "../engine/book";
-import { PRO_FEATURES } from "../engine/entitlements";
+import { PRO_FEATURES, type PaidFeature } from "../engine/entitlements";
 import type { Post } from "../engine/license-online";
 import { SALES_PAGE } from "../engine/pro-config";
 import { fmString, isManifestFrontmatter, manifestTemplate } from "../engine/manifest";
@@ -41,6 +42,9 @@ interface Settings {
 
 const DEFAULT_SETTINGS: Settings = { exportFolder: "Book Studio exports", author: "", data: {}, ...HINT_DEFAULTS, proHintShown: {} };
 
+// Where Obsidian keeps its language. getLanguage() needs 1.8.7, newer than minAppVersion.
+const LANGUAGE_KEY = "language";
+
 export default class BookStudioPlugin extends Plugin {
   override settings: Settings = DEFAULT_SETTINGS;
   store!: Store;
@@ -52,6 +56,7 @@ export default class BookStudioPlugin extends Plugin {
   override async onload(): Promise<void> {
     viewType = this.manifest.id;
     viewName = this.manifest.name;
+    setLocale(detectLocale(window.localStorage.getItem(LANGUAGE_KEY)));
     setElementFactory((tag) => createEl(tag));
     await this.loadSettings();
     await this.inheritFromSibling();
@@ -66,17 +71,17 @@ export default class BookStudioPlugin extends Plugin {
     this.license = new LicenseManager({ store: this.store });
 
     this.registerView(this.viewType, (leaf) => new StudioView(leaf, this));
-    this.addRibbonIcon("book-open", `Open ${this.manifest.name}`, () => void this.openStudio());
+    this.addRibbonIcon("book-open", t("obs.open", { name: this.manifest.name }), () => void this.openStudio());
 
-    this.addCommand({ id: "open", name: "Open studio", icon: "book-open", callback: () => void this.openStudio() });
-    this.addCommand({ id: "export-pdf", name: "Export print PDF", icon: "printer", callback: () => void this.withStudio((s) => s.exportPdf()) });
-    this.addCommand({ id: "export-epub", name: "Export EPUB", icon: "tablet-smartphone", callback: () => void this.withStudio((s) => s.exportEpub()) });
-    if (PRO_INCLUDED) this.addCommand({ id: "catalog", name: "Open the catalog", icon: "library", callback: () => new CatalogModal(this.app, this).open() });
-    if (!FREE_EDITION) this.addCommand({ id: "style-wall", name: "Try every style", icon: "layout-grid", callback: () => void this.withStudio((s) => s.showStyleWall()) });
-    if (!FREE_EDITION) this.addCommand({ id: "export-accessibility-report", name: "Export accessibility report", icon: "accessibility", callback: () => void this.withStudio((s) => s.exportReport()) });
+    this.addCommand({ id: "open", name: t("obs.cmd.open"), icon: "book-open", callback: () => void this.openStudio() });
+    this.addCommand({ id: "export-pdf", name: t("btn.pdf"), icon: "printer", callback: () => void this.withStudio((s) => s.exportPdf()) });
+    this.addCommand({ id: "export-epub", name: t("btn.epub"), icon: "tablet-smartphone", callback: () => void this.withStudio((s) => s.exportEpub()) });
+    if (PRO_INCLUDED) this.addCommand({ id: "catalog", name: t("obs.cmd.catalog"), icon: "library", callback: () => new CatalogModal(this.app, this).open() });
+    if (!FREE_EDITION) this.addCommand({ id: "style-wall", name: t("obs.cmd.styles"), icon: "layout-grid", callback: () => void this.withStudio((s) => s.showStyleWall()) });
+    if (!FREE_EDITION) this.addCommand({ id: "export-accessibility-report", name: t("obs.cmd.report"), icon: "accessibility", callback: () => void this.withStudio((s) => s.exportReport()) });
     this.addCommand({
       id: "create-book",
-      name: "Create book from current folder",
+      name: t("obs.cmd.create"),
       icon: "book-plus",
       checkCallback: (checking) => {
         const folder = this.app.workspace.getActiveFile()?.parent;
@@ -88,7 +93,7 @@ export default class BookStudioPlugin extends Plugin {
 
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
-        if (file instanceof TFolder) menu.addItem((item) => item.setTitle("Create book from this folder").setIcon("book-plus").onClick(() => void this.createBook(file)));
+        if (file instanceof TFolder) menu.addItem((item) => item.setTitle(t("obs.menu.create")).setIcon("book-plus").onClick(() => void this.createBook(file)));
       }),
     );
 
@@ -229,7 +234,7 @@ export default class BookStudioPlugin extends Plugin {
       if (existing instanceof TFile) await vault.modifyBinary(existing, buf);
       else await vault.createBinary(path, buf);
     }
-    return `Saved ${path}`;
+    return t("obs.saved", { path });
   }
 
   async openSource(src: SourceRef): Promise<void> {
@@ -249,7 +254,7 @@ export default class BookStudioPlugin extends Plugin {
       .filter((f) => !isManifestFrontmatter(this.app.metadataCache.getFileCache(f)?.frontmatter))
       .sort((a, b) => a.basename.localeCompare(b.basename, undefined, { numeric: true }));
     if (!notes.length) {
-      new Notice("This folder has no notes to put in a book.");
+      new Notice(t("obs.noNotes"));
       return;
     }
     const title = folder.isRoot() ? this.app.vault.getName() : folder.name;
@@ -258,7 +263,7 @@ export default class BookStudioPlugin extends Plugin {
     for (let n = 2; this.app.vault.getAbstractFileByPath(path); n++) path = normalizePath(`${dir}${title} (book ${n}).md`);
     const file = await this.app.vault.create(path, manifestTemplate(title, this.settings.author, notes.map((n) => n.basename)));
     await this.app.workspace.getLeaf(false).openFile(file);
-    new Notice(`Created ${file.path}. Reorder the links to reorder the chapters.`);
+    new Notice(t("obs.created", { path: file.path }));
     const studio = await this.openStudio();
     studio?.scheduleBuild(300, true);
   }
@@ -289,10 +294,10 @@ export default class BookStudioPlugin extends Plugin {
         const folder = this.app.workspace.getActiveFile()?.parent;
         append(
           box,
-          h("h2", { text: "No book in this vault yet" }),
-          h("p", { text: "Turn a folder of chapter notes into a book: right-click the folder and choose Create book from this folder, or use the button below for the folder of the note you have open." }),
+          h("h2", { text: t("obs.emptyTitle") }),
+          h("p", { text: t("obs.emptyText") }),
         );
-        if (folder) append(box, h("button", { cls: "mod-cta", text: `Create a book from “${folder.isRoot() ? this.app.vault.getName() : folder.name}”`, on: { click: () => void this.createBook(folder) } }));
+        if (folder) append(box, h("button", { cls: "mod-cta", text: t("obs.createFrom", { name: folder.isRoot() ? this.app.vault.getName() : folder.name }), on: { click: () => void this.createBook(folder) } }));
       },
     };
   }
@@ -358,7 +363,7 @@ class AskModal extends Modal {
     this.titleEl.setText(d.title);
     for (const p of d.message.split("\n\n")) this.contentEl.createEl("p", { text: p, cls: "bs-dialog-text" });
     const row = new Setting(this.contentEl);
-    row.addButton((b) => b.setButtonText(d.cancel ?? "Cancel").onClick(() => this.finish("cancel")));
+    row.addButton((b) => b.setButtonText(d.cancel ?? t("obs.cancel")).onClick(() => this.finish("cancel")));
     if (d.extra) row.addButton((b) => b.setButtonText(d.extra!).onClick(() => this.finish("extra")));
     row.addButton((b) => b.setButtonText(d.ok).setCta().onClick(() => this.finish("ok")));
   }
@@ -390,14 +395,14 @@ const post: Post = async ({ url, contentType, body }) => {
 function licenseSettings(containerEl: HTMLElement, plugin: BookStudioPlugin, redraw: () => void): void {
   const license = plugin.license;
   new Setting(containerEl).setName("Book Studio Pro").setHeading();
-  new Setting(containerEl).setName("Status").setDesc(license.previewPro ? "Pro preview is on. Exports include every Pro feature in this developer build." : license.describe());
+  new Setting(containerEl).setName(t("obs.lic.status")).setDesc(license.previewPro ? t("obs.lic.preview") : license.describe());
 
   if (license.key) {
     new Setting(containerEl)
-      .setName("Remove license key")
-      .setDesc("Book Studio goes back to the free plan on this device. You can paste the key again any time.")
+      .setName(t("obs.lic.removeName"))
+      .setDesc(t("obs.lic.removeDesc"))
       .addButton((b) =>
-        b.setButtonText("Remove").onClick(() => {
+        b.setButtonText(t("obs.lic.remove")).onClick(() => {
           license.remove(post);
           redraw();
         }),
@@ -410,29 +415,29 @@ function licenseSettings(containerEl: HTMLElement, plugin: BookStudioPlugin, red
       license
         .activate(text, post)
         .then(() => {
-          new Notice("Book Studio Pro is active.");
+          new Notice(t("obs.lic.active"));
           redraw();
         })
-        .catch((e: unknown) => error.setText(e instanceof LicenseError ? e.message : "Activation failed."));
+        .catch((e: unknown) => error.setText(e instanceof LicenseError ? e.message : t("obs.lic.failed")));
     };
     const setting = new Setting(containerEl)
-      .setName("License key")
-      .setDesc("Paste the key from your purchase email or receipt. Activate sends it once to the payment service to check it.")
-      .addText((t) => t.setPlaceholder("Paste your key").onChange((v) => (key = v)))
-      .addButton((b) => b.setButtonText("Activate").setCta().onClick(() => activate(key)))
-      .addButton((b) => b.setButtonText("Import file…").onClick(() => pickLicenseFile(activate)));
+      .setName(t("obs.lic.key"))
+      .setDesc(t("obs.lic.keyDesc"))
+      .addText((field) => field.setPlaceholder(t("obs.lic.placeholder")).onChange((v) => (key = v)))
+      .addButton((b) => b.setButtonText(t("obs.lic.activate")).setCta().onClick(() => activate(key)))
+      .addButton((b) => b.setButtonText(t("obs.lic.import")).onClick(() => pickLicenseFile(activate)));
     setting.descEl.appendChild(error);
   }
 
   new Setting(containerEl)
-    .setName("Get Book Studio Pro")
-    .setDesc(`A one-time payment. ${Object.values(PRO_FEATURES).join(" · ")}`)
-    .addButton((b) => b.setButtonText("Get Book Studio Pro").onClick(() => window.open(SALES_PAGE)));
+    .setName(t("obs.lic.get"))
+    .setDesc(t("obs.lic.once", { features: Object.keys(PRO_FEATURES).map((f) => t(`obs.feature.${f as PaidFeature}`)).join(" · ") }))
+    .addButton((b) => b.setButtonText(t("obs.lic.get")).onClick(() => window.open(SALES_PAGE)));
 
   if (PRO_PREVIEW) {
     new Setting(containerEl)
-      .setName("Preview every feature without a key")
-      .setDesc("Developer builds only.")
+      .setName(t("obs.lic.previewName"))
+      .setDesc(t("obs.lic.previewDesc"))
       .addToggle((t) =>
         t.setValue(license.previewPro).onChange((v) => {
           license.previewPro = v;
@@ -441,7 +446,7 @@ function licenseSettings(containerEl: HTMLElement, plugin: BookStudioPlugin, red
       );
   }
 
-  containerEl.createEl("p", { cls: "setting-item-description", text: "A key never expires. Activate is the only network request Book Studio makes: your notes and books never leave your device." });
+  containerEl.createEl("p", { cls: "setting-item-description", text: t("obs.lic.footnote") });
 }
 
 /** The Pro catalog screen in a window; the free edition never opens it. */
@@ -486,11 +491,12 @@ class LicenseModal extends Modal {
   }
 }
 
-const TEXT = {
-  exportFolder: { name: "Export folder", desc: "Exported books and reports are saved in this vault folder." },
-  author: { name: "Author", desc: "Filled in when you create a book from a folder." },
-  proHints: { name: "Show Pro tips", desc: "Now and then, one line about Book Studio Pro (paid) right where it would help, at most once every 14 days per place. Fixed text: no network, no tracking." },
-};
+/** Built on each use, so it follows the language chosen when the plugin loaded. */
+const text = () => ({
+  exportFolder: { name: t("obs.set.folder"), desc: t("obs.set.folderDesc") },
+  author: { name: t("obs.set.author"), desc: t("obs.set.authorDesc") },
+  proHints: { name: t("obs.set.tips"), desc: t("obs.set.tipsDesc") },
+});
 
 class BookStudioSettingTab extends PluginSettingTab {
   constructor(
@@ -507,6 +513,7 @@ class BookStudioSettingTab extends PluginSettingTab {
    */
   override getSettingDefinitions(): SettingDefinitionItem[] {
     if (!FREE_EDITION) return [];
+    const TEXT = text();
     return [
       { name: TEXT.exportFolder.name, desc: TEXT.exportFolder.desc, control: { type: "text", key: "exportFolder", placeholder: DEFAULT_SETTINGS.exportFolder, defaultValue: DEFAULT_SETTINGS.exportFolder } },
       { name: TEXT.author.name, desc: TEXT.author.desc, control: { type: "text", key: "author", defaultValue: "" } },
@@ -534,6 +541,7 @@ class BookStudioSettingTab extends PluginSettingTab {
 
   private render(): void {
     const { containerEl } = this;
+    const TEXT = text();
     containerEl.empty();
     new Setting(containerEl)
       .setName(TEXT.exportFolder.name)

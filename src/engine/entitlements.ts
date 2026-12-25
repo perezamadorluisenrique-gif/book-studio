@@ -23,7 +23,7 @@ export type ProFeature = "theme" | "trim" | "accessiblePack" | "boxSets" | "larg
 export const FREE_FEATURES: readonly ProFeature[] = ["trim", "largePrint", "preflight", "cover", "footnotes", "kdpSheet", "style"];
 
 /** What only Pro has. */
-type PaidFeature = "theme" | "index" | "editions" | "boxSets" | "accessiblePack";
+export type PaidFeature = "theme" | "index" | "editions" | "boxSets" | "accessiblePack";
 
 /** What Pro adds, for the license screens. */
 export const PRO_FEATURES: Record<PaidFeature, string> = {

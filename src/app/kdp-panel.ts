@@ -3,7 +3,7 @@
 
 import { composeCover } from "../engine/cover/cover";
 import { bookSlug } from "../engine/epub";
-import { coverPixels, PAPER_LABEL } from "../engine/cover/geometry";
+import { coverPixels } from "../engine/cover/geometry";
 import type { FontSet } from "../engine/fonts";
 import { buildKdpSheet } from "../engine/kdp-sheet";
 import { PREFLIGHT_DISCLAIMER, runPreflight, type PreflightReport } from "../engine/preflight";
@@ -116,7 +116,7 @@ export class KdpPanel {
     append(
       sec,
       h("p", {
-        text: t("kdp.coverIntro", { pages: g.pages, paper: PAPER_LABEL[g.paper], width: g.width.toFixed(3), height: g.height.toFixed(3), spine: g.spine.toFixed(3), pxW: px.width, pxH: px.height, frontW: Math.ceil(g.frontBleed.w * 300), frontH: Math.ceil(g.frontBleed.h * 300) }),
+        text: t("kdp.coverIntro", { pages: g.pages, paper: t(g.paper === "white" ? "paper.statusWhite" : g.paper === "cream" ? "paper.statusCream" : "paper.statusColor"), width: g.width.toFixed(3), height: g.height.toFixed(3), spine: g.spine.toFixed(3), pxW: px.width, pxH: px.height, frontW: Math.ceil(g.frontBleed.w * 300), frontH: Math.ceil(g.frontBleed.h * 300) }),
       }),
     );
     const guides = h("input", { attr: { type: "checkbox", checked: guidesOn } });

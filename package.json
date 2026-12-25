@@ -1,6 +1,6 @@
 {
   "name": "book-studio",
-  "version": "0.7.3",
+  "version": "0.8.0",
   "description": "Turn your notes into a real book: a print-ready paperback PDF and an EPUB for ebook stores. Your manuscript never leaves your device.",
   "private": true,
   "type": "module",
