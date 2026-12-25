@@ -27,7 +27,7 @@ describe("tip words and places", () => {
         expect(text, place).toContain("Book Studio Pro");
         expect(text, place).not.toMatch(/\$|€|USD/);
       }
-      expect(hintUrl("book-studio", place)).toBe(`https://perezamadorluisenrique-gif.github.io/pro/book-studio/?ref=${place}`);
+      expect(hintUrl("book-studio", place)).toBe(`https://plugins.bolsterfy.com/plugins/book-studio-pro?ref=${place}`);
     }
     expect(EN["tip.more"] && EN["tip.off"] && ES["tip.more"] && ES["tip.off"]).toBeTruthy();
   });

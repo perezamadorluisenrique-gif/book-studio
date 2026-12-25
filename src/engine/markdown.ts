@@ -192,8 +192,9 @@ export function preprocess(body: string, noteDefs: Map<string, NoteDef>, warning
     }
     line = outsideCode(line, (s) => {
       const text = s
-        // Inline math $...$ (opening $ not before a space, closing $ not before a digit).
-        .replace(/(?<![\\$])\$\$?(?![\s$])((?:\\.|[^$\\\n])+?)(?<![\s\\])\$\$?(?!\d)/g, (_m, latex: string) => math(latex, i + 1))
+        // Inline math $...$ (opening $ not before a space, closing $ not before a digit). No lookbehind:
+        // one anywhere stops the whole plugin from loading on iPhones before iOS 16.4.
+        .replace(/(^|[^\\$])\$\$?(?![\s$])((?:\\.|[^$\\\n])*?(?:\\[^\s\\]|[^$\\\n\s]))\$\$?(?!\d)/g, (_m, before: string, latex: string) => before + math(latex, i + 1))
         // HTML comments on one line, except page-break markers.
         .replace(/<!--(?!\s*page-?break\s*-->)[\s\S]*?-->/gi, "")
         // Inline footnotes ^[text], which may hold links and wikilinks of their own.
