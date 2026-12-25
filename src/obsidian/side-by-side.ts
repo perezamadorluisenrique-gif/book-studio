@@ -1,6 +1,8 @@
 // The free plugin and the paid edition are two plugins with their own ids, so a
 // buyer can install the paid one next to the free one. Pure helpers, no Obsidian.
 
+import { t } from "../app/ui-i18n";
+
 export const FREE_ID = "book-studio";
 export const PAID_ID = "book-studio-pro";
 
@@ -31,5 +33,5 @@ export function inheritedSettings(id: string, ownSaved: unknown, freeSaved: unkn
 /** The notice the paid edition shows once when the free one is also turned on, or null. */
 export function bothOnNotice(id: string, enabled: ReadonlySet<string>): string | null {
   if (id !== PAID_ID || !enabled.has(FREE_ID)) return null;
-  return "Book Studio is also turned on. This edition already includes everything in it, so you can turn Book Studio off in Settings → Community plugins.";
+  return t("obs.bothOn");
 }

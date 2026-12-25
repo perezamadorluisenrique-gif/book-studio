@@ -1,8 +1,17 @@
-// Translations for the screen text of Book Studio (buttons, labels, messages), in English and Spanish.
-// t("key") gives the text in the current language; the web app picks it and the Obsidian plugin always stays in English.
+// Translations for the screen text of Book Studio (buttons, labels, messages), in 9 languages.
+// t("key") gives the text in the current language (the browser's or Obsidian's). English and Spanish are here, the rest in locales/.
 // Text that comes from the book engine (problems, accessibility findings, preflight checks) is not translated here.
 
-export type Locale = "en" | "es";
+import { ZH } from "./locales/zh";
+import { JA } from "./locales/ja";
+import { KO } from "./locales/ko";
+import { DE } from "./locales/de";
+import { FR } from "./locales/fr";
+import { PTBR } from "./locales/pt-br";
+import { RU } from "./locales/ru";
+
+export const LOCALES = ["en", "zh", "ja", "ko", "es", "de", "fr", "pt-BR", "ru"] as const;
+export type Locale = (typeof LOCALES)[number];
 
 let current: Locale = "en";
 
@@ -15,9 +24,16 @@ export function getLocale(): Locale {
   return current;
 }
 
-/** "es", "es-MX"… give Spanish; anything else gives English. */
+export function isLocale(code: unknown): code is Locale {
+  return (LOCALES as readonly unknown[]).includes(code);
+}
+
+/** "es-MX" or "de-AT" give that language; Portuguese only for Brazil, Chinese only Simplified; anything else is English. */
 export function detectLocale(language: string | undefined | null): Locale {
-  return /^es(\b|-|_)/i.test(language ?? "") ? "es" : "en";
+  const code = (language ?? "").toLowerCase().replace(/_/g, "-");
+  if (/^pt-br\b/.test(code)) return "pt-BR";
+  if (/^zh(-(cn|sg|hans.*))?$/.test(code)) return "zh";
+  return (["es", "de", "fr", "ja", "ko", "ru"] as const).find((l) => code === l || code.startsWith(`${l}-`)) ?? "en";
 }
 
 export const EN = {
@@ -785,6 +801,49 @@ export const EN = {
   "cv.saved": "Saved: {where}",
   "cv.failed": "The file could not be made: {error}",
   "cv.backHelp": "The back cover text, author bio and photo come from the book details. Edit the texts here, or add a picture (a publisher logo, for example) on the back.",
+  "obs.open": "Open {name}",
+  "obs.cmd.open": "Open studio",
+  "obs.cmd.report": "Export accessibility report",
+  "obs.cmd.catalog": "Open the catalog",
+  "obs.cmd.styles": "Try every style",
+  "obs.cmd.create": "Create book from current folder",
+  "obs.menu.create": "Create book from this folder",
+  "obs.saved": "Saved {path}",
+  "obs.noNotes": "This folder has no notes to put in a book.",
+  "obs.created": "Created {path}. Reorder the links to reorder the chapters.",
+  "obs.emptyTitle": "No book in this vault yet",
+  "obs.emptyText": "Turn a folder of chapter notes into a book: right-click the folder and choose Create book from this folder, or use the button below for the folder of the note you have open.",
+  "obs.createFrom": "Create a book from “{name}”",
+  "obs.cancel": "Cancel",
+  "obs.lic.status": "Status",
+  "obs.lic.preview": "Pro preview is on. Exports include every Pro feature in this developer build.",
+  "obs.lic.removeName": "Remove license key",
+  "obs.lic.removeDesc": "Book Studio goes back to the free plan on this device. You can paste the key again any time.",
+  "obs.lic.remove": "Remove",
+  "obs.lic.active": "Book Studio Pro is active.",
+  "obs.lic.failed": "Activation failed.",
+  "obs.lic.key": "License key",
+  "obs.lic.keyDesc": "Paste the key from your purchase email or receipt. Activate sends it once to the payment service to check it.",
+  "obs.lic.placeholder": "Paste your key",
+  "obs.lic.activate": "Activate",
+  "obs.lic.import": "Import file…",
+  "obs.lic.get": "Get Book Studio Pro",
+  "obs.lic.once": "A one-time payment. {features}",
+  "obs.lic.previewName": "Preview every feature without a key",
+  "obs.lic.previewDesc": "Developer builds only.",
+  "obs.lic.footnote": "A key never expires. Activate is the only network request Book Studio makes: your notes and books never leave your device.",
+  "obs.feature.theme": "Genre themes: Thriller, Romance, Fantasy and more",
+  "obs.feature.index": "Back-of-book index with page numbers, set in two columns",
+  "obs.feature.editions": "Several editions of one book (paperback, large print, …) exported in one go",
+  "obs.feature.boxSets": "Box sets that combine several books",
+  "obs.feature.accessiblePack": "Accessible EPUB pack: image-description audit, conformance claim and report",
+  "obs.set.folder": "Export folder",
+  "obs.set.folderDesc": "Exported books and reports are saved in this vault folder.",
+  "obs.set.author": "Author",
+  "obs.set.authorDesc": "Filled in when you create a book from a folder.",
+  "obs.set.tips": "Show Pro tips",
+  "obs.set.tipsDesc": "Now and then, one line about Book Studio Pro (paid) right where it would help, at most once every 14 days per place. Fixed text: no network, no tracking.",
+  "obs.bothOn": "Book Studio is also turned on. This edition already includes everything in it, so you can turn Book Studio off in Settings → Community plugins.",
 } as const;
 
 export type Key = keyof typeof EN;
@@ -1541,13 +1600,58 @@ export const ES: Record<Key, string> = {
   "cv.saved": "Guardado: {where}",
   "cv.failed": "No se pudo hacer el archivo: {error}",
   "cv.backHelp": "El texto de la contraportada, la biografía y la foto salen de los datos del libro. Edita los textos aquí o añade una imagen (un logotipo de editorial, por ejemplo) en la contraportada.",
+  "obs.open": "Abrir {name}",
+  "obs.cmd.open": "Abrir el estudio",
+  "obs.cmd.report": "Exportar el informe de accesibilidad",
+  "obs.cmd.catalog": "Abrir el catálogo",
+  "obs.cmd.styles": "Probar todos los estilos",
+  "obs.cmd.create": "Crear un libro con la carpeta actual",
+  "obs.menu.create": "Crear un libro con esta carpeta",
+  "obs.saved": "Guardado: {path}",
+  "obs.noNotes": "Esta carpeta no tiene notas que poner en un libro.",
+  "obs.created": "Se creó {path}. Cambia el orden de los enlaces para reordenar los capítulos.",
+  "obs.emptyTitle": "Todavía no hay ningún libro en esta bóveda",
+  "obs.emptyText": "Convierte una carpeta de notas de capítulos en un libro: haz clic derecho en la carpeta y elige «Crear un libro con esta carpeta», o usa el botón de abajo para la carpeta de la nota que tienes abierta.",
+  "obs.createFrom": "Crear un libro con «{name}»",
+  "obs.cancel": "Cancelar",
+  "obs.lic.status": "Estado",
+  "obs.lic.preview": "La vista previa Pro está activada. Las exportaciones incluyen todas las funciones Pro en esta compilación de desarrollo.",
+  "obs.lic.removeName": "Quitar la clave de licencia",
+  "obs.lic.removeDesc": "Book Studio vuelve al plan gratuito en este dispositivo. Puedes pegar la clave otra vez cuando quieras.",
+  "obs.lic.remove": "Quitar",
+  "obs.lic.active": "Book Studio Pro está activo.",
+  "obs.lic.failed": "No se pudo activar.",
+  "obs.lic.key": "Clave de licencia",
+  "obs.lic.keyDesc": "Pega la clave de tu correo de compra o recibo. «Activar» la envía una vez al servicio de pago para comprobarla.",
+  "obs.lic.placeholder": "Pega tu clave",
+  "obs.lic.activate": "Activar",
+  "obs.lic.import": "Importar archivo…",
+  "obs.lic.get": "Conseguir Book Studio Pro",
+  "obs.lic.once": "Un solo pago. {features}",
+  "obs.lic.previewName": "Probar todas las funciones sin clave",
+  "obs.lic.previewDesc": "Solo en compilaciones de desarrollo.",
+  "obs.lic.footnote": "La clave no caduca. «Activar» es la única petición de red que hace Book Studio: tus notas y libros nunca salen de tu dispositivo.",
+  "obs.feature.theme": "Temas por género: thriller, romántica, fantasía y más",
+  "obs.feature.index": "Índice analítico al final con números de página, a dos columnas",
+  "obs.feature.editions": "Varias ediciones de un libro (tapa blanda, letra grande…) exportadas de una vez",
+  "obs.feature.boxSets": "Recopilatorios que combinan varios libros",
+  "obs.feature.accessiblePack": "Paquete EPUB accesible: revisión de descripciones de imágenes, declaración de conformidad e informe",
+  "obs.set.folder": "Carpeta de exportación",
+  "obs.set.folderDesc": "Los libros e informes exportados se guardan en esta carpeta de la bóveda.",
+  "obs.set.author": "Autor",
+  "obs.set.authorDesc": "Se rellena al crear un libro desde una carpeta.",
+  "obs.set.tips": "Mostrar consejos de Pro",
+  "obs.set.tipsDesc": "De vez en cuando, una línea sobre Book Studio Pro (de pago) justo donde ayudaría, como mucho una vez cada 14 días por lugar. Texto fijo: sin red ni rastreo.",
+  "obs.bothOn": "Book Studio también está activado. Esta edición ya incluye todo lo suyo, así que puedes desactivar Book Studio en Ajustes → Complementos de la comunidad.",
 };
 
 type Params = Record<string, string | number>;
 
+export const CATALOGS: Record<Locale, Record<Key, string>> = { en: EN, zh: ZH, ja: JA, ko: KO, es: ES, de: DE, fr: FR, "pt-BR": PTBR, ru: RU };
+
 /** The text for `key` in the current language, with {x} replaced by params.x. */
 export function t(key: Key, params?: Params): string {
-  const text = (current === "es" ? ES : EN)[key];
+  const text = CATALOGS[current][key];
   if (!params) return text;
   return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m));
 }

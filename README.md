@@ -52,6 +52,7 @@ Book Studio is free: unlimited books, every KDP trim size, the Classic, Modern, 
 - **Live paged preview.** Each page appears exactly as it will print. Zoom to fit the page or the width, and check facing pages side by side.
 - **EPUB 3 for every store.** Semantic XHTML, a navigable table of contents and landmarks, embedded fonts, the cover, and the book's language on every page. Exports pass [EPUBCheck](https://www.w3.org/publishing/epubcheck/) with no messages.
 - **Diagrams.** ```` ```mermaid ```` blocks print as figures, sized to the page, with their `accTitle`/`accDescr` as the description. See [Diagrams (Mermaid)](#diagrams-mermaid).
+- **In your language.** The interface is in English, Spanish, German, French, Brazilian Portuguese, Russian, Simplified Chinese, Japanese and Korean.
 - **Problems tab.** Broken links, missing images and chapters that can't be found are listed with the note and line they come from; in Obsidian, a click opens it.
 
 ## Writing a book

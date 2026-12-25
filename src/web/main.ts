@@ -39,7 +39,7 @@ import { deleteProject, deleteSnapshot, getHandle, getProject, listProjects, lis
 import { hintHostFromStore } from "../app/pro-tip";
 import { PRO_SHOP } from "../config";
 import { Studio } from "../app/studio";
-import { detectLocale, setLocale, t, type Locale } from "../app/ui-i18n";
+import { detectLocale, isLocale, setLocale, t, type Locale } from "../app/ui-i18n";
 import { createDiagramRenderer } from "../app/diagram-render";
 import type { VaultSource } from "../engine/book";
 import type { SourceRef } from "../engine/model";
@@ -246,7 +246,7 @@ const store = localStore();
 // The language: the saved choice, otherwise the browser's.
 let locale: Locale = ((): Locale => {
   const saved = store.get<string>("lang");
-  return saved === "en" || saved === "es" ? saved : detectLocale(navigator.language);
+  return isLocale(saved) ? saved : detectLocale(navigator.language);
 })();
 setLocale(locale);
 
@@ -615,13 +615,13 @@ async function showProjects(focus?: string): Promise<void> {
     {
       list: listProjects,
       create: async (name, template) => {
-        const p = createProject({ id: crypto.randomUUID(), name, now: Date.now(), template, language: locale, firstChapterTitle: t("proj.firstChapter") });
+        const p = createProject({ id: crypto.randomUUID(), name, now: Date.now(), template, language: locale === "es" ? "es" : "en", firstChapterTitle: t("proj.firstChapter") });
         Object.assign(p.settings, startLink);
         await putProject(p);
         return p;
       },
       importManuscript: async ({ text, bytes, fileName, name, guide }) => {
-        const opts = { id: crypto.randomUUID(), now: Date.now(), name, fileName, language: locale, guide };
+        const opts = { id: crypto.randomUUID(), now: Date.now(), name, fileName, language: locale === "es" ? "es" : "en", guide };
         if (bytes) {
           // The readers (Word, LibreOffice, RTF) are loaded only when someone imports that kind of file.
           const { importFile } = await import("../project/import-file");
@@ -727,8 +727,8 @@ function applyPageText(): void {
   $("noscript").textContent = t("web.noscript");
   doc.querySelector("#meta-description")?.setAttribute("content", t("web.description"));
   $("help-link").setAttribute("href", locale === "es" ? "es/ayuda/" : "en/help/");
-  // The first guides link goes to the English pages; say so for screen readers when the app is in Spanish.
-  if (locale === "es") $("guides-en").setAttribute("lang", "en");
+  // The first guides link goes to the English pages; say so for screen readers when the app is in another language.
+  if (locale !== "en") $("guides-en").setAttribute("lang", "en");
   else $("guides-en").removeAttribute("lang");
   doc.title = current ? t("web.pageTitle", { name: current.project.name }) : folder && !folder.sample ? t("web.pageTitle", { name: folder.name }) : pageTitle();
   updateReopen(reopenDir);
@@ -762,7 +762,7 @@ otherTabs?.addEventListener("message", (e) => {
 
 const langSelect = $<HTMLSelectElement>("lang");
 langSelect.value = locale;
-langSelect.addEventListener("change", () => void changeLocale(langSelect.value === "es" ? "es" : "en"));
+langSelect.addEventListener("change", () => void changeLocale(isLocale(langSelect.value) ? langSelect.value : "en"));
 
 $("open-folder").addEventListener("click", () => void pickFolder());
 $("open-sample").addEventListener("click", () => void openSample());

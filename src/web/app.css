@@ -998,6 +998,7 @@ button.mod-cta {
 }
 
 .land h2 {
+  text-wrap: balance;
   font-size: clamp(1.6rem, 5vw, 2.4rem);
   line-height: 1.15;
   margin: 0;
@@ -1324,6 +1325,12 @@ button.mod-cta {
   max-height: calc(100vh - 150px);
   overflow: auto;
   padding-right: 4px;
+}
+
+.cv-side select,
+.cv-side button {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cv-sec {

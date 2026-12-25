@@ -4,6 +4,10 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.8.0
+
+- The interface now speaks nine languages: English, Spanish, German, French, Brazilian Portuguese, Russian, Simplified Chinese, Japanese and Korean. In Obsidian it follows Obsidian's language; in the web app it follows the browser, and you can pick one. The new translations have not been checked by native speakers. Messages about your files (the Problems tab and export errors) stay in English and Spanish as before.
+
 ## 0.7.3
 
 - The "Learn more" button of the Pro tip opens the Book Studio Pro page in the shop.
