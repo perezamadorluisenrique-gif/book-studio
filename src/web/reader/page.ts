@@ -49,6 +49,8 @@ const home = document.getElementById("home")!;
 
 function show(book: HTMLElement, data: CopyData): void {
   home.remove();
+  // A copy made by an older Book Studio lacks the words added since.
+  data.words = { ...readerWords(data.lang).words, ...data.words };
   document.title = data.title;
   document.documentElement.lang = readerWords(data.lang).lang;
   document.body.append(book);
