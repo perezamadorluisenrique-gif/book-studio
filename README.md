@@ -136,6 +136,7 @@ Chapter notes are ordinary Markdown:
 | `nocite` | Works to list without citing them: `"@garcia2020, @roe2019"`, or `"@*"` for all of them. Keep the quotes: YAML does not allow a value that starts with `@` |
 | `pdf-links` | `true` makes citations clickable in the PDF. Off by default, because KDP asks for print files without annotations |
 | `index-terms` | A list of words and phrases for the back-of-book index (Pro) |
+| `translation` | The book note of this book's translation, as a link: `"[[El faro]]"`. Prints both on facing pages (Pro) |
 | `editions` | A block of editions, each with its own settings, ISBN and `format: print` or `epub` (Pro) |
 | `back-blurb`, `author-bio`, `author-photo`, `tagline` | Back cover text, author photo and the cover's tagline |
 | `cover-background`, `cover-ink`, `spine-title` | Cover colours and the spine text |
@@ -229,6 +230,7 @@ This repository and its releases are the **free edition**, and everything above 
 - **Genre themes**: Thriller, Romance and Fantasy, and the ones to come.
 - A **back-of-book index** built from `index-terms`.
 - **Editions**: describe a paperback, a large-print edition and an ebook in the manifest and export them together, each with its own ISBN, cover and report.
+- **Bilingual editions**: the original on left-hand pages and your translation facing it, each paragraph level with its counterpart; in the ebook, each translated paragraph comes under its original.
 - **Box sets**, twelve more cover templates and the **accessible EPUB pack**.
 
 Free, and never Pro again: every trim size, the Elegant, Non-fiction and Large Print themes, footnotes at the page foot, the **full cover** (front, spine and back with barcode space, at the size KDP expects), the **KDP preflight** (page count, margins, images, blank runs, ISBN, metadata, spine and the PDF itself, with an HTML report; it reduces rejections, and KDP's own review makes the final decision) and the **KDP details sheet** (title, description, keywords and categories ready to paste). The list lives in `src/engine/entitlements.ts`, and `tests/entitlements.test.ts` makes sure nothing an earlier version let you do is ever taken away.

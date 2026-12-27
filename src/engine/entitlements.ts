@@ -69,7 +69,7 @@ export function printBlockers(plan: Plan, settings: Pick<BookSettings, "theme" |
   if (!themeAllowed(plan, settings.theme)) out.push({ feature: "theme", message: `The ${settings.theme} theme is part of Book Studio Pro. ${FREE_THEMES_TEXT}` });
   if (opts.index) out.push({ feature: "index", message: "The back-of-book index is part of Book Studio Pro. Remove index-terms from the book note to export without it." });
   if (opts.boxSet) out.push({ feature: "boxSets", message: "Box sets are part of Book Studio Pro." });
-  if (opts.bilingual) out.push({ feature: "bilingual", message: "The bilingual edition is part of Book Studio Pro. Remove translation from the book note to export without it." });
+  if (opts.bilingual) out.push({ feature: "bilingual", message: "The bilingual edition is part of Book Studio Pro. Set Facing translation to None to export without it." });
   return out;
 }
 
@@ -82,6 +82,6 @@ export function epubBlockers(plan: Plan, settings: Pick<BookSettings, "theme">, 
   const out: ExportBlocker[] = [];
   if (!themeAllowed(plan, settings.theme)) out.push({ feature: "theme", message: `The ${settings.theme} theme is part of Book Studio Pro. ${FREE_THEMES_TEXT}` });
   if (opts.boxSet) out.push({ feature: "boxSets", message: "Box sets are part of Book Studio Pro." });
-  if (opts.bilingual) out.push({ feature: "bilingual", message: "The bilingual edition is part of Book Studio Pro. Remove translation from the book note to export without it." });
+  if (opts.bilingual) out.push({ feature: "bilingual", message: "The bilingual edition is part of Book Studio Pro. Set Facing translation to None to export without it." });
   return out;
 }

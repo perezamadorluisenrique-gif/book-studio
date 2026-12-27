@@ -30,7 +30,15 @@ export interface FlowEnv {
   warn: (w: LayoutWarning) => void;
   /** Where the baseline of a body line sits in its slot, when it is not the one of `bodySize` (facing pages of two sizes share one). */
   baseline?: number;
+  /** Facing pages: a paragraph may be set several lines longer or shorter, to stand level with its translation. */
+  facing?: boolean;
 }
+
+/** On facing pages: how many lines a paragraph may gain or lose, and how much its type may grow or shrink for it, which the eye doesn't catch. */
+const FACING_LINES = 3;
+const FACING_SIZES = [1, 1.01, 1.02];
+/** How far its word spaces may open, against `VARIANT_TOLERANCE` on ordinary pages. */
+const FACING_TOLERANCE = 1.7;
 
 interface ParaState {
   noIndent: boolean;
@@ -348,18 +356,23 @@ export class FlowBuilder {
             // The page builder may ask for this paragraph in one line more or less to fill a page.
             const cache = new Map<number, VBox[] | null>();
             const variant = this.env.setter.variants(b.inlines, frame.base, setOpts);
-            boxes[0].group = {
-              size: boxes.length,
-              alt: (delta) => {
-                if (!cache.has(delta)) {
-                  const v = variant(set.lines.length + delta);
-                  const alt = v ? this.lineBoxes(v, lineOpts) : null;
-                  if (alt?.length) alt[0].group = { size: alt.length, alt: () => null, adjusted: true };
-                  cache.set(delta, alt?.length ? alt : null);
-                }
-                return cache.get(delta) ?? null;
-              },
+            const resize = (delta: number): SetParagraph | null => {
+              for (const size of FACING_SIZES) {
+                const v = this.env.setter.variants(b.inlines, { ...frame.base, size: frame.base.size * (delta > 0 ? size : 1 / size) }, setOpts)(set.lines.length + delta, FACING_TOLERANCE);
+                if (v) return v;
+              }
+              return null;
             };
+            const inLines = (delta: number): VBox[] | null => {
+              if (!cache.has(delta)) {
+                const v = this.env.facing ? resize(delta) : variant(set.lines.length + delta);
+                const alt = v ? this.lineBoxes(v, lineOpts) : null;
+                if (alt?.length) alt[0].group = this.env.facing && Math.abs(delta) < FACING_LINES ? { size: alt.length, alt: (more) => inLines(delta + more) } : { size: alt.length, alt: () => null, adjusted: true };
+                cache.set(delta, alt?.length ? alt : null);
+              }
+              return cache.get(delta) ?? null;
+            };
+            boxes[0].group = { size: boxes.length, alt: inLines };
           }
           items.push(...boxes);
           state.noIndent = !!state.flat;

@@ -604,7 +604,8 @@ export class Studio {
       h("label", { cls: "bs-field" }, h("span", { text: t("set.binding") }), binding),
       h("label", { cls: "bs-field" }, h("span", { text: t("set.trim") }), trim),
       h("label", { cls: "bs-field" }, h("span", { text: t("set.paper") }), paper),
-      h("label", { cls: "bs-field" }, h("span", { text: t("set.chapterStart") }), start),
+      // A bilingual chapter always opens on a left-hand page, facing its translation.
+      !book.translation && h("label", { cls: "bs-field" }, h("span", { text: t("set.chapterStart") }), start),
       h("label", { cls: "bs-check" }, bleed, t("set.bleed")),
       h("label", { cls: "bs-check", attr: { title: t("set.easyReadTitle") } }, easy, t("set.easyRead")),
       !FREE_EDITION && bilingualField({ kind: this.host.kind, built: this.built!, books: this.books, pick: (translation) => this.setOverride({ translation }) }),

@@ -130,6 +130,8 @@ export interface BookMeta {
   epigraph?: string;
   epigraphSource?: string;
   alsoBy?: string[];
+  /** Who translated the texts of a bilingual edition, and the line that says so on the title page (Pro). */
+  translators?: { name: string; line: string }[];
   subjects: string[];
   series?: string;
   seriesNumber?: number;

@@ -102,7 +102,7 @@ class PageMarkers {
   /** The document being written. */
   href = "";
 
-  constructor(layout: Layout | undefined, anchors: Set<string>) {
+  constructor(layout: Layout | undefined, anchors: Set<string>, translated: Set<string>) {
     if (!layout) return;
     let pending: string[] = [];
     const add = (id: string, offset: number) => {
@@ -111,7 +111,14 @@ class PageMarkers {
       this.slots.set(id, list);
       pending = [];
     };
-    for (const page of layout.pages) {
+    for (const [i, page] of layout.pages.entries()) {
+      // A page facing its original starts at the same passage: both numbers go there, so they stay in order.
+      const before = translated.has(page.start?.blockId ?? "") ? layout.pages[i - 1]?.start : undefined;
+      const slot = before && !translated.has(before.blockId) ? this.slots.get(before.blockId)?.slice(-1)[0] : undefined;
+      if (slot && !pending.length) {
+        slot.labels.push(page.folio);
+        continue;
+      }
       pending.push(page.folio);
       if (page.start && anchors.has(page.start.blockId)) add(page.start.blockId, page.start.offset);
     }
@@ -568,7 +575,7 @@ function bookCss(book: Book, theme: Theme, faces: { family: Family; file: FontFi
   }
   css.push(`blockquote { margin: 0.8em ${em(theme.blockquote.indent)}; }`);
   if (theme.blockquote.italic) css.push("blockquote { font-style: italic; } blockquote em { font-style: normal; }");
-  if (book.translation) css.push(".translation { margin: 0.35em 0 1.1em; padding-left: 1em; border-left: 1px solid; font-size: 0.95em; }", ".chapter-head .title [lang], .part-head .title [lang] { font-style: italic; }");
+  if (book.translation) css.push(".translation { margin: 0.35em 0 1.1em; padding-left: 0.9em; border-left: 1px solid #aaa; font-size: 0.95em; }", ".chapter-head .title [lang], .part-head .title [lang] { font-style: italic; }");
   css.push("ol, ul { margin: 0.6em 0; padding-left: 1.8em; } li ol, li ul { margin: 0; } li p { text-indent: 0; text-align: left; }");
   css.push("figure { margin: 1em 0; text-align: center; page-break-inside: avoid; break-inside: avoid; }");
   css.push("figure img { max-width: 100%; height: auto; image-orientation: from-image; }");
@@ -695,7 +702,9 @@ export async function epubParts(given: Book, opts: EpubOptions): Promise<Map<str
     anchors.add(NOTES_ID);
     for (const c of withNotes) anchors.add(notesHeadingId(c.id));
   }
-  const markers = new PageMarkers(pack ? opts.layout : undefined, anchors);
+  const translated = new Set<string>();
+  for (const ch of book.translation?.book.chapters ?? []) collectIds(ch.blocks, translated);
+  const markers = new PageMarkers(pack ? opts.layout : undefined, anchors, translated);
 
   const noteNumber = new Map<string, number>();
   for (const c of book.chapters) for (const n of c.notes) noteNumber.set(n.id, n.number);
@@ -726,6 +735,7 @@ export async function epubParts(given: Book, opts: EpubOptions): Promise<Map<str
     let inner = `${section({ id: "titlepage", type: "titlepage", cls: "titlepage", labelledBy: "book-title" })}\n${markers.before("titlepage")}<h1 id="book-title">${esc(meta.title)}</h1>\n`;
     if (meta.subtitle) inner += `<p class="subtitle">${esc(meta.subtitle)}</p>\n`;
     if (meta.authors.length) inner += `<p class="author">${esc(meta.authors.join(", "))}</p>\n`;
+    for (const tr of meta.translators ?? []) inner += `<p class="author">${esc(tr.line)}</p>\n`;
     if (meta.publisher) inner += `<p class="publisher">${esc(meta.publisher)}</p>\n`;
     page("titlepage", "titlepage.xhtml", meta.title, inner + "</section>\n", { matter: "front" });
   }
@@ -860,6 +870,7 @@ export async function epubParts(given: Book, opts: EpubOptions): Promise<Map<str
   if (meta.subtitle) md.push(`<dc:title id="subtitle">${esc(meta.subtitle)}</dc:title>`, `<meta refines="#subtitle" property="title-type">subtitle</meta>`);
   meta.authors.forEach((a, i) => md.push(`<dc:creator id="creator${i + 1}">${esc(a)}</dc:creator>`, `<meta refines="#creator${i + 1}" property="role" scheme="marc:relators">aut</meta>`));
   md.push(`<dc:language>${esc(lang)}</dc:language>`);
+  meta.translators?.forEach((tr, i) => md.push(`<dc:contributor id="translator${i + 1}">${esc(tr.name)}</dc:contributor>`, `<meta refines="#translator${i + 1}" property="role" scheme="marc:relators">trl</meta>`));
   if (book.translation) md.push(`<dc:language>${esc(book.translation.book.meta.language)}</dc:language>`);
   if (meta.publisher) md.push(`<dc:publisher>${esc(meta.publisher)}</dc:publisher>`);
   if (meta.year && /^\d{4}$/.test(meta.year)) md.push(`<dc:date>${meta.year}</dc:date>`);
