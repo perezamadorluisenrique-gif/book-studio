@@ -43,9 +43,9 @@ export default defineConfig([
     languageOptions: { globals: { __READER_CLIENT__: "readonly", __READER_PAGE__: "readonly" } },
   },
   {
-    // The page readers open in a browser, never inside Obsidian: Obsidian's Platform is not there.
+    // The page readers open in a browser, never inside Obsidian.
     files: ["src/web/reader/**"],
-    rules: { "obsidianmd/platform": "off", "no-alert": "off" },
+    rules: { "no-alert": "off" },
   },
   {
     files: ["src/web/main.ts"],

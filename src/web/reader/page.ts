@@ -8,8 +8,10 @@ import { applyLook, el, fill, looks, startReader, storage } from "./reader";
 
 /** What reader.ts keeps for a copy, as far as this page needs it. */
 const commentsOn = (copy: string): number => Object.keys(storage.get<{ comments?: object }>(`copy:${copy}`)?.comments ?? {}).length;
+/** Only Safari's engine, which every iPhone browser uses, has this event. */
+const safari = "GestureEvent" in window;
 /** Safari clears what a page keeps after a week without a visit, unless the page is on the Home Screen. */
-const forgets = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent) && !matchMedia("(display-mode: standalone)").matches;
+const forgets = safari && !matchMedia("(display-mode: standalone)").matches;
 
 interface KeptBook {
   copy: string;
@@ -81,7 +83,7 @@ async function drawHome(): Promise<void> {
     type: "file",
     id: "file",
     // Elsewhere a phone may not know the file is a web page and would grey it out.
-    accept: /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? ".html,.htm" : undefined,
+    accept: safari ? ".html,.htm" : undefined,
     change: () => {
       const f = file.files?.[0];
       if (!f) return;
