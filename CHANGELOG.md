@@ -4,6 +4,10 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## Unreleased
+
+- Web app: import a book from Notion. Export its page as Markdown & CSV with subpages and drop the .zip on the first screen: the chapters keep the order they have in Notion, headings over groups of chapters become parts, pictures and captions come along, and the codes in names and links are gone. A report names what was left out, and pages that look like working notes can stay out of the book.
+
 ## 0.8.0
 
 - The interface now speaks nine languages: English, Spanish, German, French, Brazilian Portuguese, Russian, Simplified Chinese, Japanese and Korean. In Obsidian it follows Obsidian's language; in the web app it follows the browser, and you can pick one. The new translations have not been checked by native speakers. Messages about your files (the Problems tab and export errors) stay in English and Spanish as before.

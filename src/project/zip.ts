@@ -2,7 +2,7 @@
 // (a book note, a note per chapter, an Images folder). The same zip can be opened again as a project.
 
 import JSZip from "jszip";
-import { vaultToProjects, type ImportFiles, type ImportResult } from "./from-vault";
+import { filesToProjects, type ImportFiles, type ImportResult, type OpenOptions } from "./from-vault";
 import type { Project } from "./model";
 import { projectToVault } from "./to-vault";
 
@@ -25,9 +25,21 @@ export async function exportZip(p: Project): Promise<Uint8Array> {
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } });
 }
 
-export async function filesFromZip(data: Uint8Array | ArrayBuffer | Blob): Promise<ImportFiles> {
+/** Big Notion exports are a .zip with the real ones inside ("…-Part-1.zip"). */
+async function entriesOf(data: Uint8Array | ArrayBuffer | Blob, inner = false): Promise<JSZip.JSZipObject[]> {
   const zip = await JSZip.loadAsync(data);
   const entries = Object.values(zip.files).filter((f) => !f.dir && !SKIP.test(f.name));
+  if (inner) return entries;
+  const out: JSZip.JSZipObject[] = [];
+  for (const f of entries) {
+    if (/\.zip$/i.test(f.name) && !f.name.includes("/")) out.push(...(await entriesOf(await f.async("uint8array"), true)));
+    else out.push(f);
+  }
+  return out;
+}
+
+export async function filesFromZip(data: Uint8Array | ArrayBuffer | Blob): Promise<ImportFiles> {
+  const entries = await entriesOf(data);
   if (entries.length > MAX_FILES) throw new Error(`The zip has too many files (${entries.length}).`);
   const byPath = new Map(entries.map((f) => [f.name, f]));
   const need = (path: string) => {
@@ -47,7 +59,7 @@ export async function filesFromZip(data: Uint8Array | ArrayBuffer | Blob): Promi
   };
 }
 
-/** Open a backup (or any zipped folder of notes) as book projects. */
-export async function importZip(data: Uint8Array | ArrayBuffer | Blob, opts: { now: number; newId(): string }): Promise<ImportResult> {
-  return vaultToProjects(await filesFromZip(data), opts);
+/** Open a backup, a zipped folder of notes or a Notion export as book projects. */
+export async function importZip(data: Uint8Array | ArrayBuffer | Blob, opts: OpenOptions): Promise<ImportResult> {
+  return filesToProjects(await filesFromZip(data), opts);
 }
