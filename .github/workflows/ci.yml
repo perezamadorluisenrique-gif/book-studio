@@ -40,3 +40,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build:web
       - run: npm run e2e
+      # Beta readers open their copy on iPhones: the same round trip on Safari's engine.
+      - run: npx playwright install --with-deps webkit
+      - run: npx vitest run --config vitest.e2e.config.ts tests/e2e/readers.e2e.ts
+        env:
+          READERS_BROWSER: webkit

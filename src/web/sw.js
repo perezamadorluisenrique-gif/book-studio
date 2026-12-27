@@ -7,6 +7,8 @@
 
 const BUILD = "__BUILD__";
 const CORE = `bs-core-${BUILD}`;
+// Kept by the page that opens readers' copies (reader/sw.js), which looks after itself.
+const READER = "bs-reader";
 const SAMPLES = "bs-samples";
 const TOOLS = "bs-tools";
 // The free KDP tools on the site (their pages, script and styles) are saved as they are opened.
@@ -47,7 +49,7 @@ self.addEventListener("message", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      for (const key of await caches.keys()) if (key !== CORE && key !== SAMPLES && key !== TOOLS && key !== LAZY_CACHE && !(PRO && key === PRO_CACHE)) await caches.delete(key);
+      for (const key of await caches.keys()) if (key !== CORE && key !== READER && key !== SAMPLES && key !== TOOLS && key !== LAZY_CACHE && !(PRO && key === PRO_CACHE)) await caches.delete(key);
       // Chunks of an older build are never asked for again.
       const lazy = await caches.open(LAZY_CACHE);
       for (const req of await lazy.keys()) if (!LAZY.includes(new URL(req.url).href.slice(self.registration.scope.length))) await lazy.delete(req);

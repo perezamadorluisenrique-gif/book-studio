@@ -52,6 +52,7 @@ Book Studio is free: unlimited books, every KDP trim size, the Classic, Modern, 
 - **Live paged preview.** Each page appears exactly as it will print. Zoom to fit the page or the width, and check facing pages side by side.
 - **EPUB 3 for every store.** Semantic XHTML, a navigable table of contents and landmarks, embedded fonts, the cover, and the book's language on every page. Exports pass [EPUBCheck](https://www.w3.org/publishing/epubcheck/) with no messages.
 - **Diagrams.** ```` ```mermaid ```` blocks print as figures, sized to the page, with their `accTitle`/`accDescr` as the description. See [Diagrams (Mermaid)](#diagrams-mermaid).
+- **Beta readers without accounts.** In the *Readers* tab, make a copy of the book that opens in any browser. Your reader comments on any sentence, on a computer or a phone, and sends you back a small text file; you see each comment beside its sentence, even if you changed the text since. Nothing goes through a server. One reader per book. See [Beta readers](#beta-readers).
 - **In your language.** The interface is in English, Spanish, German, French, Brazilian Portuguese, Russian, Simplified Chinese, Japanese and Korean.
 - **Problems tab.** Broken links, missing images and chapters that can't be found are listed with the note and line they come from; in Obsidian, a click opens it.
 
@@ -222,6 +223,15 @@ It writes the KDP paperback PDF and the EPUB 3, and checks the PDF against KDP's
 
 A ready-to-copy technical book with that workflow is in `examples/technical-book/`. Before a change to the CLI, run `npm run check:cli` (builds the example and runs EPUBCheck on it).
 
+## Beta readers
+
+1. In the *Readers* tab, write a note and your questions if you like, choose how much of the book to send, and press *Make the readers' copy*. You get one `.html` file and a message to send with it.
+2. On a computer the reader opens the file. On a phone they open the reader page named in the message and choose the file there, because phones show attached pages without letting them work. The page keeps the book on the phone, so it also opens without a connection.
+3. The reader touches a sentence, marks it (loved it, confusing, slow, typo) or writes a comment, and at the end sends you a small `.txt` file, or its text pasted in a mail.
+4. Add that file in the *Readers* tab. Comments on sentences you have changed say what the reader read; comments on sentences you removed are kept too.
+
+The copy is the whole text of the book in a file: send it to people you trust, as you would send a PDF. The reader page has no server behind it: the book and the comments stay in the reader's browser until they send them to you.
+
 ## What is free and what is Pro
 
 This repository and its releases are the **free edition**, and everything above is in it. [Book Studio Pro](https://plugins.bolsterfy.com/plugins/book-studio-pro?ref=readme-book-studio) is a separate, paid edition (one-time payment), on sale now; its code is not in this repository. It adds:
@@ -229,6 +239,7 @@ This repository and its releases are the **free edition**, and everything above 
 - **Genre themes**: Thriller, Romance and Fantasy, and the ones to come.
 - A **back-of-book index** built from `index-terms`.
 - **Editions**: describe a paperback, a large-print edition and an ebook in the manifest and export them together, each with its own ISBN, cover and report.
+- **Several beta readers together**: every reader's comments in one list, the paragraphs where they agree, how far each one read, and the list saved as Markdown.
 - **Box sets**, twelve more cover templates and the **accessible EPUB pack**.
 
 Free, and never Pro again: every trim size, the Elegant, Non-fiction and Large Print themes, footnotes at the page foot, the **full cover** (front, spine and back with barcode space, at the size KDP expects), the **KDP preflight** (page count, margins, images, blank runs, ISBN, metadata, spine and the PDF itself, with an HTML report; it reduces rejections, and KDP's own review makes the final decision) and the **KDP details sheet** (title, description, keywords and categories ready to paste). The list lives in `src/engine/entitlements.ts`, and `tests/entitlements.test.ts` makes sure nothing an earlier version let you do is ever taken away.

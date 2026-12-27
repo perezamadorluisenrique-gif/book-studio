@@ -24,6 +24,7 @@ export const PRO_PAGE = "book-studio";
 export const TIPS = {
   "bs-hardcover": "tip.hardcover",
   "bs-theme": "tip.theme",
+  "bs-readers": "tip.readers",
   "bsweb-hardcover": "tip.pub.hardcover",
   "bsweb-kit": "tip.pub.kit",
   "bsweb-store": "tip.pub.store",

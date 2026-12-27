@@ -4,6 +4,10 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## Unreleased
+
+- Beta readers without accounts or a server, free for one reader per book. The new Readers tab makes a copy of the book that opens in any browser; the reader comments on its sentences, on a computer or a phone, and sends back a small text file. You see each comment beside its sentence, also after you changed the text, and tick it off when done.
+
 ## 0.8.0
 
 - The interface now speaks nine languages: English, Spanish, German, French, Brazilian Portuguese, Russian, Simplified Chinese, Japanese and Korean. In Obsidian it follows Obsidian's language; in the web app it follows the browser, and you can pick one. The new translations have not been checked by native speakers. Messages about your files (the Problems tab and export errors) stay in English and Spanish as before.

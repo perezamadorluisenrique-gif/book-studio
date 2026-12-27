@@ -536,3 +536,197 @@
 .siulved-pro-hint-actions {
   gap: 8px;
 }
+
+/* Readers: the copy for beta readers and what they said. */
+.bs-panel-readers {
+  --rd-love: #a8324f;
+  --rd-confusing: #8a5a00;
+  --rd-slow: #365f8a;
+  --rd-typo: #2f6b4f;
+}
+
+.bs-panel-readers > * {
+  max-width: 46rem;
+}
+
+.bs-panel-readers .bs-bar {
+  padding: 8px 0;
+}
+
+.bs-rd-form > summary,
+.bs-rd-paste > summary {
+  cursor: pointer;
+}
+
+.bs-rd-form > summary h3 {
+  display: inline-block;
+  margin: 0;
+}
+
+.bs-rd-label {
+  display: block;
+  margin: 12px 0;
+}
+
+.bs-rd-label > span {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.bs-panel-readers textarea {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  background: var(--bs-bg);
+  color: var(--bs-fg);
+  font: inherit;
+  resize: vertical;
+}
+
+.bs-panel-readers select {
+  max-width: 100%;
+}
+
+.bs-panel-readers input.bs-rd-file {
+  display: none;
+}
+
+.bs-rd-readers {
+  margin: 4px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.bs-rd-readers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--bs-line);
+}
+
+.bs-rd-readers li:last-child {
+  border-bottom: 1px solid var(--bs-line);
+}
+
+.bs-rd-readers span {
+  flex: 1;
+  color: var(--bs-muted);
+}
+
+.bs-rd-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 20px;
+  color: var(--bs-muted);
+}
+
+.bs-rd-comments h4 {
+  margin: 24px 0 8px;
+  font-size: 1.1em;
+}
+
+.bs-rd-q {
+  margin-bottom: 4px;
+  color: var(--bs-muted);
+}
+
+.bs-rd-answer p {
+  margin: 0 0 6px;
+}
+
+.bs-rd-passage {
+  margin: 0 0 28px;
+}
+
+.bs-rd-text {
+  margin: 0 0 8px;
+  color: var(--bs-muted);
+  font: 1.1em/1.6 Georgia, "Times New Roman", serif;
+}
+
+.bs-rd-text mark {
+  border-radius: 2px;
+  background: rgb(240 190 60 / 0.32);
+  color: var(--bs-fg);
+}
+
+.bs-rd-said {
+  --rd-tag: var(--bs-muted);
+
+  margin: 8px 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--rd-tag);
+}
+
+.bs-rd-said.is-love { --rd-tag: var(--rd-love); }
+.bs-rd-said.is-confusing { --rd-tag: var(--rd-confusing); }
+.bs-rd-said.is-slow { --rd-tag: var(--rd-slow); }
+.bs-rd-said.is-typo { --rd-tag: var(--rd-typo); }
+
+.bs-rd-said p {
+  margin: 0 0 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bs-rd-who {
+  display: flex;
+  gap: 8px;
+}
+
+.bs-rd-who strong {
+  color: var(--rd-tag);
+}
+
+.bs-rd-who span {
+  color: var(--bs-muted);
+}
+
+.bs-rd-said .bs-rd-was {
+  color: var(--bs-muted);
+}
+
+.bs-rd-said .bs-check {
+  color: var(--bs-muted);
+}
+
+.bs-rd-said.is-done {
+  --rd-tag: var(--bs-line);
+
+  color: var(--bs-muted);
+}
+
+.bs-rd-said.is-done .bs-rd-who strong {
+  color: var(--bs-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  .bs-panel-readers {
+    --rd-love: #f08ba4;
+    --rd-confusing: #e3b25c;
+    --rd-slow: #8fb8e0;
+    --rd-typo: #86c9a6;
+  }
+}
+
+/* Obsidian says it with a class, whatever the system prefers. */
+.theme-light .bs-panel-readers {
+  --rd-love: #a8324f;
+  --rd-confusing: #8a5a00;
+  --rd-slow: #365f8a;
+  --rd-typo: #2f6b4f;
+}
+
+.theme-dark .bs-panel-readers {
+  --rd-love: #f08ba4;
+  --rd-confusing: #e3b25c;
+  --rd-slow: #8fb8e0;
+  --rd-typo: #86c9a6;
+}

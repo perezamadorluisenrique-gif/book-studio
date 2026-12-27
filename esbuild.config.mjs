@@ -56,6 +56,24 @@ const noLegacyPolyfills = {
   },
 };
 
+// The program of the readers' copy (src/web/reader/): the app writes it into each copy it makes, with the hash the
+// copy's content policy allows. The page read/ of the web app has the same program for phones.
+async function reader(entry) {
+  const out = await esbuild.build({ entryPoints: [entry], bundle: true, write: false, format: "iife", target: "es2020", charset: "ascii", minify: production, logLevel: "warning" });
+  return out.outputFiles[0].text;
+}
+// In a page, "</" would close the script element and "<!--" would open a comment.
+const readerJs = (await reader("src/web/reader/embed.ts")).trim().replace(/<\/(?=script)/gi, "<\\/").replace(/<!--/g, "<\\!--");
+const readerCss = esbuild.transformSync(readFileSync("src/web/reader/reader.css", "utf8"), { loader: "css", minify: production }).code;
+const readerClient = { js: readerJs, hash: createHash("sha256").update(readerJs).digest("base64"), css: readerCss };
+
+async function writeReaderPage() {
+  mkdirSync(`${webOut}/read`, { recursive: true });
+  writeFileSync(`${webOut}/read/read.js`, await reader("src/web/reader/page.ts"));
+  writeFileSync(`${webOut}/read/read.css`, readerCss);
+  for (const f of ["index.html", "sw.js"]) cpSync(`src/web/reader/${f}`, `${webOut}/read/${f}`);
+}
+
 const common = {
   plugins: [noNodeStream, noLegacyPolyfills],
   alias: { jszip: "jszip/lib/index.js" },
@@ -74,6 +92,9 @@ const common = {
     __PRO_SHOP__: JSON.stringify(""),
     // The web app's Pro tip leads to the shop; the plugin keeps the page in pro-hint.ts.
     __WEB_PRO_PAGE__: JSON.stringify(""),
+    __READER_CLIENT__: JSON.stringify(readerClient),
+    // Where a phone opens a readers' copy. The web app has the page next to itself.
+    __READER_PAGE__: JSON.stringify("https://perezamadorluisenrique-gif.github.io/book-studio/read/"),
     __VERSION__: JSON.stringify(JSON.parse(readFileSync("manifest.json", "utf8")).version),
   },
   loader: { ".ttf": "binary" },
@@ -91,7 +112,7 @@ const plugin = {
 // that load when a book asks for them; the service worker keeps them for offline use.
 const web = {
   ...common,
-  define: { ...common.define, __PRO_SHOP__: JSON.stringify(proShop), __WEB_PRO_PAGE__: JSON.stringify("https://plugins.bolsterfy.com/plugins/book-studio-pro") },
+  define: { ...common.define, __READER_PAGE__: JSON.stringify(""), __PRO_SHOP__: JSON.stringify(proShop), __WEB_PRO_PAGE__: JSON.stringify("https://plugins.bolsterfy.com/plugins/book-studio-pro") },
   entryPoints: { app: "src/web/main.ts", "layout-worker": "src/web/layout-worker.ts" },
   format: "esm",
   splitting: true,
@@ -185,11 +206,15 @@ if (production) {
   const results = await Promise.all(targets.map((t) => esbuild.build(t)));
   if (!only || only === "web") {
     copyWebStatic();
+    await writeReaderPage();
     writeServiceWorker(lazyChunks(results[targets.indexOf(web)].metafile, Object.values(web.entryPoints), isLazy, web.outdir));
   }
   if (!only || only === "plugin") copyPluginStatic();
 } else {
-  if (!only || only === "web") copyWebStatic();
+  if (!only || only === "web") {
+    copyWebStatic();
+    await writeReaderPage();
+  }
   if (!only || only === "plugin") copyPluginStatic();
   for (const t of targets) {
     const ctx = await esbuild.context(t);

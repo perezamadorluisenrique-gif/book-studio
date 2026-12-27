@@ -7,7 +7,7 @@ import { DEFAULT_ACRONYMS } from "eslint-plugin-obsidianmd/dist/lib/rules/ui/acr
 import { DEFAULT_BRANDS } from "eslint-plugin-obsidianmd/dist/lib/rules/ui/brands.js";
 
 export default defineConfig([
-  { ignores: ["node_modules/", "dist/", "main.js", "out/", "fonts/", "sample/", ".github/", "version-bump.mjs", "src/web/sw.js"] },
+  { ignores: ["node_modules/", "dist/", "main.js", "out/", "fonts/", "sample/", ".github/", "version-bump.mjs", "src/web/sw.js", "src/web/reader/sw.js"] },
   ...obsidianmd.configs.recommended,
   {
     languageOptions: {
@@ -37,6 +37,15 @@ export default defineConfig([
     // Build-time constants replaced by esbuild's define (see src/types.d.ts).
     files: ["src/config.ts"],
     rules: { "no-undef": "off" },
+  },
+  {
+    files: ["src/app/readers-panel.ts"],
+    languageOptions: { globals: { __READER_CLIENT__: "readonly", __READER_PAGE__: "readonly" } },
+  },
+  {
+    // The page readers open in a browser, never inside Obsidian: Obsidian's Platform is not there.
+    files: ["src/web/reader/**"],
+    rules: { "obsidianmd/platform": "off", "no-alert": "off" },
   },
   {
     files: ["src/web/main.ts"],
