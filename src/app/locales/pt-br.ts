@@ -358,7 +358,7 @@ export const PTBR: Record<Key, string> = {
   "notion.html": "Exporte de novo do Notion como Markdown & CSV: este arquivo está em HTML. No Notion: ··· → Exportar → Formato: Markdown & CSV, com as subpáginas incluídas.",
   "imp.n.htmlOk": "Entendi",
   "imp.n.pages.one": "✓ {n} página do Notion lida.",
-  "imp.n.pages.other": "✓ {n} páginas do Notion lidas. Os capítulos seguem a ordem dos links da sua página.",
+  "imp.n.pages.other": "✓ {n} páginas do Notion lidas. O livro mantém a ordem que elas têm no Notion.",
   "imp.n.missing.one": "{n} subpágina está vinculada, mas não está neste arquivo: {names}. Se quiser que ela entre no livro, exporte de novo com as subpáginas incluídas.",
   "imp.n.missing.other": "{n} subpáginas estão vinculadas, mas não estão neste arquivo: {names}. Se quiser que elas entrem no livro, exporte de novo com as subpáginas incluídas.",
   "imp.n.databases.one": "{n} tabela ficou de fora porque suas linhas não têm texto dentro: {names}.",

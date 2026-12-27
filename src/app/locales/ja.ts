@@ -358,7 +358,7 @@ export const JA: Record<Key, string> = {
   "notion.html": "Notion からもう一度「Markdown & CSV」で書き出してください。このファイルは HTML 形式です。Notion で ··· → エクスポート → 形式を Markdown & CSV にし、サブページを含めます。",
   "imp.n.htmlOk": "わかりました",
   "imp.n.pages.one": "✓ Notion の {n} ページを読み込みました。",
-  "imp.n.pages.other": "✓ Notion の {n} ページを読み込みました。章はページ内のリンクの順に並びます。",
+  "imp.n.pages.other": "✓ Notion の {n} ページを読み込みました。本では Notion と同じ順に並びます。",
   "imp.n.missing.one": "リンクはあるのにこのファイルに入っていないサブページが {n} 件あります：{names}。本に入れるには、サブページを含めてもう一度書き出してください。",
   "imp.n.missing.other": "リンクはあるのにこのファイルに入っていないサブページが {n} 件あります：{names}。本に入れるには、サブページを含めてもう一度書き出してください。",
   "imp.n.databases.one": "行の中に本文がないため、{n} 件の表を除きました：{names}。",

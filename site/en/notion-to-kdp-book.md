@@ -17,12 +17,14 @@ Notion is a good place to write a book and a poor place to print one: its PDF ex
 
 ## 1. Put your chapters in order on one page
 
-Use one Notion page for the book, with a subpage for each chapter. The book follows the order of those subpages on the page, from top to bottom. Two things to know:
+Use one Notion page for the book, with a subpage for each chapter. The book follows the order of those subpages on the page, from top to bottom. A few things to know:
 
 - Headings above groups of chapters ("Part one", "Part two") become the parts of the book.
-- Chapters kept in a database also work. They follow the order of its table, and titles with numbers ("Chapter 3") are always put in numerical order.
+- Chapters kept in a database also work. They follow the order of its table; when their titles have numbers that do not repeat ("Chapter 1", "Chapter 2"…), they go in numerical order.
+- Subpages inside "Chapter 3", or inside a page with as much text as they have, become sections of that chapter.
+- Text you wrote on the book's page above the chapters goes to the opening pages; text below them, to the end of the book.
 
-A book written on a single long page works too: each large heading starts a chapter.
+A book written on a single long page works too: each Heading 1 starts a chapter.
 
 ## 2. Export it as Markdown & CSV
 
@@ -34,7 +36,7 @@ The first screen has a place to drop it. If some pages look like working notes (
 
 ## 4. Check the report
 
-Book Studio removes the long codes that Notion adds to file names and links. It keeps headings, bold, italic, lists, quotes, tables, links to the web, and PNG or JPG pictures with their captions. Callouts become quotes. Page icons and properties (status, dates, tags) are not printed. The report names what was left out: databases whose rows have no text, and subpages that are linked but missing from the file.
+Book Studio removes the long codes that Notion adds to file names and links. It keeps headings, bold, italic, lists, quotes, tables, links to the web, and PNG or JPG pictures with their captions. Pictures in other formats are left out and counted. Callouts become quotes. Page icons and properties (status, dates, tags) are not printed. The report names what was left out: databases whose rows have no text, and linked pages that are missing from the file.
 
 Look at the chapter list next. You can rename, reorder or delete any chapter there.
 

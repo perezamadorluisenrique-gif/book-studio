@@ -358,7 +358,7 @@ export const ZH: Record<Key, string> = {
   "notion.html": "请从 Notion 重新导出为 Markdown & CSV：这个文件是 HTML 格式。在 Notion 中：··· → 导出 → 格式选 Markdown & CSV，并包含子页面。",
   "imp.n.htmlOk": "知道了",
   "imp.n.pages.one": "✓ 已读取 {n} 个 Notion 页面。",
-  "imp.n.pages.other": "✓ 已读取 {n} 个 Notion 页面。章节按你页面上链接的顺序排列。",
+  "imp.n.pages.other": "✓ 已读取 {n} 个 Notion 页面。书中保持它们在 Notion 里的顺序。",
   "imp.n.missing.one": "有 {n} 个子页面有链接，但不在这个文件里：{names}。如需放进书中，请包含子页面重新导出。",
   "imp.n.missing.other": "有 {n} 个子页面有链接，但不在这个文件里：{names}。如需放进书中，请包含子页面重新导出。",
   "imp.n.databases.one": "有 {n} 个表格未导入，因为其各行内没有正文：{names}。",

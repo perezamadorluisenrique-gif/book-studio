@@ -358,7 +358,7 @@ export const DE: Record<Key, string> = {
   "notion.html": "Exportiere aus Notion noch einmal als Markdown & CSV: Diese Datei ist in HTML. In Notion: ··· → Exportieren → Format: Markdown & CSV, mit Unterseiten.",
   "imp.n.htmlOk": "Verstanden",
   "imp.n.pages.one": "✓ {n} Notion-Seite gelesen.",
-  "imp.n.pages.other": "✓ {n} Notion-Seiten gelesen. Die Kapitel folgen der Reihenfolge der Links auf deiner Seite.",
+  "imp.n.pages.other": "✓ {n} Notion-Seiten gelesen. Das Buch behält ihre Reihenfolge aus Notion.",
   "imp.n.missing.one": "{n} Unterseite ist verlinkt, aber nicht in dieser Datei: {names}. Soll sie ins Buch, exportiere noch einmal mit Unterseiten.",
   "imp.n.missing.other": "{n} Unterseiten sind verlinkt, aber nicht in dieser Datei: {names}. Sollen sie ins Buch, exportiere noch einmal mit Unterseiten.",
   "imp.n.databases.one": "{n} Tabelle wurde weggelassen, weil ihre Zeilen keinen Text enthalten: {names}.",

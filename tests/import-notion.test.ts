@@ -104,7 +104,7 @@ describe("Notion export", () => {
       [`${f}/Arrival ${id(5)}/Scene ${id(6)}.md`]: "# Scene\n\n# Inside\n\nA door.",
     });
     expect(projects[0].chapters.map((c) => [c.title, c.kind])).toEqual([["Part I", "part"], ["Dawn", undefined], ["Arrival", undefined]]);
-    expect(body(projects[0], "Arrival")).toMatch(/here\.\n\n## Scene\n\n### Inside\n\nA door\.$/);
+    expect(body(projects[0], "Arrival")).toMatch(/here\. ?\n\n## Scene\n\n### Inside\n\nA door\.$/);
   });
 
   const db = (rows: [string, number, string][], csvOrder: string[]) => {
@@ -172,5 +172,99 @@ describe("Notion export", () => {
 
   it("reads quoted cells", () => {
     expect(parseCsv('a,"b ""c"", d"\r\n"line\nbreak",e')).toEqual([["a", 'b "c", d'], ["line\nbreak", "e"]]);
+  });
+
+  /** A book from a tree: each page is its text, where "[x]" on a line links to the subpage x. */
+  type Tree = { [title: string]: string | [string, Tree] };
+  let count = 0;
+  const export_ = (tree: Tree, dir = "", m: Record<string, string> = {}): Record<string, string> => {
+    for (const [title, v] of Object.entries(tree)) {
+      const [text, kids] = typeof v === "string" ? [v, {}] : v;
+      const name = `${title} ${id(++count + 100)}`;
+      const before = Object.keys(m).length;
+      export_(kids, `${dir}${name}/`, m);
+      const paths = Object.keys(m).slice(before);
+      m[`${dir}${name}.md`] = `# ${title}\n\n${text.replace(/^(\s*(?:- (?:\[[ x]\] )?)?)\[([^\]]+)\](?!\()/gm, (all, pre: string, t: string) => {
+        const path = paths.find((p) => p.startsWith(`${dir}${name}/${t} `) && !p.slice(`${dir}${name}/`.length).includes("/"));
+        return path ? `${pre}[${t}](${link(path.slice(dir.length))})` : all;
+      })}`;
+    }
+    return m;
+  };
+  const shape = (p: Project) => p.sections.flatMap((s) => s.chapterIds.map((c) => p.chapters.find((x) => x.id === c)!).map((c) => `${s.kind === "body" ? "" : `${s.kind}:`}${c.kind === "part" ? "PART " : ""}${c.title}`));
+  const bookOf = async (tree: Tree) => (await read(export_(tree))).projects[0];
+  const words = (n: number) => "word ".repeat(n).trim();
+  const four = { Dawn: "Dawn text.", Toll: "Toll text.", Ash: "Ash text.", End: "End text." };
+
+  it("keeps the parts when a divider or an epigraph stands under their heading", async () => {
+    const p = await bookOf({ Book: ["## Part one\n\n*Summer 1912*\n\n[Dawn]\n\n[Toll]\n\n---\n\n## Part two\n\n[Ash]\n\n[End]", four] });
+    expect(shape(p)).toEqual(["PART Part one", "Dawn", "Toll", "PART Part two", "Ash", "End"]);
+    expect(body(p, "Dawn")).toBe("*Summer 1912*\n\nDawn text.");
+  });
+
+  it("keeps chapters as chapters however deep they are, and under a part with an introduction", async () => {
+    const p = await bookOf({ Saga: ["[Volume 1]\n\n[Volume 2]", { "Volume 1": ["[Part One]", { "Part One": [`${words(70)}\n\n[Dawn]\n\n[Toll]`, { Dawn: words(300), Toll: words(300) }] }], "Volume 2": ["[Ash]", { Ash: "x" }] }] });
+    expect(shape(p)).toEqual(["PART Volume 1", "PART Part One", "Part One", "Dawn", "Toll", "PART Volume 2", "Ash"]);
+    const weeks = await bookOf({ Book: ["[Part One]\n\n[Last]", { "Part One": ["## Week one\n\n[Dawn]\n\n## Week two\n\n[Ash]", { Dawn: "a", Ash: "b" }], Last: "c" }] });
+    expect(shape(weeks)).toEqual(["PART Part One", "PART Week one", "Dawn", "PART Week two", "Ash", "Last"]);
+  });
+
+  it("joins the scenes of a numbered chapter, each where its link was", async () => {
+    const p = await bookOf({ Book: ["[Chapter 1]\n\n[Chapter 2]", { "Chapter 1": ["Before.\n\n[A]\n\nAfter.\n\n[B]", { A: "Scene a.", B: "Scene b." }], "Chapter 2": "Two." }] });
+    expect(shape(p)).toEqual(["Chapter 1", "Chapter 2"]);
+    expect(body(p, "Chapter 1")).toBe("Before.\n\n## A\n\nScene a.\n\nAfter.\n\n## B\n\nScene b.");
+  });
+
+  it("leaves the text after the last chapter at the end", async () => {
+    const p = await bookOf({ Book: ["Hello.\n\n[Dawn]\n\n[Ash]\n\nThe End", { Dawn: "a", Ash: "b" }] });
+    expect(shape(p)).toEqual(["front:Opening Pages", "Dawn", "Ash", "back:Closing Pages"]);
+    expect(body(p, "Closing Pages")).toBe("The End");
+  });
+
+  it("does not print the names of what only holds the book", async () => {
+    const a = await bookOf({ Novel: ["[Manuscript]\n\n[Characters]", { Manuscript: ["[Dawn]\n\n[Ash]", { Dawn: "a", Ash: "b" }], Characters: "Ana." }] });
+    expect(shape(a)).toEqual(["Dawn", "Ash", "Characters"]);
+    const b = await bookOf({ Novel: ["## Front matter\n\n[To Ana]\n\n## Chapters\n\n[Dawn]\n\n## Back matter\n\n[Thanks]", { "To Ana": "x", Dawn: "a", Thanks: "b" }] });
+    expect(shape(b)).toEqual(["front:To Ana", "Dawn", "back:Thanks"]);
+  });
+
+  it("reads toggles and checklists of chapters", async () => {
+    const a = await bookOf({ Book: ["- Part one\n    \n    [Dawn]\n    \n    [Toll]\n    \n- Part two\n    \n    [Ash]", four] });
+    expect(shape(a)).toEqual(["PART Part one", "Dawn", "Toll", "PART Part two", "Ash", "End"]);
+    const b = await bookOf({ Book: ["- [x] [Toll]\n- [ ] [Dawn]", four] });
+    expect(shape(b).slice(0, 2)).toEqual(["Toll", "Dawn"]);
+  });
+
+  it("leaves no way back to the writer's Notion, and copes with brackets", async () => {
+    const m = novel as Record<string, string | Uint8Array>;
+    const page = `${NOVEL}/Apple ${id(4)}.md`;
+    const [p] = (await read({ ...m, [`${NOVEL}/b.png`]: png, [page]: `# Apple\n\nShe met [Elena](https://www.notion.so/Elena-${id(9)}?pvs=21) there.\n\n![Photo by [Ann](https://x.com)](b.png)` })).projects;
+    expect(body(p, "Apple")).toBe("She met Elena there.\n\n![Photo by Ann](b.png)");
+    const f = `Book ${id(1)}`;
+    const v = await read({ [`${f}.md`]: `# Book\n\n[[v2] Zed](${link(`${f}/v2 Zed ${id(2)}.md`)})\n\n[Ash](${link(`${f}/Ash ${id(3)}.md`)})`, [`${f}/v2 Zed ${id(2)}.md`]: "# [v2] Zed\n\nz", [`${f}/Ash ${id(3)}.md`]: "# Ash\n\na" });
+    expect(titles(v.projects[0])).toEqual(["[v2] Zed", "Ash"]);
+  });
+
+  it("drops a property with line breaks, and nests callouts", async () => {
+    const m = db([["Ash", 3, ""]], ["Ash"]);
+    const path = Object.keys(m).find((k) => k.includes("Ash"))!;
+    m[path] = "# Ash\n\nStatus: Draft\nDue date: He goes\nto the sea.\n\n- One\n    \n    <aside>\n    💡 Out\n    \n    <aside>\n    In\n    \n    </aside>\n    \n    </aside>\n    \n- Two";
+    const text = body((await read(m)).projects[0], "Ash");
+    expect(text).not.toMatch(/sea|aside/);
+    expect(text).toMatch(/\n {4}> Out\n(?: {4}>\n)+ {4}>> In\n/);
+    expect(text).toMatch(/^- One\n/);
+  });
+
+  it("handles a thousand chapters with a picture of the same name each", async () => {
+    const f = `Book ${id(1)}`;
+    const m: Record<string, string | Uint8Array> = { [`${f}.md`]: "# Book" };
+    for (let i = 0; i < 1000; i++) {
+      m[`${f}/T${i} ${id(i + 10)}.md`] = `# T${i}\n\n![](${link(`T${i} ${id(i + 10)}/image.png`)})`;
+      m[`${f}/T${i} ${id(i + 10)}/image.png`] = png;
+    }
+    const start = performance.now();
+    const [p] = (await read(m)).projects;
+    expect(new Set(p.assets.map((a) => a.name)).size).toBe(1000);
+    expect(performance.now() - start).toBeLessThan(2000);
   });
 });

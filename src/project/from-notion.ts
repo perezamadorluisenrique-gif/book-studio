@@ -4,12 +4,13 @@
 // folder next to it (named with or without the digits), a database is a .csv with one .md per row, and a page
 // shows its subpages as links on lines of their own. The order of the book is the order of those links.
 //
-//   page at the top       → the book (its own text goes to the opening pages)
-//   its subpages          → chapters
-//   subpages with subpages → a part with its chapters, or one chapter with sections when it has text of its own
+//   page at the top                    → the book; its text goes where it stands: opening pages, next chapter, closing pages
+//   pages and headings over subpages   → parts, unless they only say "Manuscript", "Chapters" or "Back matter"
+//   subpages of "Chapter 3" or of a page with a chapter's worth of text → its sections
+//   every other page                   → a chapter
 
 import type { ImportFiles } from "./from-vault";
-import { classify, countWords, importText, openingTitle, PART_TITLE, projectFromImport } from "./import-text";
+import { chapterLine, classify, countWords, importText, openingTitle, PART_TITLE, projectFromImport } from "./import-text";
 import type { Project, ProjectAsset, ProjectChapter, SectionKind } from "./model";
 
 export interface NotionReport {
@@ -44,14 +45,28 @@ export interface NotionOptions {
 
 const ID = /\s?[0-9a-f]{32}$/i;
 const PAGE = /[\s/][0-9a-f]{32}\.md$/i;
-const LINK = /(!?)\[((?:\\.|[^\]\\])*)\]\(((?:[^()\s]|\([^()]*\))+)\)/g;
-const LINK_LINE = /^\s*(?:(?:[-*]|\d+\.)\s+)?\[((?:\\.|[^\]\\])*)\]\(((?:[^()\s]|\([^()]*\))+)\)\s*$/;
+/** The words of a link; they can have brackets, or a link of their own, inside. */
+const WORDS = "((?:\\\\.|[^\\[\\]\\\\]|\\[(?:\\\\.|[^\\[\\]\\\\])*\\](?:\\([^()\\s]*\\))?)*)";
+const LINK = new RegExp(`(!?)\\[${WORDS}\\]\\(((?:[^()\\s]|\\([^()]*\\))+)\\)`, "g");
+const LINK_LINE = new RegExp(`^(\\s*)(?:(?:[-*]|\\d+\\.)\\s+(?:\\[[ xX]\\]\\s+)?)?\\[${WORDS}\\]\\(((?:[^()\\s]|\\([^()]*\\))+)\\)(.*)$`);
+const NOTION_URL = /^https:\/\/(?:www\.|[\w-]+\.)?notion\.(?:so|site|com)\/\S*[0-9a-f]{32}(?:[?#]\S*)?$/i;
+/** Stands, on a line of its own, for a subpage. */
+const MARK = "\uE000";
 const ICON = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u{1F3FB}-\u{1F3FF}]|\u200D|\uFE0F|\u20E3)+(?:\s+|$)/u;
 const PICTURE = /\.(png|jpe?g|gif|webp|svg|bmp|tiff?|heic|avif)$/i;
 
 /** Names of pages where writers keep what is not in the book. */
 const SIDE_NOTE =
   /^(?:the |my |las? |los |el |mis? )?(?:main |story |book |plot )?(?:characters?|character (?:sheets?|profiles?|bible)|cast|locations?|places|settings?|world ?building|world|research|sources|ideas?|brainstorm(?:ing)?|notes?|outlines?|time ?lines?|to[- ]?dos?|to[- ]?do list|tasks?|progress|word count(?: tracker)?|tracker|moodboard|inspiration|marketing|personajes?|fichas(?: de personajes?)?|lugares|localizaciones|escenarios|ambientaci[oó]n|mundo|investigaci[oó]n|documentaci[oó]n|fuentes|notas|esquemas?|escaleta|trama|cronolog[ií]a|l[ií]nea de tiempo|tareas|pendientes|progreso|inspiraci[oó]n|figuren|charaktere|orte|recherche|ideen|notizen|personnages|lieux|recherches?|id[ée]es|personagens|locais|pesquisa|ideias)$/i;
+
+/** Names of pages and headings that hold the book and are not a part of it. */
+const HOLDER =
+  /^(?:the |my |el |la |los |mi )?(?:(?:first |final |rough )?(?:manuscript|draft)(?: \d+)?|chapters?|text|book|novel|story|contents?|table of contents|scenes?|manuscrito|cap[ií]tulos?|(?:primer )?borrador(?: \d+)?|texto|libro|novela|contenido|[ií]ndice|escenas?|manuskript|kapitel|manuscrit|chapitres?)$/i;
+const FRONT_NAME = /^(?:front ?matter|preliminares|p[aá]ginas iniciales)$/i;
+const BACK_NAME = /^(?:back ?matter|end ?matter|parte final|p[aá]ginas finales)$/i;
+
+/** Text between the chapters longer than this is a chapter of its own. */
+const SHORT = 60;
 
 interface Node {
   kind: "page" | "db";
@@ -211,7 +226,7 @@ async function readTree(files: ImportFiles, find: ReturnType<typeof finder>): Pr
     const all: Node[] = [];
     outsideCode(n.text, (l) => {
       const line = LINK_LINE.exec(l);
-      const sub = line && at.get(find(line[2], n.path) ?? "");
+      const sub = line && at.get(find(line[3], n.path) ?? "");
       if (sub && sub !== n) lines.add(sub);
       for (const m of l.matchAll(LINK)) {
         const to = at.get(find(m[3], n.path) ?? "");
@@ -278,59 +293,62 @@ function inRowOrder(db: Node): Node[] {
 class Cleaner {
   readonly report: NotionReport = { pages: 0, databases: [], properties: 0, missing: [], images: 0, imagesNoAlt: 0, unsupportedImages: 0, sideNotes: [] };
   readonly used = new Map<string, string>();
+  private readonly taken = new Set<string>();
+  private readonly times = new Map<string, number>();
 
   constructor(
     private readonly find: ReturnType<typeof finder>,
     private readonly nodes: Map<string, Node>,
   ) {}
 
-  /** `keep` receives the lines that only link to a subpage; they are not text of the book. */
-  page(n: Node, keep?: (path: string) => string): string {
+  /** The page's text. A line that only links to one of its subpages becomes a MARK with the subpage's path. */
+  page(n: Node): string {
     this.report.pages++;
     let text = this.withoutProperties(n);
-    text = outsideCode(text, (l) => this.line(l, n, keep));
-    text = captions(quotes(text).replace(/(?:^>[ \t]*\n)+(?=\n|(?![\s\S]))/gm, ""));
-    return text.replace(/\n{3,}/g, "\n\n").replace(/^\s*\n/, "").trim();
+    text = outsideCode(text, (l) => this.line(l, n));
+    text = captions(quotes(text).replace(/(?:^[ \t]*>+[ \t]*\n)+(?=\n|(?![\s\S]))/gm, ""));
+    return text.replace(/\n{3,}/g, "\n\n").replace(/^\s*\n/, "").trimEnd();
   }
 
   /** "Status: Draft" lines that Notion writes at the start of a row's page. */
   private withoutProperties(n: Node): string {
     if (n.parent?.kind !== "db") return n.text;
     const columns = new Set(n.parent.columns.slice(1).map(key));
-    const lines = n.text.replace(/^\s*\n/, "").split("\n");
-    let end = 0;
-    while (end < lines.length) {
-      const m = /^([^:]+):(?:\s|$)/.exec(lines[end]);
-      if (!m || !columns.has(key(m[1].trim()))) break;
-      end++;
-    }
-    if (end) this.report.properties++;
-    return lines.slice(end).join("\n");
+    const lines = n.text.replace(/^(?:\s*\n)+/, "").split("\n");
+    const first = /^([^:]+):(?:\s|$)/.exec(lines[0]);
+    if (!first || !columns.has(key(first[1].trim()))) return n.text;
+    this.report.properties++;
+    // They end at the first blank line; a value can have line breaks.
+    const end = lines.findIndex((l) => !l.trim());
+    return end < 0 ? "" : lines.slice(end).join("\n");
   }
 
-  private line(l: string, n: Node, keep?: (path: string) => string): string {
+  private line(l: string, n: Node): string {
     const alone = LINK_LINE.exec(l);
     if (alone) {
-      const path = this.find(alone[2], n.path);
-      const page = path && this.nodes.get(path);
-      if (page) {
-        // A link to one of its own subpages is the list of chapters; any other is a mention and keeps its words.
-        if (keep) return keep(page.path);
-        if (page.parent === n) return "";
-      } else if (!path && (/^https:\/\/(?:www\.)?notion\.(?:so|site|com)\/\S*[0-9a-f]{32}(?:\?\S*)?$/i.test(alone[2]) || /[0-9a-f]{32}\.(?:md|csv)$/i.test(alone[2]))) {
-        this.report.missing.push(withoutIcon(alone[1].replace(/\\(.)/g, "$1")));
+      const [, indent, name, href, after] = alone;
+      const path = this.find(href, n.path);
+      const page = path ? this.nodes.get(path) : undefined;
+      // "[Chapter 3](…) - needs an edit": the words stay, in that chapter.
+      if (page && page.parent === n) return `${indent}${MARK}${page.path}${after.trim() ? `\n\n${this.words(after.trim(), n)}` : ""}`;
+      if (!path && !after.trim() && (NOTION_URL.test(href) || /[0-9a-f]{32}\.(?:md|csv)$/i.test(href))) {
+        this.report.missing.push(withoutIcon(name.replace(/\\(.)/g, "$1")));
         return "";
       }
     }
+    return this.words(l, n);
+  }
+
+  private words(l: string, n: Node): string {
     return l
       .replace(/<img\s[^>]*notion\.so\/icons\/[^>]*>/gi, "")
       .replace(/^\s*<\/?details[^>]*>\s*$/i, "")
       .replace(/<\/?summary[^>]*>/gi, "")
       .replace(LINK, (all, bang: string, words: string, href: string) => {
         const path = this.find(href, n.path);
-        if (bang) return path ? this.picture(path, words) : all;
-        // A link to a file of the export would lead nowhere from a book.
-        return path || /[0-9a-f]{32}\.(?:md|csv|html)$/i.test(href) ? words : all;
+        if (bang) return path ? this.picture(path, words.replace(LINK, "$2")) : all;
+        // A link to a page of Notion, in the export or not, would lead nowhere from a book.
+        return path || NOTION_URL.test(href) || /[0-9a-f]{32}\.(?:md|csv|html)$/i.test(href) ? words : all;
       });
   }
 
@@ -343,9 +361,12 @@ class Cleaner {
     if (!name) {
       // Every page of an export can have its own "image.png".
       const [base, ext] = [stem(fileOf(path)).normalize("NFC").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "") || "image", /\.png$/i.test(path) ? "png" : "jpg"];
-      const taken = new Set([...this.used.values()].map((x) => x.toLowerCase()));
       name = `${base}.${ext}`;
-      for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${base}-${i}.${ext}`;
+      const first = name.toLowerCase();
+      let i = this.times.get(first) ?? 1;
+      while (this.taken.has(name.toLowerCase())) name = `${base}-${++i}.${ext}`;
+      this.times.set(first, i);
+      this.taken.add(name.toLowerCase());
       this.used.set(path, name);
       this.report.images++;
     }
@@ -356,34 +377,36 @@ class Cleaner {
   }
 }
 
-/** Callouts come as <aside> … </aside>, with their icon first: they become quotes. */
+/** Callouts come as <aside> … </aside>, with their icon first: they become quotes, one inside another if need be. */
 function quotes(text: string): string {
-  let inside = false;
+  let depth = 0;
+  let indent = "";
   let first = false;
   return outsideCode(text, (l) => {
     let s = l;
-    const open = /^\s*<aside>/i.exec(s);
-    if (open && !inside) {
-      inside = true;
+    const open = /^(\s*)<aside>/i.exec(s);
+    if (open) {
+      if (!depth) indent = open[1];
+      depth++;
       first = true;
       s = s.slice(open[0].length);
-      if (!s.trim()) return "";
+      if (!s.trim()) return depth > 1 ? `${indent}${">".repeat(depth - 1)}` : "";
     }
-    if (!inside) return l;
+    if (!depth) return l;
+    const inside = depth;
     const close = /<\/aside>\s*$/i.exec(s);
     if (close) {
-      inside = false;
+      depth--;
       s = s.slice(0, close.index);
-      if (!s.trim()) return "";
+      if (!s.trim()) return depth ? `${indent}${">".repeat(depth)}` : "";
     }
     if (first) {
-      if (!s.trim()) return "";
       s = s.trimStart().replace(ICON, "");
       // The icon can be alone on its line.
-      if (!s.trim()) return "";
+      if (!s.trim()) return inside > 1 ? `${indent}${">".repeat(inside - 1)}` : "";
       first = false;
-    }
-    return s.trim() ? `> ${s}` : ">";
+    } else if (s.startsWith(indent)) s = s.slice(indent.length);
+    return `${indent}${">".repeat(inside)}${s.trim() ? ` ${s}` : ""}`;
   });
 }
 
@@ -395,6 +418,12 @@ function captions(text: string): string {
 }
 
 const hasContent = (text: string): boolean => countWords(text) > 0 || /!\[/.test(text);
+
+const isMark = (l: string): boolean => l.trimStart().startsWith(MARK);
+const withoutMarks = (text: string): string => text.split("\n").filter((l) => !isMark(l)).join("\n");
+
+/** What the pages after the last chapter are called in the book, by language. */
+const closingTitle = (language: string): string => (/^es\b/i.test(language) ? "Páginas finales" : "Closing Pages");
 
 /** The pages of a Notion export as books: one for each page at the top that has subpages. */
 export async function notionToProjects(files: ImportFiles, opts: NotionOptions): Promise<NotionResult> {
@@ -410,10 +439,7 @@ export async function notionToProjects(files: ImportFiles, opts: NotionOptions):
   const language = opts.language ?? "en";
 
   const written = (n: Node): boolean => hasContent(withoutLinks(n)) || n.children.some(written);
-  const withoutLinks = (n: Node): string => {
-    const c = new Cleaner(find, every);
-    return c.page(n, () => "");
-  };
+  const withoutLinks = (n: Node): string => withoutMarks(new Cleaner(find, every).page(n));
 
   /** Drop what has nothing for a book: tables whose rows are empty pages, and pages with neither name nor text. */
   const prune = (n: Node): void => {
@@ -432,7 +458,7 @@ export async function notionToProjects(files: ImportFiles, opts: NotionOptions):
   const loose: Node[] = [];
   for (let root of roots) {
     // "Writing" with nothing but "My novel" inside: the book is the inner one.
-    while (root.children.length === 1 && root.children[0].children.length && !hasContent(withoutLinks(root))) root = root.children[0];
+    while (root.children.length === 1 && root.children[0].children.length && !hasContent(withoutLinks(root)) && !PART_TITLE.test(root.children[0].title)) root = root.children[0];
     if (root.children.length) books.push(root);
     else if (root.kind === "db") {
       if (root.title) cleaner.report.databases.push(root.title);
@@ -444,83 +470,185 @@ export async function notionToProjects(files: ImportFiles, opts: NotionOptions):
   const projects: Project[] = [];
   const assetsOf = async (text: string): Promise<ProjectAsset[]> => {
     const out: ProjectAsset[] = [];
+    const named = new Set([...text.matchAll(/\]\(([^()\s]+)/g)].map((m) => m[1]));
     for (const [path, name] of cleaner.used)
-      if (text.includes(`](${name}`)) out.push({ name, mime: name.endsWith(".png") ? "image/png" : "image/jpeg", data: await files.bytes(path) });
+      if (named.has(name)) out.push({ name, mime: name.endsWith(".png") ? "image/png" : "image/jpeg", data: await files.bytes(path) });
     return out;
   };
 
   for (const root of loose) {
-    const { chapters, sections } = onePage(root.title, cleaner.page(root), language);
+    const { chapters, sections } = onePage(root.title, withoutMarks(cleaner.page(root)).trim(), language);
     projects.push(projectFromImport({ title: root.title, chapters, sections, notes: [], assets: await assetsOf(chapters.map((c) => c.body).join("\n")) }, { id: opts.newId(), now: opts.now, language }));
   }
 
   for (const root of books) {
-    const chapters: ProjectChapter[] = [];
-    const lists: Record<SectionKind, string[]> = { front: [], body: [], back: [] };
-    const add = (title: string, body: string, kind?: string, place?: SectionKind): void => {
-      const id = `c${chapters.length + 1}`;
-      const c = classify(title);
-      chapters.push({ id, title: title || "Untitled", body, ...((kind ?? c.section) ? { kind: kind ?? c.section } : {}) });
-      lists[place ?? c.kind].push(id);
-    };
-
     const side = root.children.filter((c) => SIDE_NOTE.test(c.title));
     const chosen = side.length < root.children.length ? side : [];
     cleaner.report.sideNotes.push(...chosen.map((c) => c.title));
-    const kids = opts.withoutSideNotes ? root.children.filter((c) => !chosen.includes(c)) : root.children;
-
-    const intro: string[] = [];
-    const before = new Map<Node, string>();
-    if (root.kind === "page" && root.path) {
-      const marks = cleaner.page(root, (path) => `\uE000${path}`);
-      for (const block of blocksOf(marks)) {
-        const heads = block.paths.map((p) => kids.find((k) => k.path === p)).filter((k): k is Node => !!k);
-        // A heading that only announces subpages is the title of a part ("Part one") or of the list ("Chapters").
-        if (block.heading && !block.text.trim() && block.paths.length) {
-          if (heads.length) before.set(heads[0], block.heading);
-        } else intro.push([block.heading ? `## ${block.heading}` : "", block.text.trim()].filter(Boolean).join("\n\n"));
-      }
-    }
-    const opening = intro.filter(Boolean).join("\n\n");
-    if (hasContent(opening)) add(openingTitle(language), opening, undefined, "front");
-
-    const parts = before.size >= 2 || [...before.values()].some((h) => PART_TITLE.test(h));
-    for (const kid of kids) {
-      const part = before.get(kid);
-      if (parts && part) add(part, "", "part", "body");
-      const text = kid.kind === "page" ? cleaner.page(kid) : "";
-      const inner = kid.children.flatMap((c) => (c.kind === "db" ? c.children : [c]));
-      if (!inner.length) {
-        add(kid.title, underTitle(text));
-        continue;
-      }
-      const texts = inner.map((c) => merged(c, cleaner));
-      const words = texts.reduce((n, t) => n + countWords(t), 0);
-      if (countWords(text) > words / 10 && hasContent(text)) {
-        // A chapter with scenes as subpages.
-        add(kid.title, [underTitle(text), ...inner.map((c, i) => `## ${c.title}\n\n${countHeadings(texts[i], 1) ? lower(texts[i], 2) : lower(texts[i], 1)}`.trim())].join("\n\n"));
-        continue;
-      }
-      // The only database of the page is the list of chapters, not a part of the book.
-      const wrapper = kid.kind === "db" && kids.length === 1;
-      if (hasContent(text)) add(kid.title, underTitle(text));
-      else if (!wrapper) add(kid.title, "", "part", "body");
-      inner.forEach((c, i) => add(c.title, underTitle(texts[i])));
-    }
-
-    const sections = (["front", "body", "back"] as SectionKind[]).filter((k) => lists[k].length).map((kind) => ({ kind, chapterIds: lists[kind] }));
+    if (opts.withoutSideNotes) root.children = root.children.filter((c) => !chosen.includes(c));
+    const { chapters, sections } = new Binder(cleaner, language).bind(root);
     projects.push(projectFromImport({ title: root.title, chapters, sections, notes: [], assets: await assetsOf(chapters.map((c) => c.body).join("\n")) }, { id: opts.newId(), now: opts.now, language }));
   }
   return { projects, report: cleaner.report };
 }
 
-/** A page and everything below it as one text. */
-function merged(n: Node, cleaner: Cleaner): string {
-  const text = n.kind === "page" ? cleaner.page(n) : "";
-  const inner = n.children.flatMap((c) => (c.kind === "db" ? c.children : [c]));
-  if (!inner.length) return text;
-  return [underTitle(text), ...inner.map((c) => `## ${c.title}\n\n${lower(underTitle(merged(c, cleaner)), 1)}`.trim())].filter(Boolean).join("\n\n");
+type Item = { kind: "text"; text: string } | { kind: "heading"; text: string; level: number } | { kind: "page"; path: string };
+
+/** What a page that holds other pages has, in order: text, headings and its subpages. */
+function itemsOf(text: string): Item[] {
+  const items: Item[] = [];
+  const lines = text.split("\n");
+  const nextFilled = (i: number): string => lines.slice(i + 1).find((l) => l.trim()) ?? "";
+  let at = -1;
+  outsideCode(text, (l) => {
+    at++;
+    const heading = /^(#{1,6})\s+(.+?)\s*$/.exec(l);
+    // A toggle or a list item with subpages indented under it is a heading too.
+    const toggle = /^(\s*)[-*]\s+(?:\[[ xX]\]\s+)?(.+?)\s*$/.exec(l);
+    const next = toggle ? nextFilled(at) : "";
+    const last = items[items.length - 1];
+    if (isMark(l)) items.push({ kind: "page", path: l.trim().slice(1) });
+    else if (heading) items.push({ kind: "heading", text: plainTitle(heading[2]), level: heading[1].length });
+    else if (toggle && isMark(next) && next.search(/\S/) > toggle[1].length) items.push({ kind: "heading", text: plainTitle(toggle[2]), level: 7 });
+    else if (last?.kind === "text") last.text += `\n${l}`;
+    else items.push({ kind: "text", text: l });
+    return l;
+  });
+  return items;
 }
+
+const plainTitle = (s: string): string => withoutIcon(s.replace(/^(\*{1,3})([^*]+)\1$/, "$2"));
+
+/** A piece of text without the dividers and blank lines around it. */
+const trimmed = (text: string): string => text.replace(/^(?:[ \t]*(?:-{3,}|\*{3,})?[ \t]*(?:\n|$))+/, "").replace(/(?:\n[ \t]*(?:-{3,}|\*{3,})?[ \t]*)+$/, "").trimEnd();
+
+/** Puts the pages of a book one after another as parts and chapters. */
+class Binder {
+  private readonly chapters: ProjectChapter[] = [];
+  private readonly lists: Record<SectionKind, string[]> = { front: [], body: [], back: [] };
+  /** Text met before the page it introduces. */
+  private waiting: string[] = [];
+
+  constructor(
+    private readonly cleaner: Cleaner,
+    private readonly language: string,
+  ) {}
+
+  bind(root: Node): { chapters: ProjectChapter[]; sections: Project["sections"] } {
+    this.holder(root, undefined, true);
+    const sections = (["front", "body", "back"] as SectionKind[]).filter((k) => this.lists[k].length).map((kind) => ({ kind, chapterIds: this.lists[kind] }));
+    return { chapters: this.chapters, sections };
+  }
+
+  private add(title: string, body: string, place?: SectionKind, part = false): void {
+    const id = `c${this.chapters.length + 1}`;
+    const c = classify(title);
+    const kind = part ? "part" : c.section;
+    const text = part ? "" : [...this.waiting.splice(0), body].filter(Boolean).join("\n\n");
+    this.chapters.push({ id, title: title || "Untitled", body: text, ...(kind ? { kind } : {}) });
+    this.lists[part ? "body" : (place ?? c.kind)].push(id);
+  }
+
+  private page(n: Node, place?: SectionKind): void {
+    if (n.kind === "page" && !n.children.length) this.add(n.title, underTitle(trimmedStart(withoutMarks(this.cleaner.page(n)))), place);
+    else if (this.isChapter(n)) this.add(n.title, this.merged(n), place);
+    else this.holder(n, place, false);
+  }
+
+  /** Whether the subpages of a page are its scenes: "Chapter 3", or a page that says as much as they do. */
+  private isChapter(n: Node): boolean {
+    if (n.kind === "db" || HOLDER.test(n.title) || FRONT_NAME.test(n.title) || BACK_NAME.test(n.title) || PART_TITLE.test(n.title)) return false;
+    if (chapterLine(n.title)) return true;
+    if (n.children.some((c) => c.children.length)) return false;
+    const own = countWords(n.text.replace(LINK, ""));
+    return own > 0 && own >= n.children.reduce((sum, c) => sum + countWords(c.text), 0) / n.children.length;
+  }
+
+  /** A page or a database whose subpages are chapters. */
+  private holder(n: Node, inherited: SectionKind | undefined, root: boolean): void {
+    let place = FRONT_NAME.test(n.title) ? "front" : BACK_NAME.test(n.title) ? "back" : inherited;
+    const base = place;
+    const silent = root || !!place || HOLDER.test(n.title);
+    if (!silent) this.add(n.title, "", undefined, true);
+
+    const items = n.kind === "page" && n.path ? itemsOf(this.cleaner.page(n)) : [];
+    const lastPage = items.map((i) => i.kind).lastIndexOf("page");
+    // Subpages without a line of their own go after the ones that have it.
+    const listed = new Set(items.flatMap((i) => (i.kind === "page" ? [i.path] : [])));
+    items.splice(lastPage < 0 ? items.length : lastPage + 1, 0, ...n.children.filter((c) => !listed.has(c.path)).map((c): Item => ({ kind: "page", path: c.path })));
+
+    const kids = new Map(n.children.map((c) => [c.path, c]));
+    const total = items.filter((i) => i.kind === "page").length;
+    const seen = this.chapters.length;
+    let title = silent ? "" : n.title;
+    let text: string[] = [];
+    let started = false;
+    const flush = (end: boolean): void => {
+      const body = trimmed(text.join("\n\n"));
+      text = [];
+      if (!hasContent(body)) return;
+      if (root && !started) this.add(openingTitle(this.language), body, "front");
+      else if (end && root) this.add(closingTitle(this.language), body, "back");
+      else if (end && this.chapters.length > seen) {
+        const last = this.chapters[this.chapters.length - 1];
+        last.body = `${last.body}\n\n${body}`.trim();
+      } else if (title && countWords(body) > SHORT) this.add(title, body, place);
+      else this.waiting.push(body);
+    };
+    items.forEach((item, i) => {
+      if (item.kind === "text") text.push(item.text.trim());
+      else if (item.kind === "heading") {
+        const next = items.findIndex((x, k) => k > i && x.kind === "heading" && x.level <= item.level);
+        const under = items.slice(i + 1, next < 0 ? items.length : next).filter((x) => x.kind === "page");
+        if (!under.length) {
+          text.push(`## ${item.text}`);
+          return;
+        }
+        flush(false);
+        started = true;
+        place = FRONT_NAME.test(item.text) ? "front" : BACK_NAME.test(item.text) ? "back" : base;
+        title = "";
+        // A heading over every subpage is the name of the list; one over pages that are left out has nothing to open.
+        const named = place === base && !HOLDER.test(item.text) && (under.length < total || PART_TITLE.test(item.text));
+        if (named && under.some((x) => x.kind === "page" && kids.has(x.path))) {
+          title = item.text;
+          this.add(title, "", undefined, true);
+        }
+      } else {
+        const kid = kids.get(item.path);
+        if (!kid) return;
+        flush(false);
+        started = true;
+        title = "";
+        this.page(kid, place);
+        kids.delete(item.path);
+      }
+    });
+    flush(true);
+    // Nothing follows what was waiting: it closes the book.
+    if (root && this.waiting.length) this.add(closingTitle(this.language), "", "back");
+  }
+
+  /** A page with its subpages as sections, each one where its link was. */
+  private merged(n: Node): string {
+    const kids = new Map(n.children.map((c) => [c.path, c]));
+    const section = (c: Node): string => {
+      kids.delete(c.path);
+      return `## ${c.title}\n\n${lower(this.merged(c), 1)}`.trim();
+    };
+    const text = underTitle(n.kind === "page" ? this.cleaner.page(n) : "")
+      .split("\n")
+      .map((l) => {
+        if (!isMark(l)) return l;
+        const c = kids.get(l.trim().slice(1));
+        return c ? `\n${section(c)}\n` : "";
+      })
+      .join("\n");
+    return trimmedStart([text, ...[...kids.values()].map(section)].join("\n\n").replace(/\n{3,}/g, "\n\n")).trimEnd();
+  }
+}
+
+const trimmedStart = (text: string): string => text.replace(/^(?:[ \t]*\n)+/, "");
 
 /** A whole book written on one page: split at its headings, like any other text. */
 function onePage(title: string, text: string, language: string): { chapters: ProjectChapter[]; sections: Project["sections"] } {
@@ -538,18 +666,4 @@ function onePage(title: string, text: string, language: string): { chapters: Pro
   const front = rest.find((s) => s.kind === "front");
   if (front) front.chapterIds.unshift(first.id);
   return { chapters: chapters.map((c) => (c === first ? { id: c.id, title: openingTitle(language), body: c.body } : c)), sections: front ? rest : [{ kind: "front", chapterIds: [first.id] }, ...rest] };
-}
-
-/** The text of the top page cut at its headings, with the subpages listed under each one. */
-function blocksOf(text: string): { heading: string; text: string; paths: string[] }[] {
-  const out = [{ heading: "", text: "", paths: [] as string[] }];
-  outsideCode(text, (l) => {
-    const last = out[out.length - 1];
-    const h = /^#{1,3}\s+(.+?)\s*$/.exec(l);
-    if (h) out.push({ heading: withoutIcon(h[1].replace(/^(\*{1,3})([^*]+)\1$/, "$2")), text: "", paths: [] });
-    else if (l.startsWith("\uE000")) last.paths.push(l.slice(1));
-    else last.text += `${l}\n`;
-    return l;
-  });
-  return out;
 }

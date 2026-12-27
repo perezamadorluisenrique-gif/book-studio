@@ -358,7 +358,7 @@ export const KO: Record<Key, string> = {
   "notion.html": "Notion에서 Markdown & CSV 형식으로 다시 내보내세요. 이 파일은 HTML입니다. Notion에서 ··· → 내보내기 → 형식을 Markdown & CSV로 고르고 하위 페이지를 포함하세요.",
   "imp.n.htmlOk": "확인",
   "imp.n.pages.one": "✓ Notion 페이지 {n}개를 읽었습니다.",
-  "imp.n.pages.other": "✓ Notion 페이지 {n}개를 읽었습니다. 장은 페이지의 링크 순서를 따릅니다.",
+  "imp.n.pages.other": "✓ Notion 페이지 {n}개를 읽었습니다. 책은 Notion에서의 순서를 그대로 따릅니다.",
   "imp.n.missing.one": "링크는 있지만 이 파일에 없는 하위 페이지가 {n}개 있습니다: {names}. 책에 넣으려면 하위 페이지를 포함해 다시 내보내세요.",
   "imp.n.missing.other": "링크는 있지만 이 파일에 없는 하위 페이지가 {n}개 있습니다: {names}. 책에 넣으려면 하위 페이지를 포함해 다시 내보내세요.",
   "imp.n.databases.one": "행 안에 본문이 없어 표 {n}개를 제외했습니다: {names}.",

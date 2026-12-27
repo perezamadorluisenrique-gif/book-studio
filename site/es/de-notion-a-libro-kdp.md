@@ -17,12 +17,14 @@ Notion es un buen sitio para escribir un libro y malo para imprimirlo: su PDF so
 
 ## 1. Pon tus capítulos en orden en una página
 
-Usa una página de Notion para el libro, con una subpágina por capítulo. El libro sigue el orden de esas subpáginas en la página, de arriba abajo. Dos cosas útiles:
+Usa una página de Notion para el libro, con una subpágina por capítulo. El libro sigue el orden de esas subpáginas en la página, de arriba abajo. Conviene saber:
 
 - Los títulos que pongas encima de un grupo de capítulos («Primera parte», «Segunda parte») se convierten en las partes del libro.
-- También sirven los capítulos guardados en una base de datos. Siguen el orden de su tabla, y los títulos con número («Capítulo 3») se ponen siempre en orden numérico.
+- También sirven los capítulos guardados en una base de datos. Siguen el orden de su tabla; si sus títulos llevan números que no se repiten («Capítulo 1», «Capítulo 2»…), van en orden numérico.
+- Las subpáginas de «Capítulo 3», o de una página con tanto texto como ellas, pasan a ser secciones de ese capítulo.
+- El texto que escribiste en la página del libro encima de los capítulos va a las páginas iniciales; el que está debajo, al final del libro.
 
-Si escribiste el libro en una sola página larga, también funciona: cada título grande empieza un capítulo.
+Si escribiste el libro en una sola página larga, también funciona: cada «Título 1» empieza un capítulo.
 
 ## 2. Exporta como Markdown y CSV
 
@@ -34,7 +36,7 @@ La primera pantalla tiene una zona para soltarlo. Si algunas páginas parecen no
 
 ## 4. Revisa el informe
 
-Book Studio quita los códigos largos que Notion añade a los nombres y a los enlaces. Conserva títulos, negrita, cursiva, listas, citas, tablas, enlaces a la web e imágenes PNG o JPG con su pie. Los avisos destacados pasan a ser citas. Los iconos de las páginas y las propiedades (estado, fechas, etiquetas) no se imprimen. El informe nombra lo que se quedó fuera: las bases de datos cuyas filas no tienen texto y las subpáginas enlazadas que no vienen en el archivo.
+Book Studio quita los códigos largos que Notion añade a los nombres y a los enlaces. Conserva títulos, negrita, cursiva, listas, citas, tablas, enlaces a la web e imágenes PNG o JPG con su pie. Las imágenes de otros formatos se quedan fuera y se cuentan. Los avisos destacados pasan a ser citas. Los iconos de las páginas y las propiedades (estado, fechas, etiquetas) no se imprimen. El informe nombra lo que se quedó fuera: las bases de datos cuyas filas no tienen texto y las páginas enlazadas que no vienen en el archivo.
 
 Después mira la lista de capítulos. Ahí puedes cambiarles el nombre, el orden o borrar los que sobren.
 

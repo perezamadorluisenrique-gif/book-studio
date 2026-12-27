@@ -358,7 +358,7 @@ export const FR: Record<Key, string> = {
   "notion.html": "Exportez de nouveau depuis Notion en Markdown & CSV : ce fichier est en HTML. Dans Notion : ··· → Exporter → Format : Markdown & CSV, avec les sous-pages.",
   "imp.n.htmlOk": "Compris",
   "imp.n.pages.one": "✓ {n} page Notion lue.",
-  "imp.n.pages.other": "✓ {n} pages Notion lues. Les chapitres suivent l’ordre des liens de votre page.",
+  "imp.n.pages.other": "✓ {n} pages Notion lues. Le livre garde leur ordre dans Notion.",
   "imp.n.missing.one": "{n} sous-page est liée mais absente de ce fichier : {names}. Pour l’avoir dans le livre, exportez de nouveau avec les sous-pages.",
   "imp.n.missing.other": "{n} sous-pages sont liées mais absentes de ce fichier : {names}. Pour les avoir dans le livre, exportez de nouveau avec les sous-pages.",
   "imp.n.databases.one": "{n} tableau a été omis car ses lignes ne contiennent aucun texte : {names}.",
