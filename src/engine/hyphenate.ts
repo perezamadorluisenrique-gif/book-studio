@@ -101,3 +101,10 @@ function okInSpanish(word: string, at: number): boolean {
   if (right.length === 1 && VOWELS.test(right)) return false;
   return !ES_TABOO.has(left.toLowerCase()) && !ES_TABOO.has(right.toLowerCase());
 }
+
+/** The hyphenators a book is laid out with: its own language's, and its translation's in a bilingual edition. */
+export async function hyphenatorsOf(book: { meta: { language: string }; settings: { hyphenate: boolean }; translation?: { book: { meta: { language: string } } } }): Promise<{ hyphenator: Hyphenator | null; translationHyphenator: Hyphenator | null }> {
+  if (!book.settings.hyphenate) return { hyphenator: null, translationHyphenator: null };
+  const [hyphenator, translationHyphenator] = await Promise.all([loadHyphenator(book.meta.language), book.translation ? loadHyphenator(book.translation.book.meta.language) : null]);
+  return { hyphenator, translationHyphenator };
+}

@@ -797,6 +797,7 @@ export const ZH: Record<Key, string> = {
   "obs.feature.index": "带页码的书末索引，双栏排版",
   "obs.feature.editions": "一本书的多个版本（平装、大字版等）一次导出",
   "obs.feature.boxSets": "由多本书组成的套装合集",
+  "obs.feature.bilingual": "双语版：原文与译文左右对照排版，逐段对齐",
   "obs.feature.accessiblePack": "无障碍 EPUB 套件：图片说明审查、合规声明和报告",
   "obs.set.folder": "导出文件夹",
   "obs.set.folderDesc": "导出的书籍和报告保存在此仓库文件夹中。",

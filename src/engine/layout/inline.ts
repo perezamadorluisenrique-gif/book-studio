@@ -237,12 +237,12 @@ export class ParagraphSetter {
    * The same justified paragraph set in exactly `lines` lines, for the page builder to try; `null` when that
    * can't be done. The returned function shares the paragraph's items between calls.
    */
-  variants(inlines: Inline[], base: RunStyle, opts: SetOptions): (lines: number) => SetParagraph | null {
+  variants(inlines: Inline[], base: RunStyle, opts: SetOptions): (lines: number, tolerance?: number) => SetParagraph | null {
     type Prep = ReturnType<ParagraphSetter["prepare"]> & { items: Item[]; natural: number; stretch: number; shrink: number; slack: number; forced: boolean };
     let prep: Prep | null = null;
     // Called right after `set` for the same paragraph: what `set` prepared is still good.
     const shared = this.last && this.last.inlines === inlines && this.last.base === base && this.last.opts === opts ? this.last.prep : null;
-    return (lines) => {
+    return (lines, tolerance = VARIANT_TOLERANCE) => {
       if (!prep) {
         const p = shared ?? this.prepare(inlines, base, opts);
         const items = p.ragged ? [] : p.build(true);
@@ -273,10 +273,10 @@ export class ParagraphSetter {
         let room = 0;
         for (let k = 0; k < lines - 1; k++) room += lineWidth(k);
         // Too little text to fill all the lines but the last, or too much to fit in all of them.
-        if (ready.natural + VARIANT_TOLERANCE * ready.stretch + lines * ready.slack < room) return null;
+        if (ready.natural + tolerance * ready.stretch + lines * ready.slack < room) return null;
         if (ready.natural - ready.shrink - lines * ready.slack > room + lineWidth(lines - 1)) return null;
       }
-      const r = breakParagraph(items, { ...common, tolerance: VARIANT_TOLERANCE, lineCount: lines });
+      const r = breakParagraph(items, { ...common, tolerance, lineCount: lines });
       if (!r) return null;
       return { lines: this.lines(items, r.breaks, lineWidth, indentFor, opts.align, !!opts.micro), dropCap, hyphenated: hyphens };
     };

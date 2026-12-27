@@ -129,6 +129,8 @@ export function partPage(fb: FlowBuilder, theme: Theme, part: Chapter, lang: str
 export interface TocLine {
   chapter: Chapter;
   folio: string;
+  /** The page facing it, where a bilingual edition has the translation. */
+  facing?: string;
 }
 
 /** The contents pages; folios may be placeholders on the first pass. */

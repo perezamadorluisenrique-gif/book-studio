@@ -28,7 +28,17 @@ export interface FlowEnv {
   images: Map<string, ImageAsset>;
   noteNumber: (id: string) => number | undefined;
   warn: (w: LayoutWarning) => void;
+  /** Where the baseline of a body line sits in its slot, when it is not the one of `bodySize` (facing pages of two sizes share one). */
+  baseline?: number;
+  /** Facing pages: a paragraph may be set several lines longer or shorter, to stand level with its translation. */
+  facing?: boolean;
 }
+
+/** On facing pages: how many lines a paragraph may gain or lose, and how much its type may grow or shrink for it, which the eye doesn't catch. */
+const FACING_LINES = 3;
+const FACING_SIZES = [1, 1.01, 1.02];
+/** How far its word spaces may open, against `VARIANT_TOLERANCE` on ordinary pages. */
+const FACING_TOLERANCE = 1.7;
 
 interface ParaState {
   noIndent: boolean;
@@ -53,7 +63,7 @@ export class FlowBuilder {
 
   constructor(private env: FlowEnv) {
     this.base = { family: env.theme.body.family, size: env.bodySize, oldstyle: env.theme.body.oldstyle, tracking: (env.theme.body.tracking ?? 0) * env.bodySize || undefined, boldForItalic: env.theme.easy || undefined };
-    this.baseline = Math.round(env.bodySize * 0.74 * 100) / 100;
+    this.baseline = env.baseline ?? Math.round(env.bodySize * 0.74 * 100) / 100;
   }
 
   get L(): number {
@@ -221,10 +231,11 @@ export class FlowBuilder {
     return { type: "box", height: total, draws, breakAfter: NO_BREAK };
   }
 
-  chapterBody(chapter: Chapter, opts: { dropCap: boolean }): VItem[] {
+  /** `marks`, when given, collects where each block of the chapter starts in the result. */
+  chapterBody(chapter: Chapter, opts: { dropCap: boolean; marks?: number[] }): VItem[] {
     const frame: Frame = { left: 0, width: this.env.width, base: this.base, nested: false };
     const state: ParaState = { noIndent: true, leadIn: this.env.theme.firstParagraph.leadInWords, dropCap: opts.dropCap && this.env.theme.firstParagraph.dropCap > 0 };
-    return this.blocks(chapter.blocks, frame, state);
+    return this.blocks(chapter.blocks, frame, state, opts.marks);
   }
 
   /** The endnotes for one chapter, under a subheading. */
@@ -298,7 +309,7 @@ export class FlowBuilder {
     return [...boxes, { type: "space", height: this.L * 0.5 }];
   }
 
-  private note(note: Note): VItem[] {
+  note(note: Note): VItem[] {
     const hang = this.env.bodySize * 1.8;
     const base: RunStyle = { ...this.base, size: this.env.bodySize * 0.92 };
     const frame: Frame = { left: hang, width: this.env.width - hang, base, nested: true };
@@ -313,11 +324,12 @@ export class FlowBuilder {
 
   // ── Blocks ─────────────────────────────────────────────────────
 
-  private blocks(blocks: Block[], frame: Frame, state: ParaState): VItem[] {
+  private blocks(blocks: Block[], frame: Frame, state: ParaState, marks?: number[]): VItem[] {
     const items: VItem[] = [];
     const L = this.L;
     const { theme } = this.env;
     blocks.forEach((b, idx) => {
+      marks?.push(items.length);
       switch (b.kind) {
         case "paragraph": {
           if (b.entry) {
@@ -344,18 +356,23 @@ export class FlowBuilder {
             // The page builder may ask for this paragraph in one line more or less to fill a page.
             const cache = new Map<number, VBox[] | null>();
             const variant = this.env.setter.variants(b.inlines, frame.base, setOpts);
-            boxes[0].group = {
-              size: boxes.length,
-              alt: (delta) => {
-                if (!cache.has(delta)) {
-                  const v = variant(set.lines.length + delta);
-                  const alt = v ? this.lineBoxes(v, lineOpts) : null;
-                  if (alt?.length) alt[0].group = { size: alt.length, alt: () => null, adjusted: true };
-                  cache.set(delta, alt?.length ? alt : null);
-                }
-                return cache.get(delta) ?? null;
-              },
+            const resize = (delta: number): SetParagraph | null => {
+              for (const size of FACING_SIZES) {
+                const v = this.env.setter.variants(b.inlines, { ...frame.base, size: frame.base.size * (delta > 0 ? size : 1 / size) }, setOpts)(set.lines.length + delta, FACING_TOLERANCE);
+                if (v) return v;
+              }
+              return null;
             };
+            const inLines = (delta: number): VBox[] | null => {
+              if (!cache.has(delta)) {
+                const v = this.env.facing ? resize(delta) : variant(set.lines.length + delta);
+                const alt = v ? this.lineBoxes(v, lineOpts) : null;
+                if (alt?.length) alt[0].group = this.env.facing && Math.abs(delta) < FACING_LINES ? { size: alt.length, alt: (more) => inLines(delta + more) } : { size: alt.length, alt: () => null, adjusted: true };
+                cache.set(delta, alt?.length ? alt : null);
+              }
+              return cache.get(delta) ?? null;
+            };
+            boxes[0].group = { size: boxes.length, alt: inLines };
           }
           items.push(...boxes);
           state.noIndent = !!state.flat;

@@ -797,6 +797,7 @@ export const JA: Record<Key, string> = {
   "obs.feature.index": "巻末の索引（ページ番号付き、2 段組）",
   "obs.feature.editions": "本の複数の版（ペーパーバック、大活字版など）を一度に書き出し",
   "obs.feature.boxSets": "複数の本をまとめたボックスセット",
+  "obs.feature.bilingual": "対訳版：原文と翻訳を見開きの左右に、段落ごとにそろえて配置",
   "obs.feature.accessiblePack": "アクセシブル EPUB キット：画像説明の確認、準拠の表示、レポート",
   "obs.set.folder": "書き出しフォルダー",
   "obs.set.folderDesc": "書き出した本とレポートは保管庫のこのフォルダーに保存されます。",

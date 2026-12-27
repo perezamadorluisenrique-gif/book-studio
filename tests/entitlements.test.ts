@@ -34,7 +34,7 @@ describe("entitlements", () => {
   });
 
   it("describes Pro by what it still adds", () => {
-    expect(Object.keys(PRO_FEATURES).sort()).toEqual(["accessiblePack", "boxSets", "editions", "index", "readers", "theme"]);
+    expect(Object.keys(PRO_FEATURES).sort()).toEqual(["accessiblePack", "bilingual", "boxSets", "editions", "index", "readers", "theme"]);
     expect(PRO_FEATURES.theme).toBe("Genre themes: Thriller, Romance, Fantasy and more");
   });
 });

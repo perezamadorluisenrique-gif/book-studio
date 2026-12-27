@@ -797,6 +797,7 @@ export const PTBR: Record<Key, string> = {
   "obs.feature.index": "Índice remissivo no fim do livro com números de página, em duas colunas",
   "obs.feature.editions": "Várias edições de um livro (brochura, letra grande…) exportadas de uma vez",
   "obs.feature.boxSets": "Coletâneas que reúnem vários livros",
+  "obs.feature.bilingual": "Edições bilíngues: o original e a tradução em páginas opostas, alinhados parágrafo a parágrafo",
   "obs.feature.accessiblePack": "Pacote de EPUB acessível: auditoria de descrições de imagens, declaração de conformidade e relatório",
   "obs.set.folder": "Pasta de exportação",
   "obs.set.folderDesc": "Livros e relatórios exportados são salvos nesta pasta do cofre.",
