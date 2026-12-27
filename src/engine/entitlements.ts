@@ -7,7 +7,7 @@
 // with its basic accessibility metadata; and the preview of everything. What an earlier
 // version let people do is never taken away; tests/entitlements.test.ts holds that line.
 // Pro: the genre themes (Thriller, Romance, Fantasy and the ones to come), box sets, the
-// back-of-book index, several editions at once, and the accessible-EPUB pack.
+// back-of-book index, several editions at once, bilingual editions, and the accessible-EPUB pack.
 
 import type { BookSettings } from "./model";
 import { FREE_TRIMS } from "./trims";
@@ -17,13 +17,13 @@ export type Plan = "free" | "pro";
 export const FREE_THEMES: readonly string[] = ["classic", "modern", "elegant", "nonfiction", "large-print", "literary", "minimal", "memoir", "textbook"];
 export { FREE_TRIMS };
 
-export type ProFeature = "theme" | "trim" | "accessiblePack" | "boxSets" | "largePrint" | "preflight" | "cover" | "footnotes" | "index" | "editions" | "kdpSheet" | "style";
+export type ProFeature = "theme" | "trim" | "accessiblePack" | "boxSets" | "largePrint" | "preflight" | "cover" | "footnotes" | "index" | "editions" | "kdpSheet" | "style" | "bilingual";
 
 /** Features that were Pro and are now free; they stay in the type so an old export blocker still reads right. */
 export const FREE_FEATURES: readonly ProFeature[] = ["trim", "largePrint", "preflight", "cover", "footnotes", "kdpSheet", "style"];
 
 /** What only Pro has. */
-export type PaidFeature = "theme" | "index" | "editions" | "boxSets" | "accessiblePack";
+export type PaidFeature = "theme" | "index" | "editions" | "boxSets" | "bilingual" | "accessiblePack";
 
 /** What Pro adds, for the license screens. */
 export const PRO_FEATURES: Record<PaidFeature, string> = {
@@ -31,6 +31,7 @@ export const PRO_FEATURES: Record<PaidFeature, string> = {
   index: "Back-of-book index with page numbers, set in two columns",
   editions: "Several editions of one book (paperback, large print, …) exported in one go",
   boxSets: "Box sets that combine several books",
+  bilingual: "Bilingual editions: the original and its translation on facing pages, matched paragraph by paragraph",
   accessiblePack: "Accessible EPUB pack: image-description audit, conformance claim and report",
 };
 
@@ -62,12 +63,13 @@ const FREE_THEMES_TEXT = "Free includes Classic, Modern, Elegant, Non-fiction, L
  * preview Pro themes and export a watermarked sample of them; only the clean
  * export needs Pro.
  */
-export function printBlockers(plan: Plan, settings: Pick<BookSettings, "theme" | "trim"> & Partial<Pick<BookSettings, "footnotes">>, opts: { boxSet?: boolean; index?: boolean } = {}): ExportBlocker[] {
+export function printBlockers(plan: Plan, settings: Pick<BookSettings, "theme" | "trim"> & Partial<Pick<BookSettings, "footnotes">>, opts: { boxSet?: boolean; index?: boolean; bilingual?: boolean } = {}): ExportBlocker[] {
   if (plan === "pro") return [];
   const out: ExportBlocker[] = [];
   if (!themeAllowed(plan, settings.theme)) out.push({ feature: "theme", message: `The ${settings.theme} theme is part of Book Studio Pro. ${FREE_THEMES_TEXT}` });
   if (opts.index) out.push({ feature: "index", message: "The back-of-book index is part of Book Studio Pro. Remove index-terms from the book note to export without it." });
   if (opts.boxSet) out.push({ feature: "boxSets", message: "Box sets are part of Book Studio Pro." });
+  if (opts.bilingual) out.push({ feature: "bilingual", message: "The bilingual edition is part of Book Studio Pro. Remove translation from the book note to export without it." });
   return out;
 }
 
@@ -75,10 +77,11 @@ export function printBlockers(plan: Plan, settings: Pick<BookSettings, "theme" |
  * Why an EPUB export isn't included, if it isn't. The theme only styles the
  * EPUB lightly; the trim doesn't apply to an EPUB.
  */
-export function epubBlockers(plan: Plan, settings: Pick<BookSettings, "theme">, opts: { boxSet?: boolean } = {}): ExportBlocker[] {
+export function epubBlockers(plan: Plan, settings: Pick<BookSettings, "theme">, opts: { boxSet?: boolean; bilingual?: boolean } = {}): ExportBlocker[] {
   if (plan === "pro") return [];
   const out: ExportBlocker[] = [];
   if (!themeAllowed(plan, settings.theme)) out.push({ feature: "theme", message: `The ${settings.theme} theme is part of Book Studio Pro. ${FREE_THEMES_TEXT}` });
   if (opts.boxSet) out.push({ feature: "boxSets", message: "Box sets are part of Book Studio Pro." });
+  if (opts.bilingual) out.push({ feature: "bilingual", message: "The bilingual edition is part of Book Studio Pro. Remove translation from the book note to export without it." });
   return out;
 }

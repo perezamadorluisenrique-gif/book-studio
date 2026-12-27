@@ -782,6 +782,7 @@ export const FR: Record<Key, string> = {
   "obs.feature.index": "Index de fin de livre avec numéros de page, sur deux colonnes",
   "obs.feature.editions": "Plusieurs éditions d’un livre (broché, gros caractères…) exportées en une fois",
   "obs.feature.boxSets": "Coffrets réunissant plusieurs livres",
+  "obs.feature.bilingual": "Éditions bilingues : l’original et sa traduction en pages opposées, alignés paragraphe par paragraphe",
   "obs.feature.accessiblePack": "Pack EPUB accessible : vérification des descriptions d’images, déclaration de conformité et rapport",
   "obs.set.folder": "Dossier d’export",
   "obs.set.folderDesc": "Les livres et rapports exportés sont enregistrés dans ce dossier du coffre.",

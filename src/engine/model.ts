@@ -1,5 +1,6 @@
 // The book model every output (print PDF, EPUB, preview, audit) is built from.
 
+import type { Translation } from "./bilingual";
 import type { CoverDesign } from "./cover/design";
 import type { Binding } from "./trims";
 
@@ -19,6 +20,8 @@ export interface InlineStyle {
   /** Part of a formula (from `$...$`): typography rules skip it. */
   math?: boolean;
   href?: string;
+  /** The language of the run when it is not the book's (bilingual editions). */
+  lang?: string;
   /** The bibliography entry a citation points at (`entry` of its paragraph). */
   ref?: string;
 }
@@ -56,7 +59,7 @@ export type Block =
   | { kind: "heading"; id: string; level: number; inlines: Inline[]; src: SourceRef }
   | { kind: "sceneBreak"; id: string; src: SourceRef }
   | { kind: "pageBreak"; id: string; src: SourceRef }
-  | { kind: "blockquote"; id: string; blocks: Block[]; src: SourceRef; /** A PDF whose pages the print PDF carries (Pro); every other output shows the box. */ pdf?: PdfInsert; /** An Obsidian callout: every paragraph is set flush left, with no first-line indent. */ callout?: boolean }
+  | { kind: "blockquote"; id: string; blocks: Block[]; src: SourceRef; /** A PDF whose pages the print PDF carries (Pro); every other output shows the box. */ pdf?: PdfInsert; /** An Obsidian callout: every paragraph is set flush left, with no first-line indent. */ callout?: boolean; /** Not a quote: a passage in another language, for the EPUB of a bilingual edition. */ lang?: string }
   | { kind: "list"; id: string; ordered: boolean; start: number; items: Block[][]; src: SourceRef; /** Per item: `- [ ]` false, `- [x]` true, a plain item null; absent when no item is a task. */ tasks?: (boolean | null)[] }
   | { kind: "code"; id: string; text: string; src: SourceRef; /** The fence's info string, e.g. "mermaid". */ lang?: string }
   | { kind: "image"; id: string; image: ImageRef; src: SourceRef }
@@ -182,6 +185,8 @@ export interface Book {
   /** Citations in the PDF link to their entry (`pdf-links: true`). Off for print: KDP asks for files without annotations. */
   pdfLinks?: boolean;
   settings: BookSettings;
+  /** The same book in another language, set on the facing pages (Pro). */
+  translation?: Translation;
   /** Where the book came from, for messages and audit locations. */
   manifestPath: string;
   /** Notes embedded with ![[…]], so editing one rebuilds the preview. */
@@ -240,6 +245,8 @@ export interface BookSettings {
   style?: StyleOverrides;
   /** Easy reading edition (for dyslexia and low vision): see easyReading() in themes.ts. Off when absent. */
   easyRead?: boolean;
+  /** The book note of the translation, as a link, for a bilingual edition (Pro). "" is none. */
+  translation?: string;
 }
 
 export const DEFAULT_SETTINGS: BookSettings = {

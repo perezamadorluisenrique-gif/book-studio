@@ -12,7 +12,7 @@ import { preflightReport } from "../engine/preflight-report";
 import { epubBlockers, hasFeature, printBlockers, type ExportBlocker, type Plan } from "../engine/entitlements";
 import { bookSlug, writeEpub } from "../engine/epub";
 import type { FontSet } from "../engine/fonts";
-import { loadHyphenator } from "../engine/hyphenate";
+import { hyphenatorsOf } from "../engine/hyphenate";
 import { layoutBook, type Layout, type LayoutCache } from "../engine/layout/index";
 import type { Book, BookSettings } from "../engine/model";
 import { composeCover, type Cover, type CoverOptions } from "../engine/cover/cover";
@@ -36,7 +36,7 @@ export async function buildBook(source: VaultSource, manifestPath: string, fonts
   // Box sets always load so free users can preview them; exporting one needs Pro.
   const book = await loadBook(source, manifestPath, overrides, { boxSets: !FREE_EDITION, pdfPages: !FREE_EDITION, diagrams: opts.diagrams });
   const away = opts.layout ? await opts.layout(book).catch(() => null) : null;
-  const layout = away ?? layoutBook(book, fonts, { hyphenator: book.settings.hyphenate ? await loadHyphenator(book.meta.language) : null, cache: opts.cache });
+  const layout = away ?? layoutBook(book, fonts, { ...(await hyphenatorsOf(book)), cache: opts.cache });
   const audit = auditBook(book, { pageList: true });
   return { book, layout, audit, ms: Math.round(performance.now() - t0) };
 }
@@ -46,11 +46,11 @@ export { spineWidth } from "../engine/cover/geometry";
 export const isBoxSet = (book: Book) => book.chapters.some((c) => c.volume);
 
 export function pdfBlockers(plan: Plan, built: Built): ExportBlocker[] {
-  return printBlockers(plan, built.book.settings, { boxSet: isBoxSet(built.book), index: built.book.meta.indexTerms.length > 0 });
+  return printBlockers(plan, built.book.settings, { boxSet: isBoxSet(built.book), index: built.book.meta.indexTerms.length > 0, bilingual: !!built.book.translation });
 }
 
 export function ebookBlockers(plan: Plan, built: Built): ExportBlocker[] {
-  return epubBlockers(plan, built.book.settings, { boxSet: isBoxSet(built.book) });
+  return epubBlockers(plan, built.book.settings, { boxSet: isBoxSet(built.book), bilingual: !!built.book.translation });
 }
 
 export const SAMPLE_WATERMARK = "SAMPLE – Book Studio Pro";
@@ -139,7 +139,7 @@ export async function exportEdition(source: VaultSource, manifestPath: string, f
 export async function buildBookEdition(source: VaultSource, manifestPath: string, fonts: FontSet, edition: Edition, diagrams?: DiagramRenderer): Promise<Built> {
   const t0 = performance.now();
   const book = await loadBook(source, manifestPath, edition.settings, { boxSets: !FREE_EDITION, pdfPages: !FREE_EDITION, meta: { isbnPrint: edition.format === "print" ? edition.isbn : undefined, isbnEbook: edition.format === "epub" ? edition.isbn : undefined, edition: edition.edition }, diagrams });
-  const layout = layoutBook(book, fonts, { hyphenator: book.settings.hyphenate ? await loadHyphenator(book.meta.language) : null });
+  const layout = layoutBook(book, fonts, await hyphenatorsOf(book));
   return { book, layout, audit: auditBook(book, { pageList: true }), ms: Math.round(performance.now() - t0) };
 }
 

@@ -2,6 +2,7 @@
 // EPUB Accessibility 1.1 / WCAG 2.1 AA, plus the schema.org metadata values the
 // book earns. The author certifies what a machine cannot judge (alt-text quality).
 
+import { ebookOf } from "./bilingual";
 import type { Block, Book, ImageRef, Inline, SourceRef } from "./model";
 
 export type Severity = "error" | "warning" | "info";
@@ -41,7 +42,8 @@ const LANG_RE = /^[a-z]{2,3}(-[A-Za-z]{4})?(-([A-Z]{2}|\d{3}))?(-[A-Za-z0-9]{5,8
 const VAGUE_LINK = /^(click here|here|link|this link|more|read more|aqu[ií]|haz clic aqu[ií]|ici|hier)$/i;
 const IMAGE_OF = /^(an? )?(image|picture|photo|photograph|graphic|imagen|foto) (of|de)\b/i;
 
-export function auditBook(book: Book, opts: { pageList: boolean }): AuditResult {
+export function auditBook(given: Book, opts: { pageList: boolean }): AuditResult {
+  const book = ebookOf(given);
   const issues: AuditIssue[] = [];
   const images: AuditImage[] = [];
   const stats = { chapters: 0, headings: 0, images: 0, decorative: 0, tables: 0, notes: 0, links: 0 };

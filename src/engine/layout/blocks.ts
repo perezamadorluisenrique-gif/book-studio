@@ -28,6 +28,8 @@ export interface FlowEnv {
   images: Map<string, ImageAsset>;
   noteNumber: (id: string) => number | undefined;
   warn: (w: LayoutWarning) => void;
+  /** Where the baseline of a body line sits in its slot, when it is not the one of `bodySize` (facing pages of two sizes share one). */
+  baseline?: number;
 }
 
 interface ParaState {
@@ -53,7 +55,7 @@ export class FlowBuilder {
 
   constructor(private env: FlowEnv) {
     this.base = { family: env.theme.body.family, size: env.bodySize, oldstyle: env.theme.body.oldstyle, tracking: (env.theme.body.tracking ?? 0) * env.bodySize || undefined, boldForItalic: env.theme.easy || undefined };
-    this.baseline = Math.round(env.bodySize * 0.74 * 100) / 100;
+    this.baseline = env.baseline ?? Math.round(env.bodySize * 0.74 * 100) / 100;
   }
 
   get L(): number {
@@ -221,10 +223,11 @@ export class FlowBuilder {
     return { type: "box", height: total, draws, breakAfter: NO_BREAK };
   }
 
-  chapterBody(chapter: Chapter, opts: { dropCap: boolean }): VItem[] {
+  /** `marks`, when given, collects where each block of the chapter starts in the result. */
+  chapterBody(chapter: Chapter, opts: { dropCap: boolean; marks?: number[] }): VItem[] {
     const frame: Frame = { left: 0, width: this.env.width, base: this.base, nested: false };
     const state: ParaState = { noIndent: true, leadIn: this.env.theme.firstParagraph.leadInWords, dropCap: opts.dropCap && this.env.theme.firstParagraph.dropCap > 0 };
-    return this.blocks(chapter.blocks, frame, state);
+    return this.blocks(chapter.blocks, frame, state, opts.marks);
   }
 
   /** The endnotes for one chapter, under a subheading. */
@@ -298,7 +301,7 @@ export class FlowBuilder {
     return [...boxes, { type: "space", height: this.L * 0.5 }];
   }
 
-  private note(note: Note): VItem[] {
+  note(note: Note): VItem[] {
     const hang = this.env.bodySize * 1.8;
     const base: RunStyle = { ...this.base, size: this.env.bodySize * 0.92 };
     const frame: Frame = { left: hang, width: this.env.width - hang, base, nested: true };
@@ -313,11 +316,12 @@ export class FlowBuilder {
 
   // ── Blocks ─────────────────────────────────────────────────────
 
-  private blocks(blocks: Block[], frame: Frame, state: ParaState): VItem[] {
+  private blocks(blocks: Block[], frame: Frame, state: ParaState, marks?: number[]): VItem[] {
     const items: VItem[] = [];
     const L = this.L;
     const { theme } = this.env;
     blocks.forEach((b, idx) => {
+      marks?.push(items.length);
       switch (b.kind) {
         case "paragraph": {
           if (b.entry) {

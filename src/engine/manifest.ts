@@ -139,7 +139,14 @@ export function settingsFromFrontmatter(fm: Record<string, unknown>, base: BookS
     sceneBreak: fmString(fm, "scene-break") ?? base.sceneBreak,
     style: styleFromFrontmatter(fm, base.style),
     easyRead: fmBool(fm, base.easyRead ?? false, "easy-read", "easy-reading", "dyslexia") || undefined,
+    translation: linkOf(fmGet(fm, "translation")) ?? base.translation,
   };
+}
+
+/** A link in a property. Written without quotes, YAML reads `[[Note]]` as a list in a list. */
+function linkOf(v: unknown): string | undefined {
+  if (Array.isArray(v) && v.length === 1 && Array.isArray(v[0]) && v[0].length === 1) return `[[${String(v[0][0])}]]`;
+  return typeof v === "string" && v.trim() ? v.trim() : undefined;
 }
 
 const LINK = /!?\[\[([^\]|]+)(?:\|([^\]]*))?\]\]|\[([^\]]*)\]\(<?([^)>]+)>?\)/;

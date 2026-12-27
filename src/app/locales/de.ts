@@ -782,6 +782,7 @@ export const DE: Record<Key, string> = {
   "obs.feature.index": "Stichwortverzeichnis am Buchende mit Seitenzahlen, zweispaltig",
   "obs.feature.editions": "Mehrere Ausgaben eines Buches (Taschenbuch, Großdruck, …) in einem Durchgang exportiert",
   "obs.feature.boxSets": "Sammelbände aus mehreren Büchern",
+  "obs.feature.bilingual": "Zweisprachige Ausgaben: Original und Übersetzung auf gegenüberliegenden Seiten, Absatz für Absatz abgestimmt",
   "obs.feature.accessiblePack": "Barrierefreies EPUB-Paket: Prüfung der Bildbeschreibungen, Konformitätserklärung und Bericht",
   "obs.set.folder": "Exportordner",
   "obs.set.folderDesc": "Exportierte Bücher und Berichte werden in diesem Vault-Ordner gespeichert.",

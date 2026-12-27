@@ -3,7 +3,7 @@
 // a rebuild after an edit only sets the chapter that changed. It loads the fonts and the hyphenation patterns itself.
 
 import { FontSet, type FontFile } from "../engine/fonts";
-import { loadHyphenator } from "../engine/hyphenate";
+import { hyphenatorsOf } from "../engine/hyphenate";
 import { layoutBook, LayoutCache, type Layout } from "../engine/layout/index";
 import type { Book } from "../engine/model";
 import { webFetch } from "./net";
@@ -31,8 +31,7 @@ async function run({ id, book }: LayoutRequest): Promise<void> {
   try {
     fonts ??= FontSet.load(loadFont);
     const set = await fonts;
-    const hyphenator = book.settings.hyphenate ? await loadHyphenator(book.meta.language) : null;
-    scope.postMessage({ id, layout: layoutBook(book, set, { hyphenator, cache }) });
+    scope.postMessage({ id, layout: layoutBook(book, set, { ...(await hyphenatorsOf(book)), cache }) });
   } catch (err) {
     fonts = null;
     scope.postMessage({ id, error: err instanceof Error ? err.message : String(err) });

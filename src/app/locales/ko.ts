@@ -782,6 +782,7 @@ export const KO: Record<Key, string> = {
   "obs.feature.index": "책 끝의 찾아보기(쪽 번호 포함, 2단)",
   "obs.feature.editions": "책의 여러 판(무선제본, 큰 글자판 등)을 한 번에 내보내기",
   "obs.feature.boxSets": "여러 책을 묶은 합본 세트",
+  "obs.feature.bilingual": "대역판: 원문과 번역문을 마주 보는 페이지에 단락별로 맞춰 배치",
   "obs.feature.accessiblePack": "접근성 EPUB 키트: 이미지 설명 검토, 준수 표시, 보고서",
   "obs.set.folder": "내보내기 폴더",
   "obs.set.folderDesc": "내보낸 책과 보고서는 보관함의 이 폴더에 저장됩니다.",

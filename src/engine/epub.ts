@@ -5,6 +5,7 @@
 
 import JSZip from "jszip";
 import type { AuditResult } from "./a11y";
+import { ebookOf } from "./bilingual";
 import { FAMILIES, type Family, type FontFile, type FontSet } from "./fonts";
 import { chapterLabel, partHeading, strings } from "./i18n";
 import type { Layout } from "./layout/types";
@@ -222,6 +223,7 @@ function openTags(s: RunStyle): [string, string] {
     open += o;
     close = c + close;
   };
+  if (s.lang) wrap(`<span lang="${esc(s.lang)}" xml:lang="${esc(s.lang)}">`, "</span>");
   if (s.bold) wrap("<strong>", "</strong>");
   if (s.italic) wrap("<em>", "</em>");
   if (s.code) wrap("<code>", "</code>");
@@ -345,6 +347,11 @@ function renderBlocks(ctx: WriterCtx, blocks: Block[], state: ParaState, nested:
         state.noIndent = true;
         break;
       case "blockquote":
+        if (b.lang) {
+          out += `${markers.before(b.id)}<div class="translation" lang="${esc(b.lang)}" xml:lang="${esc(b.lang)}">\n${renderBlocks({ ...ctx, lang: b.lang }, b.blocks, { noIndent: true, leadIn: 0, dropCap: false }, true)}</div>\n`;
+          state.noIndent = true;
+          break;
+        }
         out += `${markers.before(b.id)}<blockquote>\n${renderBlocks(ctx, b.blocks, { noIndent: true, leadIn: 0, dropCap: false, flat: b.callout }, true)}</blockquote>\n`;
         state.noIndent = true;
         break;
@@ -561,6 +568,7 @@ function bookCss(book: Book, theme: Theme, faces: { family: Family; file: FontFi
   }
   css.push(`blockquote { margin: 0.8em ${em(theme.blockquote.indent)}; }`);
   if (theme.blockquote.italic) css.push("blockquote { font-style: italic; } blockquote em { font-style: normal; }");
+  if (book.translation) css.push(".translation { margin: 0.35em 0 1.1em; padding-left: 1em; border-left: 1px solid; font-size: 0.95em; }", ".chapter-head .title [lang], .part-head .title [lang] { font-style: italic; }");
   css.push("ol, ul { margin: 0.6em 0; padding-left: 1.8em; } li ol, li ul { margin: 0; } li p { text-indent: 0; text-align: left; }");
   css.push("figure { margin: 1em 0; text-align: center; page-break-inside: avoid; break-inside: avoid; }");
   css.push("figure img { max-width: 100%; height: auto; image-orientation: from-image; }");
@@ -643,7 +651,8 @@ interface NavEntry {
  * Every file of the EPUB, by its path inside the zip, in the order they are written. `writeEpub` zips these and
  * the ebook preview reads them, so the preview shows the same chapters, CSS and pictures a reader gets.
  */
-export async function epubParts(book: Book, opts: EpubOptions): Promise<Map<string, string | Uint8Array>> {
+export async function epubParts(given: Book, opts: EpubOptions): Promise<Map<string, string | Uint8Array>> {
+  const book = ebookOf(given);
   const { meta, settings } = book;
   const theme = resolveTheme(settings);
   const lang = meta.language || "en";
@@ -691,7 +700,13 @@ export async function epubParts(book: Book, opts: EpubOptions): Promise<Map<stri
   const noteNumber = new Map<string, number>();
   for (const c of book.chapters) for (const n of c.notes) noteNumber.set(n.id, n.number);
   const ctx: WriterCtx = { book, theme, lang, markers, imageHref, noteNumber, refCount: new Map(), refDoc: new Map(), sceneGlyph, entryDoc: new Map() };
-  for (const c of book.chapters) for (const b of c.blocks) if (b.kind === "paragraph" && b.entry) ctx.entryDoc.set(b.entry, `${c.id}.xhtml`);
+  const findEntries = (blocks: Block[], doc: string): void => {
+    for (const b of blocks) {
+      if (b.kind === "paragraph" && b.entry) ctx.entryDoc.set(b.entry, doc);
+      else if (b.kind === "blockquote" && b.lang) findEntries(b.blocks, doc);
+    }
+  };
+  for (const c of book.chapters) findEntries(c.blocks, `${c.id}.xhtml`);
 
   const docs: XDoc[] = [];
   const page = (id: string, file: string, title: string, inner: string, o: { matter?: Matter; bodyClass?: string; linear?: boolean } = {}) => {
@@ -845,6 +860,7 @@ export async function epubParts(book: Book, opts: EpubOptions): Promise<Map<stri
   if (meta.subtitle) md.push(`<dc:title id="subtitle">${esc(meta.subtitle)}</dc:title>`, `<meta refines="#subtitle" property="title-type">subtitle</meta>`);
   meta.authors.forEach((a, i) => md.push(`<dc:creator id="creator${i + 1}">${esc(a)}</dc:creator>`, `<meta refines="#creator${i + 1}" property="role" scheme="marc:relators">aut</meta>`));
   md.push(`<dc:language>${esc(lang)}</dc:language>`);
+  if (book.translation) md.push(`<dc:language>${esc(book.translation.book.meta.language)}</dc:language>`);
   if (meta.publisher) md.push(`<dc:publisher>${esc(meta.publisher)}</dc:publisher>`);
   if (meta.year && /^\d{4}$/.test(meta.year)) md.push(`<dc:date>${meta.year}</dc:date>`);
   if (meta.description) md.push(`<dc:description>${esc(meta.description)}</dc:description>`);

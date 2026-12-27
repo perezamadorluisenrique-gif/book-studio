@@ -5,6 +5,7 @@ import type { Block, Book, BookMeta, BookSettings, BookWarning, Chapter, ImageAs
 import { inlineText } from "./model";
 import { fmGet, fmList, fmString, isManifestFrontmatter, parseManifest, type Manifest, type ManifestEntry } from "./manifest";
 import { parseMarkdown, parseNoteText, splitFrontmatter, type NoteDef, type ParseContext } from "./markdown";
+import { loadTranslation } from "./bilingual";
 import { imageInfo } from "./images";
 import { applyCitations, loadLibrary } from "./book-citations";
 import { parseCoverDesign } from "./cover/design";
@@ -89,6 +90,8 @@ export interface LoadOptions {
   diagrams?: DiagramRenderer;
   /** Print the pages of embedded PDFs in the book (Pro). */
   pdfPages?: boolean;
+  /** Read the translation the book names, for a bilingual edition (Pro). On unless false. */
+  translation?: boolean;
 }
 
 /** The copyright line printed when the book gives none, in the book's language (Spanish or English). */
@@ -356,7 +359,12 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
     }
   }
 
-  return { meta: { ...meta, ...stripUndefined(opts.meta ?? {}) }, chapters, images, ...(pdfs.size ? { pdfs } : {}), ...(/^(true|yes|on|1)$/i.test(fmString(fm, "pdf-links") ?? "") ? { pdfLinks: true } : {}), settings, manifestPath, embeds, warnings };
+  const book: Book = { meta: { ...meta, ...stripUndefined(opts.meta ?? {}) }, chapters, images, ...(pdfs.size ? { pdfs } : {}), ...(/^(true|yes|on|1)$/i.test(fmString(fm, "pdf-links") ?? "") ? { pdfLinks: true } : {}), settings, manifestPath, embeds, warnings };
+  if (opts.translation !== false) {
+    const translation = await loadTranslation(source, book, fm, opts, loadBook);
+    if (translation) book.translation = translation;
+  }
+  return book;
 }
 
 async function attachNotes(chapter: Chapter, defs: Map<string, NoteDef>, ctx: ParseContext): Promise<void> {

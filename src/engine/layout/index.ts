@@ -1,6 +1,7 @@
 // The print layout: front matter, chapters and back matter on mirrored pages,
 // with running heads, folios and KDP's page-count–dependent gutter.
 
+import { facingPages } from "../bilingual";
 import type { FontSet } from "../fonts";
 import type { Hyphenator } from "../hyphenate";
 import { chapterLabel, partHeading, roman, strings } from "../i18n";
@@ -25,6 +26,8 @@ interface RawPage {
   start?: TextPos;
   showFolio: boolean;
   stats?: PageStats;
+  /** A right-hand page of a bilingual edition: the translation of the page it faces. */
+  translated?: boolean;
 }
 
 const PT = 72;
@@ -32,6 +35,8 @@ const PT = 72;
 export interface LayoutOptions {
   /** The hyphenator for the book's language (see `loadHyphenator`); without one nothing is hyphenated. */
   hyphenator?: Hyphenator | null;
+  /** The one for the language of the translation, in a bilingual edition. */
+  translationHyphenator?: Hyphenator | null;
   /**
    * What earlier layouts learned: words already measured and chapters already paginated. Keep one between
    * refreshes of the same book and only the chapter that changed is set again. The result is the same as
@@ -110,12 +115,13 @@ export function layoutBook(book: Book, fonts: FontSet, options: LayoutOptions = 
   const minOut = kdpMinOutside(settings.bleed);
   let inside = Math.max(theme.margins.inside, kdpMinInside(1));
   const cache = options.cache ?? new LayoutCache();
-  let result = compose(book, fonts, inside, options.hyphenator ?? null, cache);
+  const set = () => compose(book, fonts, inside, options.hyphenator ?? null, options.translationHyphenator ?? null, cache);
+  let result = set();
   for (let pass = 0; pass < 3; pass++) {
     const need = kdpMinInside(result.pages.length);
     if (need <= inside + 1e-9) break;
     inside = need;
-    result = compose(book, fonts, inside, options.hyphenator ?? null, cache);
+    result = set();
   }
   const outside = Math.max(theme.margins.outside, minOut);
   const top = Math.max(theme.margins.top, minOut);
@@ -165,7 +171,7 @@ export function measureQuality(pages: LayoutPage[]): Quality {
   return q;
 }
 
-function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphenator | null, cache: LayoutCache): { pages: LayoutPage[]; toc: TocEntry[]; warnings: LayoutWarning[]; bodyStart: number } {
+function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphenator | null, translationHyphenator: Hyphenator | null, cache: LayoutCache): { pages: LayoutPage[]; toc: TocEntry[]; warnings: LayoutWarning[]; bodyStart: number } {
   const { settings, meta } = book;
   const theme = resolveTheme(settings);
   const trim = trimById(settings.trim) ?? trimById(DEFAULT_TRIM)!;
@@ -216,7 +222,7 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
     if (!hit) {
       const note = noteById.get(id);
       // A note can't take more than half the text block, or the line that calls it would have no room.
-      const set = note ? fb.footnote(note, Math.max(2, Math.floor(capacity / 2 / leading))) : { height: 0, draws: [], cut: false };
+      const set = note ? (facing?.builderFor(note) ?? fb).footnote(note, Math.max(2, Math.floor(capacity / 2 / leading))) : { height: 0, draws: [], cut: false };
       if (note && set.cut) warnings.push({ severity: "warning", message: `Footnote ${note.number} is longer than half a page, so it was cut short at the foot of the page. Shorten it, or set notes at the end of the book.`, src: note.src });
       hit = { height: set.height, draws: set.draws };
       footCache.set(id, hit);
@@ -225,12 +231,46 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
   };
   const foot: FootnoteSource | undefined = atFoot ? { separator: leading, ruleWidth: width * 0.3, height: (id) => footOf(id).height, draws: (id) => footOf(id).draws } : undefined;
   const startRecto = settings.chapterStart === "recto";
+  // A bilingual edition: the original on left-hand pages, its translation facing it (Pro).
+  const facing = facingPages(book, {
+    env,
+    original: fb,
+    builder: (translation, change) => {
+      const to = translation && book.translation ? book.translation.book.meta.language : lang;
+      // Two texts in one language share its hyphenator, and what was measured with it.
+      return new FlowBuilder({ ...env, ...(to === lang ? {} : cache.setterFor(fonts, to, hyphenate ? translationHyphenator : null)), lang: to, ...change });
+    },
+    foot,
+    dropCap: (ch) => dropCapIn(ch),
+    cached: (key, make) => {
+      const whole = `${envKey}|facing|${fingerprint(key)}`;
+      let hit = cache.chapter(whole);
+      if (hit) warnings.push(...hit.warnings);
+      else {
+        const before = warnings.length;
+        const pages = make();
+        hit = { pages, warnings: warnings.slice(before) };
+        cache.keepChapter(whole, hit);
+      }
+      return hit.pages;
+    },
+  });
+  for (const n of facing?.notes ?? []) {
+    noteById.set(n.id, n);
+    noteNumbers.set(n.id, n.number);
+  }
+  const frontMeta = facing?.front ?? { half: meta, title: meta, legal: meta };
 
   const display = (p: DisplayPage, matter: Matter): RawPage => ({ role: p.role, matter, draws: p.draws, start: p.start, showFolio: false });
   const blank = (matter: Matter): RawPage => ({ role: "blank", matter, draws: [], showFolio: false });
   const ensureRecto = (list: RawPage[], matter: Matter) => {
     if (list.length % 2 === 1) list.push(blank(matter));
   };
+
+  const ensureVerso = (list: RawPage[], matter: Matter) => {
+    if (list.length % 2 === 0) list.push(blank(matter));
+  };
+  const dropCapIn = (ch: Chapter) => !cache.plain && (ch.matter === "body" || ch.type === "prologue");
 
   const chapterPages = (ch: Chapter, matter: Matter, flow: FlowPage[]): RawPage[] =>
     flow.map((p, i) => {
@@ -250,7 +290,8 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
     let hit = cache.chapter(key);
     if (!hit) {
       const before = warnings.length;
-      const pages = paginate([...fb.opener(ch), ...fb.chapterBody(ch, { dropCap: !cache.plain && (ch.matter === "body" || ch.type === "prologue") })], capacity, foot, { unit: leading, balance: !cache.plain, firstRecto, maxLong });
+      const own = facing?.builderFor(ch) ?? fb;
+      const pages = paginate([...own.opener(ch), ...own.chapterBody(ch, { dropCap: dropCapIn(ch) })], capacity, foot, { unit: leading, balance: !cache.plain, firstRecto, maxLong });
       hit = { pages, warnings: warnings.slice(before) };
       cache.keepChapter(key, hit);
     } else {
@@ -262,18 +303,37 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
   // ── Body and back matter (numbered from 1 on a recto) ─────────
   const body: RawPage[] = [];
   const firstPage = new Map<string, number>();
-  const bodyChapters = book.chapters.filter((c) => c.matter === "body");
-  const backChapters = book.chapters.filter((c) => c.matter === "back");
+  const chaptersIn = (matter: Matter) => facing?.chapters(matter) ?? book.chapters.filter((c) => c.matter === matter);
+  const bodyChapters = chaptersIn("body");
+  const backChapters = chaptersIn("back");
+  /** Both sides of a pair of chapters, from the next left-hand page on. */
+  const placePair = (ch: Chapter, list: RawPage[], matter: Matter, flow: FlowPage[]) => {
+    ensureVerso(list, matter);
+    // The stats are about pages that run full; facing pages end where their paragraphs do.
+    list.push(...flow.map((p, i): RawPage => {
+      if (p.overflow) warnings.push({ severity: "warning", message: `Something in “${ch.titleText}” is taller than a page and was cut off.`, src: ch.src });
+      const role = ch.type === "part" ? "part" : i < 2 ? "opener" : "body";
+      return { role, matter, chapterId: ch.id, translated: i % 2 === 1, draws: p.draws, start: p.start, showFolio: role === "body" || (role === "opener" && theme.folio.onOpeners) };
+    }));
+  };
   const placeChapter = (ch: Chapter, list: RawPage[], matter: Matter) => {
+    if (facing?.counterpart(ch)) {
+      ensureVerso(list, matter);
+      firstPage.set(ch.id, list.length);
+      placePair(ch, list, matter, facing.pages(ch));
+      return;
+    }
     if (startRecto) ensureRecto(list, matter);
     firstPage.set(ch.id, list.length);
     list.push(...chapterPages(ch, matter, layChapter(ch, list.length % 2 === 0)));
   };
+  // Chapter one opens on a left-hand page, so the first right-hand page carries the title again.
+  if (facing) body.push(display(halfTitlePage(fb, theme, frontMeta.half), "body"));
   for (const ch of bodyChapters) {
-    if (ch.type === "part") {
+    if (ch.type === "part" && !facing?.counterpart(ch)) {
       ensureRecto(body, "body");
       firstPage.set(ch.id, body.length);
-      body.push({ ...display(partPage(fb, theme, ch, lang), "body"), chapterId: ch.id });
+      body.push({ ...display(partPage(facing?.builderFor(ch) ?? fb, theme, ch, lang), "body"), chapterId: ch.id });
       body.push(blank("body"));
       continue;
     }
@@ -281,19 +341,21 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
   }
   for (const ch of backChapters) placeChapter(ch, body, "back");
 
-  const withNotes = atFoot ? [] : book.chapters.filter((c) => c.notes.length);
+  const withNotes = atFoot ? [] : [...chaptersIn("front"), ...bodyChapters, ...backChapters].filter((c) => c.notes.length || facing?.counterpart(c)?.notes.length);
   let notesChapter: Chapter | undefined;
   if (withNotes.length) {
     const title = strings(lang).notes;
     notesChapter = { id: NOTES_ID, matter: "back", type: "other", title: [{ kind: "text", text: title, style: {} }], titleText: title, blocks: [], notes: [] };
-    const items = [...fb.opener(notesChapter)];
-    for (const ch of withNotes) {
+    const items = facing ? [] : [...fb.opener(notesChapter)];
+    for (const ch of facing ? [] : withNotes) {
       const heading = ch.number !== undefined ? `${chapterLabel(ch.number, lang, "numeral", true)}. ${ch.titleText}` : ch.titleText;
       items.push(...fb.notesFor(ch, notesHeadingId(ch.id), heading));
     }
-    if (startRecto) ensureRecto(body, "back");
+    if (facing) ensureVerso(body, "back");
+    else if (startRecto) ensureRecto(body, "back");
     firstPage.set(NOTES_ID, body.length);
-    body.push(...chapterPages(notesChapter, "back", paginate(items, capacity)));
+    if (facing) placePair(notesChapter, body, "back", facing.notesPages(withNotes, title));
+    else body.push(...chapterPages(notesChapter, "back", paginate(items, capacity)));
   }
 
   // ── Back-of-book index, found on the pages above ──────────────
@@ -302,7 +364,7 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
   if (specs.length) {
     const found = buildIndex(
       specs,
-      body.map((p, i) => ({ folio: String(i + 1), text: pageText(p.draws, fonts) })),
+      body.map((p, i) => ({ folio: String(i + 1), text: p.translated ? "" : pageText(p.draws, fonts) })),
       lang,
     );
     for (const term of found.missing) warnings.push({ severity: "warning", message: `The index term “${term}” doesn't appear in the book, so it isn't in the index.`, src: { file: book.manifestPath, line: 1 } });
@@ -334,36 +396,43 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
   }
 
   // ── Front matter (roman folios) ───────────────────────────────
-  const frontChapters = book.chapters.filter((c) => c.matter === "front");
+  const frontChapters = chaptersIn("front");
   const tocChapters: Chapter[] = [...frontChapters, ...bodyChapters, ...backChapters, ...(notesChapter ? [notesChapter] : []), ...(indexChapter ? [indexChapter] : [])];
   const buildFront = (tocLines: TocLine[] | null) => {
     const front: RawPage[] = [];
     const frontFirst = new Map<string, number>();
     if (settings.halfTitle) {
-      front.push(display(halfTitlePage(fb, theme, meta), "front"));
+      front.push(display(halfTitlePage(fb, theme, frontMeta.half), "front"));
       front.push(meta.alsoBy?.length ? display(alsoByPage(fb, theme, meta, lang), "front") : blank("front"));
     }
     ensureRecto(front, "front");
-    front.push(display(titlePage(fb, theme, meta), "front"));
-    front.push(display(copyrightPage(fb, meta, lang), "front"));
-    if (meta.dedication) {
+    front.push(display(titlePage(fb, theme, frontMeta.title), "front"));
+    front.push(display(copyrightPage(fb, frontMeta.legal, lang), "front"));
+    if (frontMeta.title.dedication) {
       ensureRecto(front, "front");
-      front.push(display(dedicationPage(fb, meta), "front"));
+      front.push(display(dedicationPage(fb, frontMeta.title), "front"));
     }
-    if (meta.epigraph) {
+    if (frontMeta.title.epigraph) {
       ensureRecto(front, "front");
-      front.push(display(epigraphPage(fb, meta), "front"));
+      front.push(display(epigraphPage(fb, frontMeta.title), "front"));
     }
     let tocStart = -1;
     let tocCount = 0;
     if (settings.toc && tocLines) {
-      ensureRecto(front, "front");
+      if (facing) ensureVerso(front, "front");
+      else ensureRecto(front, "front");
       tocStart = front.length;
-      const pages = tocPages(fb, theme, tocLines, lang);
+      const pages = facing ? facing.contents(tocLines) : tocPages(fb, theme, tocLines, lang);
       tocCount = pages.length;
-      pages.forEach((p, i) => front.push({ role: "toc", matter: "front", draws: p.draws, start: p.start, showFolio: i > 0 }));
+      pages.forEach((p, i) => front.push({ role: "toc", matter: "front", draws: p.draws, start: p.start, showFolio: i > (facing ? 1 : 0) }));
     }
     for (const ch of frontChapters) {
+      if (facing?.counterpart(ch)) {
+        ensureVerso(front, "front");
+        frontFirst.set(ch.id, front.length);
+        placePair(ch, front, "front", facing.pages(ch));
+        continue;
+      }
       if (startRecto) ensureRecto(front, "front");
       frontFirst.set(ch.id, front.length);
       front.push(...chapterPages(ch, "front", layChapter(ch, front.length % 2 === 0)));
@@ -372,14 +441,14 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
     return { front, frontFirst, tocStart, tocCount };
   };
 
-  const folioOf = (ch: Chapter, frontFirst: Map<string, number>): string => {
-    if (ch.matter === "front") return roman((frontFirst.get(ch.id) ?? 0) + 1, true);
-    return String((firstPage.get(ch.id) ?? 0) + 1);
+  const folioOf = (ch: Chapter, frontFirst: Map<string, number>, facingPage = false): string => {
+    const page = ((ch.matter === "front" ? frontFirst : firstPage).get(ch.id) ?? 0) + (facingPage ? 2 : 1);
+    return ch.matter === "front" ? roman(page, true) : String(page);
   };
   // First pass with placeholder folios to learn how long the contents run.
   let built = buildFront(settings.toc ? tocChapters.map((c) => ({ chapter: c, folio: "000" })) : null);
   for (let i = 0; i < 3 && settings.toc; i++) {
-    const lines = tocChapters.map((c) => ({ chapter: c, folio: folioOf(c, built.frontFirst) }));
+    const lines = tocChapters.map((c) => ({ chapter: c, folio: folioOf(c, built.frontFirst), facing: folioOf(c, built.frontFirst, true) }));
     const next = buildFront(lines);
     const stable = next.front.length === built.front.length && next.tocCount === built.tocCount;
     built = next;
@@ -395,7 +464,7 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
     warnings.push({ severity: "info", message: `KDP needs at least ${KDP_MIN_PAGES} pages; blank pages were added at the end.` });
   }
 
-  const chapterById = new Map(book.chapters.map((c) => [c.id, c]));
+  const chapterById = new Map([...frontChapters, ...bodyChapters, ...backChapters].map((c) => [c.id, c]));
   if (notesChapter) chapterById.set(NOTES_ID, notesChapter);
   if (indexChapter) chapterById.set(INDEX_ID, indexChapter);
   const rh = fromTextStyle(theme.runningHead, theme.body.oldstyle);
@@ -413,7 +482,9 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
     const ch = p.chapterId ? chapterById.get(p.chapterId) : undefined;
     if (p.role === "body" && settings.runningHeads !== "none") {
       let text: string;
-      if (settings.runningHeads === "author-title") text = recto ? meta.title : authorLine || meta.title;
+      const other = ch && facing?.counterpart(ch);
+      if (other) text = p.translated ? other.titleText : ch.titleText;
+      else if (settings.runningHeads === "author-title") text = recto ? meta.title : authorLine || meta.title;
       else text = recto ? (ch?.titleText ?? meta.title) : meta.title;
       draws.push(...fb.textLine(text, rh, width, "center", headerY, left));
     }
