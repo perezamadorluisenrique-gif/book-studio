@@ -89,7 +89,7 @@ export function openingTitle(language: string): string {
   return OPENING[language.toLowerCase().split(/[-_]/)[0]] ?? OPENING.en;
 }
 
-function classify(title: string): { kind: SectionKind; section?: string } {
+export function classify(title: string): { kind: SectionKind; section?: string } {
   const t = title.trim();
   for (const [re, section] of FRONT) if (re.test(t)) return { kind: "front", section };
   for (const [re, section] of BACK) if (re.test(t)) return { kind: "back", section };

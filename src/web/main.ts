@@ -7,7 +7,7 @@ import type { BookChoice, Dialog, OutputFile, Store, StudioHost } from "../app/h
 import { renderLicensePanel } from "../app/license-panel";
 import { LicenseManager } from "../app/license-manager";
 import { backupDue } from "../project/backup";
-import { vaultToProjects, type ImportFiles, type ImportResult } from "../project/from-vault";
+import { filesToProjects, type ImportFiles, type ImportResult, type OpenOptions } from "../project/from-vault";
 import { createProject, renameProject } from "../project/ops";
 import { startSettings } from "../project/start-link";
 import { exportZip, importZip, zipName } from "../project/zip";
@@ -549,13 +549,21 @@ async function exportWordFile(p: Project): Promise<void> {
 
 const newId = () => crypto.randomUUID();
 
-/** Save what an import found and say what happened. */
+const openOptions = (): OpenOptions => ({
+  now: Date.now(),
+  newId,
+  language: locale === "es" ? "es" : "en",
+  leaveOut: async (pages) => (await host.ask({ title: t("imp.n.askTitle"), message: t("imp.n.ask", { names: pages.join(", ") }), ok: t("imp.n.askOut"), cancel: t("imp.n.askIn") })) === "ok",
+});
+
+/** Save what an import found and say what happened (a Notion import says it in its own report). */
 async function saveImported(r: ImportResult): Promise<void> {
   if (!r.projects.length) {
     toast(t("proj.importedNone"));
     return;
   }
   for (const p of r.projects) await putProject(p);
+  if (r.notion) return;
   toast(r.projects.length === 1 ? t("proj.importedOne", { name: r.projects[0].name }) : t("proj.importedMany", { n: r.projects.length }));
   if (r.missing.length) toast(t("proj.importMissing", { n: r.missing.length }));
   if (r.skipped.length) toast(t("proj.importSkipped", { keys: [...new Set(r.skipped)].join(", ") }));
@@ -658,14 +666,26 @@ async function showProjects(focus?: string): Promise<void> {
       lastBackup: (p) => store.get<number>(`backup:${p.id}`),
       backupDue: (p) => backupDue(Date.now(), { lastBackup: store.get<number>(`backup:${p.id}`), firstSeen: firstSeen(p), updatedAt: p.updatedAt }),
       backupAll,
-      importZip: async (file) => {
+      importZip: async (file, own = {}) => {
         const lib = await readLibrary(file);
-        if (lib) await restoreLibrary(lib);
-        else await saveImported(await importZip(file, { now: Date.now(), newId }));
+        if (lib) {
+          await restoreLibrary(lib);
+          return null;
+        }
+        const r = await importZip(file, openOptions());
+        if (r.notion) {
+          for (const p of r.projects) Object.assign(p.settings, startLink);
+          if (r.projects.length === 1) r.projects = r.projects.map((p) => ({ ...(own.name ? renameProject(p, own.name, p.updatedAt) : p), ...(own.guide ? { onboarding: 1 as const } : {}) }));
+        }
+        await saveImported(r);
+        return r;
       },
       importFolder: async () => {
         const f = await chooseFolder();
-        if (f) await saveImported(await vaultToProjects(filesOf(f), { now: Date.now(), newId }));
+        if (!f) return null;
+        const r = await filesToProjects(filesOf(f), openOptions());
+        await saveImported(r);
+        return r;
       },
       sample: () => void openSample(),
       catalog: (box, back) => void mountCatalogPanel(box, { studio: host, close: back, plan: () => license.plan() }),

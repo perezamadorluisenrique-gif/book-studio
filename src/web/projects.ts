@@ -6,6 +6,8 @@ import { append, clear, h } from "../app/dom";
 import { PRO_INCLUDED } from "../edition";
 import type { Dialog } from "../app/host";
 import { t, tn, getLocale } from "../app/ui-i18n";
+import type { NotionReport } from "../project/from-notion";
+import type { ImportResult } from "../project/from-vault";
 import type { DocxReport } from "../project/import-docx";
 import { DOCUMENT_EXTENSION } from "../project/import-file";
 import type { Project } from "../project/model";
@@ -32,10 +34,10 @@ export interface ProjectsDeps {
   backupDue(p: Project): boolean;
   /** Download every book, with its saved versions, as one file. */
   backupAll(): Promise<void>;
-  /** Make books from a .zip (a copy, or any zipped folder of notes). */
-  importZip(file: File): Promise<void>;
+  /** Make books from a .zip (a copy, a Notion export or any zipped folder of notes). Null for a copy of every book. */
+  importZip(file: File, own?: { name?: string; guide?: boolean }): Promise<ImportResult | null>;
   /** Ask for a folder of Markdown notes and make a book from it. */
-  importFolder(): Promise<void>;
+  importFolder(): Promise<ImportResult | null>;
   /** Open the bundled sample book. */
   sample(): void;
   /** Whether the browser promised to keep the books (false: it may clear them when space is short). */
@@ -44,7 +46,7 @@ export interface ProjectsDeps {
   catalog?(box: HTMLElement, back: () => void): void;
 }
 
-const ACCEPT = ".md,.markdown,.txt,.docx,.odt,.rtf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,text/rtf";
+const ACCEPT = ".zip,application/zip,.md,.markdown,.txt,.docx,.odt,.rtf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,text/rtf";
 
 /** The headline, a drop zone for the manuscript and a link to a sample, for a person who has no books yet. */
 function drawLanding(deps: ProjectsDeps, give: (file: File) => void): { el: HTMLElement; drop: HTMLElement; input: HTMLInputElement } {
@@ -52,7 +54,7 @@ function drawLanding(deps: ProjectsDeps, give: (file: File) => void): { el: HTML
   const drop = h("div", { cls: "land-drop", attr: { role: "button", tabindex: "0", id: "land-drop" } }, h("span", { cls: "land-button", text: t("land.button") }), h("span", { text: t("land.dropHint") }));
   const take = (file: File | undefined) => {
     if (!file) return;
-    if (/\.(docx|odt|rtf|md|markdown|txt)$/i.test(file.name)) give(file);
+    if (/\.(docx|odt|rtf|md|markdown|txt|zip)$/i.test(file.name)) give(file);
     else deps.notify(t("land.badFile"));
   };
   drop.addEventListener("click", () => input.click());
@@ -126,8 +128,27 @@ function reportLines(r: DocxReport): string[] {
   return out;
 }
 
+/** The report of a Notion import as sentences. */
+function notionLines(r: NotionReport): string[] {
+  const out = [tn("imp.n.pages", r.pages)];
+  if (r.missing.length) out.push(tn("imp.n.missing", r.missing.length, { names: some(r.missing) }));
+  if (r.databases.length) out.push(tn("imp.n.databases", r.databases.length, { names: some(r.databases) }));
+  if (r.properties) out.push(tn("imp.n.properties", r.properties));
+  if (r.images) out.push(tn("imp.r.images", r.images));
+  if (r.unsupportedImages) out.push(tn("imp.r.unsupportedImages", r.unsupportedImages));
+  if (r.imagesNoAlt) out.push(tn("imp.r.imagesNoAlt", r.imagesNoAlt));
+  return out;
+}
+
+const some = (names: string[]): string => names.slice(0, 5).join(", ") + (names.length > 5 ? "…" : "");
+
 function fail(deps: ProjectsDeps, e: unknown): void {
   const m = e instanceof Error ? e.message : String(e);
+  // The steps to export again take longer to read than a passing message lasts.
+  if (m === "notion.html") {
+    void deps.ask({ title: t("imp.title"), message: t(m), ok: t("imp.n.htmlOk") });
+    return;
+  }
   deps.notify(m === "docx.notDocx" || m === "docx.tooBig" || m === "odt.notOdt" || m === "rtf.notRtf" || m === "lib.newer" || m === "lib.damaged" ? t(m) : t("proj.failed", { error: m }));
 }
 
@@ -191,11 +212,31 @@ export async function renderProjects(box: HTMLElement, deps: ProjectsDeps, focus
     h("button", { cls: "mod-cta", text: t("proj.create"), attr: { type: "submit" } }),
   );
 
+  /** After a .zip or a folder: a Notion book says what was left out; a book of our own is just in the list. */
+  async function showImported(r: ImportResult | null, guide = false): Promise<void> {
+    if (!r?.notion || !r.projects.length) {
+      again("title");
+      return;
+    }
+    const lines = notionLines(r.notion);
+    const [first] = r.projects;
+    const many = r.projects.length > 1;
+    const done = many ? t("proj.importedMany", { n: r.projects.length }) : tn("imp.done", first.chapters.length, { name: first.name });
+    if (guide && !many) {
+      deps.notify(done);
+      deps.open(first, lines);
+      return;
+    }
+    await deps.ask({ title: t("imp.reportTitle"), message: `${done}\n\n${lines.map((l) => `• ${l}`).join("\n")}`, ok: many ? t("imp.n.toList") : t("imp.reportOk") });
+    if (many) again("title");
+    else deps.open(first);
+  }
+
   const zipInput = h("input", { attr: { type: "file", accept: ".zip,application/zip", hidden: "", "aria-label": t("proj.importZip"), tabindex: "-1" } });
   zipInput.addEventListener("change", () => {
     const file = zipInput.files?.[0];
     zipInput.value = "";
-    if (file) void deps.importZip(file).then(() => again("title"), (e: unknown) => fail(deps, e));
+    if (file) void deps.importZip(file).then(showImported, (e: unknown) => fail(deps, e));
   });
   const importBox = h(
     "div",
@@ -203,7 +244,7 @@ export async function renderProjects(box: HTMLElement, deps: ProjectsDeps, focus
     h("h3", { text: t("proj.importTitle"), attr: { id: "proj-import-title" } }),
     h("p", { text: t("proj.importHelp") }),
     h("button", { text: t("proj.importZip"), attr: { type: "button", id: "proj-import-zip" }, on: { click: () => zipInput.click() } }),
-    h("button", { text: t("proj.importFolder"), attr: { type: "button", id: "proj-import-folder" }, on: { click: () => void deps.importFolder().then(() => again("title"), (e: unknown) => fail(deps, e)) } }),
+    h("button", { text: t("proj.importFolder"), attr: { type: "button", id: "proj-import-folder" }, on: { click: () => void deps.importFolder().then(showImported, (e: unknown) => fail(deps, e)) } }),
     zipInput,
   );
   const pasteBox = h("textarea", { attr: { id: "imp-text", rows: "6", "aria-describedby": "imp-hint" } });
@@ -214,6 +255,10 @@ export async function renderProjects(box: HTMLElement, deps: ProjectsDeps, focus
   async function importIt(file: File | undefined, pasted: string, title: string, guide = false): Promise<void> {
     try {
       const fileName = file?.name ?? "";
+      if (file && /\.zip$/i.test(fileName)) {
+        await showImported(await deps.importZip(file, { name: title, guide }), guide);
+        return;
+      }
       if (/\.doc$/i.test(fileName)) {
         deps.notify(t("imp.oldDoc"));
         return;

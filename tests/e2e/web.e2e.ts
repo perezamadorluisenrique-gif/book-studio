@@ -982,13 +982,54 @@ describe("web app, first screen", () => {
     await context.close();
   });
 
+  it("makes a book from the .zip that Notion exports, dropped on the first screen", async () => {
+    const id = (n: number) => String(n).padStart(32, "a");
+    const root = `My Novel ${id(1)}`;
+    const link = (name: string) => encodeURI(`${root}/${name}`);
+    const inner = new JSZip();
+    inner.file(`${root}.md`, `# 📖 My Novel\n\n[The Storm](${link(`The Storm ${id(2)}.md`)})\n\n[A Calm Day](${link(`A Calm Day ${id(3)}.md`)})\n\n[Characters](${link(`Characters ${id(4)}.md`)})\n`);
+    inner.file(`${root}/The Storm ${id(2)}.md`, "# The Storm\n\n<aside>\n💡 It rained all night.\n\n</aside>\n\nThe boat was gone.\n");
+    inner.file(`${root}/A Calm Day ${id(3)}.md`, "# A Calm Day\n\nNothing moved.\n");
+    inner.file(`${root}/Characters ${id(4)}.md`, "# Characters\n\nAna, 40.\n");
+    const outer = new JSZip();
+    outer.file("ExportBlock-Part-1.zip", await inner.generateAsync({ type: "uint8array" }));
+
+    const context = await browser.newContext({ locale: "en-US" });
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.locator("input[type=file][aria-label='Choose your manuscript']").setInputFiles({ name: "Export.zip", mimeType: "application/zip", buffer: await outer.generateAsync({ type: "nodebuffer" }) });
+    await page.getByText("These pages look like your working notes, not chapters: Characters.").waitFor();
+    await page.getByRole("button", { name: "Leave them out" }).click();
+    await page.getByText("3 Notion pages read").waitFor();
+    await page.getByRole("button", { name: "My books" }).click();
+    await page.getByText("2 chapters").waitFor();
+    await page.getByRole("button", { name: "Open My Novel" }).click();
+    await page.locator("#ed-text").waitFor();
+    expect(await page.locator("#ed-text").inputValue()).toBe("> It rained all night.\n\nThe boat was gone.");
+
+    await context.close();
+  });
+
+  it("says how to export again when Notion's file is in HTML", async () => {
+    const context = await browser.newContext({ locale: "en-US" });
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.locator("#land-drop").waitFor();
+    const html = new JSZip();
+    html.file(`A ${"9".padStart(32, "a")}.html`, "<html></html>");
+    await page.locator("input[type=file][aria-label='Choose your manuscript']").setInputFiles({ name: "Export.zip", mimeType: "application/zip", buffer: await html.generateAsync({ type: "nodebuffer" }) });
+    await page.getByRole("dialog").getByText("Export from Notion again as Markdown & CSV").waitFor();
+    await page.getByRole("button", { name: "Got it" }).click();
+    await context.close();
+  });
+
   it("takes a Word file chosen with the drop zone, and says so when the file is of another kind", async () => {
     const context = await browser.newContext({ locale: "en-US" });
     const page = await context.newPage();
     await page.goto(base);
     await page.locator("#land-drop").waitFor();
     await page.locator("input[type=file][aria-label='Choose your manuscript']").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("x") });
-    await page.getByText("Drop a Word (.docx), .odt, .rtf, .md or .txt file.").waitFor();
+    await page.getByText("Drop a Word (.docx), .odt, .rtf, .md or .txt file, or a Notion export (.zip).").waitFor();
     await page.locator("input[type=file][aria-label='Choose your manuscript']").setInputFiles({ name: "diary.md", mimeType: "text/markdown", buffer: Buffer.from("# One\n\na\n\n# Two\n\nb\n") });
     await page.locator("#ed-text").waitFor();
     expect(await page.locator(".ch-pick").allTextContents()).toEqual(["One", "Two"]);

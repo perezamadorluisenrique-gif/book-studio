@@ -6,6 +6,7 @@ import { parseCoverDesign, type CoverDesign } from "../engine/cover/design";
 import { fmString, isManifestFrontmatter, parseManifest } from "../engine/manifest";
 import { splitFrontmatter } from "../engine/markdown";
 import { createResolver } from "../engine/resolve";
+import { isNotionExport, isNotionHtml, notionToProjects, type NotionReport } from "./from-notion";
 import type { Project, ProjectAsset, ProjectChapter, SectionKind } from "./model";
 
 /** Files to read from, whatever they came from (a zip, a folder the person picked). */
@@ -22,6 +23,8 @@ export interface ImportResult {
   missing: string[];
   /** Front matter lines that cannot be kept (lists of settings, nested values). */
   skipped: string[];
+  /** What happened to a Notion export. */
+  notion?: NotionReport;
 }
 
 const IMAGE = /\.(png|jpe?g|gif|webp|svg)$/i;
@@ -159,4 +162,25 @@ export async function vaultToProjects(files: ImportFiles, opts: { now: number; n
     result.projects.push({ id: opts.newId(), name: title, meta, settings, sections, chapters, assets: own, updatedAt: opts.now, ...(coverDesign ? { coverDesign } : {}) });
   }
   return result;
+}
+
+export interface OpenOptions {
+  now: number;
+  newId(): string;
+  /** The language given to a book whose files do not say one. */
+  language?: string;
+  /** Asked when a Notion export has pages that look like the writer's notes; true leaves them out. */
+  leaveOut?(pages: string[]): Promise<boolean>;
+}
+
+/** Make projects from any folder or .zip that can hold a book: our own copies, Obsidian notes or a Notion export. */
+export async function filesToProjects(files: ImportFiles, opts: OpenOptions): Promise<ImportResult> {
+  const own = await vaultToProjects(files, opts);
+  if (own.projects.length) return own;
+  if (isNotionHtml(files.paths)) throw new Error("notion.html");
+  if (!isNotionExport(files.paths)) return own;
+  const base = { now: opts.now, newId: () => opts.newId(), language: opts.language };
+  let { projects, report } = await notionToProjects(files, base);
+  if (report.sideNotes.length && (await opts.leaveOut?.(report.sideNotes))) ({ projects, report } = await notionToProjects(files, { ...base, withoutSideNotes: true }));
+  return { projects, missing: [], skipped: [], notion: report };
 }

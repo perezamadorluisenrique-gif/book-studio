@@ -7,6 +7,7 @@ renames the `Unreleased` heading below to that version.
 ## Unreleased
 
 - Beta readers without accounts or a server, free for one reader per book. The new Readers tab makes a copy of the book that opens in any browser; the reader comments on its sentences, on a computer or a phone, and sends back a small text file. You see each comment beside its sentence, also after you changed the text, and tick it off when done.
+- Web app: import a book from Notion. Export its page as Markdown & CSV with subpages and drop the .zip on the first screen: the chapters keep the order they have in Notion, headings over groups of chapters become parts, pictures and captions come along, and the codes in names and links are gone. A report names what was left out, and pages that look like working notes can stay out of the book.
 
 ## 0.8.0
 
