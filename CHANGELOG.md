@@ -4,7 +4,7 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
-## Unreleased
+## 0.9.0
 
 - Beta readers without accounts or a server, free for one reader per book. The new Readers tab makes a copy of the book that opens in any browser; the reader comments on its sentences, on a computer or a phone, and sends back a small text file. You see each comment beside its sentence, also after you changed the text, and tick it off when done.
 - A book note with `translation: "[[Other book]]"` now says that bilingual editions are part of Book Studio Pro, instead of ignoring the property.
