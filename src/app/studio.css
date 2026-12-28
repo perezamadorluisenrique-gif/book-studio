@@ -153,6 +153,7 @@
 
 .bs-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 0 12px;
   border-bottom: 1px solid var(--bs-line);
@@ -172,6 +173,7 @@
   box-shadow: none;
   color: var(--bs-muted);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .bs-studio button.bs-tab[aria-selected="true"] {
@@ -545,11 +547,13 @@
   --rd-typo: #2f6b4f;
 }
 
-.bs-panel-readers > * {
+.bs-panel-readers > *,
+.bs-panel-word > * {
   max-width: 46rem;
 }
 
-.bs-panel-readers .bs-bar {
+.bs-panel-readers .bs-bar,
+.bs-panel-word .bs-bar {
   padding: 8px 0;
 }
 

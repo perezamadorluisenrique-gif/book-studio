@@ -871,4 +871,11 @@ export const PTBR: Record<Key, string> = {
   "rd.tag.slow": "Lento",
   "rd.tag.typo": "Erro de digitação",
   "obs.feature.readers": "Vários leitores beta juntos: onde concordam, onde param e uma única lista para exportar",
+  "tab.word": "Word",
+  "wd.title": "Envie seu livro para a revisão",
+  "wd.intro": "Cria uma cópia em Word do livro inteiro: todos os capítulos em ordem, com imagens e notas de rodapé. Peça que o controle de alterações fique ligado, para você ver o que mudou.",
+  "wd.make": "Criar a cópia em Word",
+  "wd.making": "Criando a cópia em Word…",
+  "tip.word": "Ela voltou corrigida? O Book Studio Pro lê o arquivo do Word, mostra cada alteração e coloca as que você aceitar no capítulo certo.",
+  "obs.feature.wordReturn": "Correções do Word: veja cada alteração da revisão, aceite ou rejeite, e ela vai para o seu capítulo",
 };

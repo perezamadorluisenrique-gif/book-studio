@@ -871,4 +871,11 @@ export const KO: Record<Key, string> = {
   "rd.tag.slow": "느림",
   "rd.tag.typo": "오타",
   "obs.feature.readers": "여러 베타 독자를 함께: 의견이 겹치는 곳, 읽기를 멈춘 곳, 내보낼 수 있는 하나의 목록",
+  "tab.word": "Word",
+  "wd.title": "편집자에게 원고 보내기",
+  "wd.intro": "책 전체의 Word 사본을 만듭니다. 모든 장이 순서대로, 그림과 각주까지 들어갑니다. 무엇이 바뀌었는지 볼 수 있도록 ‘변경 내용 추적’을 켜 두고 편집해 달라고 부탁하세요.",
+  "wd.make": "Word 사본 만들기",
+  "wd.making": "Word 사본을 만드는 중…",
+  "tip.word": "수정된 원고가 돌아왔나요? Book Studio Pro는 Word 파일을 읽어 변경 내용을 하나씩 보여 주고, 수락한 것을 해당 장에 넣어 줍니다.",
+  "obs.feature.wordReturn": "Word 수정 내용 가져오기: 편집자의 변경을 하나씩 보고 수락하거나 거부하면 해당 장에 반영됩니다",
 };

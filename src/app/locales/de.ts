@@ -871,4 +871,11 @@ export const DE: Record<Key, string> = {
   "rd.tag.slow": "Zieht sich",
   "rd.tag.typo": "Tippfehler",
   "obs.feature.readers": "Mehrere Testleser zusammen: wo sie sich einig sind, wo sie aufhören, und eine Liste zum Exportieren",
+  "tab.word": "Word",
+  "wd.title": "Das Buch ans Lektorat schicken",
+  "wd.intro": "Erstellt eine Word-Kopie des ganzen Buchs: alle Kapitel der Reihe nach, mit Bildern und Fußnoten. Bitte das Lektorat, „Änderungen nachverfolgen“ eingeschaltet zu lassen, damit du siehst, was geändert wurde.",
+  "wd.make": "Word-Kopie erstellen",
+  "wd.making": "Word-Kopie wird erstellt…",
+  "tip.word": "Ist sie korrigiert zurück? Book Studio Pro liest die Word-Datei, zeigt dir jede Änderung und setzt die angenommenen in ihr Kapitel.",
+  "obs.feature.wordReturn": "Korrekturen aus Word: jede Änderung aus dem Lektorat ansehen, annehmen oder ablehnen – sie landet in ihrem Kapitel",
 };

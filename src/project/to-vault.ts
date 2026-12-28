@@ -5,6 +5,8 @@
 import type { VaultSource } from "../engine/book";
 import { createResolver } from "../engine/resolve";
 import { serializeCoverDesign } from "../engine/cover/design";
+import { splitChapterNote } from "./from-vault";
+import { renameChapter, setChapterBody } from "./ops";
 import { chapterById, type Project, type ProjectChapter, type SectionKind } from "./model";
 
 const BAD_NAME_CHARS = /[\\/:*?"<>|#^[\]]/g;
@@ -119,4 +121,17 @@ export function projectToVault(p: Project): ProjectVault {
       return typeof v === "string" ? new TextEncoder().encode(v) : v;
     },
   };
+}
+
+/** The project with some of its chapter notes changed, or null when one is not a chapter's or no longer reads as it did. */
+export async function withNotes(p: Project, vault: ProjectVault, edits: { path: string; from: string; to: string }[], now: number): Promise<Project | null> {
+  const ids = new Map(Object.entries(vault.chapterPaths).map(([id, path]) => [path, id]));
+  let next = p;
+  for (const e of edits) {
+    const id = ids.get(e.path);
+    if (!id || (await vault.read(e.path)) !== e.from) return null;
+    const note = splitChapterNote(e.to);
+    next = setChapterBody(renameChapter(next, id, note.title ?? "", now), id, note.body, now);
+  }
+  return next;
 }

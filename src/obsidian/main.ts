@@ -4,7 +4,7 @@
 import { App, getLinkpath, loadMermaid, requestUrl, ItemView, Modal, normalizePath, Notice, Plugin, PluginSettingTab, Setting, TFile, TFolder, type SettingDefinitionItem, type WorkspaceLeaf } from "obsidian";
 import { FREE_EDITION, PRO_PREVIEW } from "../config";
 import { append, h, setElementFactory } from "../app/dom";
-import type { BookChoice, Dialog, OutputFile, Store, StudioHost } from "../app/host";
+import type { BookChoice, Dialog, NoteEdit, OutputFile, Store, StudioHost } from "../app/host";
 import { mountCatalogPanel, type Disposer } from "../app/catalog-panel";
 import { PRO_INCLUDED } from "../edition";
 import { detectLocale, setLocale, t } from "../app/ui-i18n";
@@ -220,6 +220,32 @@ export default class BookStudioPlugin extends Plugin {
     return books.sort((a, b) => a.title.localeCompare(b.title));
   }
 
+  /** Writes notes only where each still reads as it did, or none of them. Resolves to what puts them back. */
+  async writeNotes(edits: NoteEdit[]): Promise<(() => Promise<boolean>) | null> {
+    const { vault } = this.app;
+    /** The note becomes `to` if it reads as `from`. */
+    const swap = async (path: string, from: string, to: string): Promise<boolean> => {
+      const f = vault.getAbstractFileByPath(path);
+      if (!(f instanceof TFile)) return false;
+      let same = false;
+      await vault.process(f, (now) => {
+        same = now === from;
+        return same ? to : now;
+      });
+      return same;
+    };
+    const all = async (list: NoteEdit[]): Promise<boolean> => {
+      for (const [i, e] of list.entries()) {
+        if (await swap(e.path, e.from, e.to).catch(() => false)) continue;
+        for (const d of list.slice(0, i)) await swap(d.path, d.to, d.from);
+        return false;
+      }
+      return true;
+    };
+    const back = edits.map(({ path, from, to }) => ({ path, from: to, to: from }));
+    return (await all(edits)) ? () => all(back) : null;
+  }
+
   async saveOutput(out: OutputFile): Promise<string> {
     const { vault } = this.app;
     const folder = normalizePath(this.settings.exportFolder || DEFAULT_SETTINGS.exportFolder);
@@ -289,6 +315,7 @@ export default class BookStudioPlugin extends Plugin {
       notify: (m) => void new Notice(m),
       openUrl: (url) => void window.open(url),
       openSource: (src) => void this.openSource(src),
+      writeNotes: (edits) => this.writeNotes(edits),
       openLicense: () => this.openLicenseSettings(),
       renderEmpty: (box) => {
         const folder = this.app.workspace.getActiveFile()?.parent;

@@ -3,7 +3,7 @@
 // in the browser and outputs are downloaded; nothing is uploaded anywhere.
 
 import { append, clear, h, setElementFactory } from "../app/dom";
-import type { BookChoice, Dialog, OutputFile, Store, StudioHost } from "../app/host";
+import type { BookChoice, Dialog, NoteEdit, OutputFile, Store, StudioHost } from "../app/host";
 import { renderLicensePanel } from "../app/license-panel";
 import { LicenseManager } from "../app/license-manager";
 import { backupDue } from "../project/backup";
@@ -25,7 +25,7 @@ import { showVersions } from "./versions";
 import { makeSnapshot, restoreSnapshot, sameContent, contentOf, type SnapshotKind } from "../project/snapshots";
 import { replaceAll } from "../project/search";
 import { Workspace } from "./workspace";
-import { projectToVault, type ProjectVault } from "../project/to-vault";
+import { projectToVault, withNotes, type ProjectVault } from "../project/to-vault";
 import type { Project } from "../project/model";
 import { webFetch } from "./net";
 import { fetchPost } from "./post";
@@ -287,6 +287,10 @@ const host: StudioHost = {
   get openSource() {
     return current ? (src: SourceRef) => workspace.openSource(src) : undefined;
   },
+  // An opened folder is only read.
+  get writeNotes() {
+    return current ? writeNotes : undefined;
+  },
   openLicense: () => {
     if (PRO_SHOP) return void pro?.open();
     const box = h("div");
@@ -499,6 +503,24 @@ async function saveVersion(p: Project, kind: SnapshotKind, name: string, force: 
   } catch {
     // No storage for versions (private window): the book itself still works.
   }
+}
+
+/** Put changed chapter notes into the open book, after keeping a version of it; null when the book is not what they were made from. */
+async function writeNotes(edits: NoteEdit[], why: string): Promise<(() => Promise<boolean>) | null> {
+  if (!current) return null;
+  const before = current.project;
+  const next = await withNotes(before, current.vault, edits, Date.now());
+  if (!next) return null;
+  await saveVersion(before, "before-replace", why, true);
+  if (current?.project !== before) return null;
+  workspace.replaceProject(next);
+  await workspace.flush();
+  return async () => {
+    if (!current || current.project.id !== next.id || !sameContent(contentOf(current.project), contentOf(next))) return false;
+    workspace.replaceProject({ ...before, updatedAt: Date.now() });
+    await workspace.flush();
+    return true;
+  };
 }
 
 // ── Copies and imports ──

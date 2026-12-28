@@ -33,6 +33,13 @@ export interface Dialog {
   extra?: string;
 }
 
+/** A note as it was read and as it should be. */
+export interface NoteEdit {
+  path: string;
+  from: string;
+  to: string;
+}
+
 export interface StudioHost {
   kind: "obsidian" | "web";
   /** The open vault or folder, or null before one is chosen. */
@@ -51,6 +58,12 @@ export interface StudioHost {
   openUrl(url: string): void;
   /** Open a note at a line, where the host can. */
   openSource?(src: SourceRef): void;
+  /**
+   * Write notes of the open book, all or none: null when one no longer reads as `from`. Resolves to a function that
+   * puts them back, which says false when they were edited since. `why` names the version kept from before, where the
+   * host keeps versions. Missing where the book is only read.
+   */
+  writeNotes?(edits: NoteEdit[], why: string): Promise<(() => Promise<boolean>) | null>;
   /** Open the host's license settings. */
   openLicense(): void;
   /** A stable name for a book across sessions, e.g. folder name plus path; defaults to the path. */

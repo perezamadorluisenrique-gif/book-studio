@@ -925,6 +925,13 @@ export const EN = {
   "obs.set.tips": "Show Pro tips",
   "obs.set.tipsDesc": "Now and then, one line about Book Studio Pro (paid) right where it would help, at most once every 14 days per place. Fixed text: no network, no tracking.",
   "obs.bothOn": "Book Studio is also turned on. This edition already includes everything in it, so you can turn Book Studio off in Settings → Community plugins.",
+  "tab.word": "Word",
+  "wd.title": "Send your book to your editor",
+  "wd.intro": "Make a Word copy of the whole book: every chapter in order, with its pictures and footnotes. Ask your editor to keep Track Changes on, so you can see what they changed.",
+  "wd.make": "Make the Word copy",
+  "wd.making": "Making the Word copy…",
+  "tip.word": "Your editor sent it back? Book Studio Pro reads the corrected Word file, shows you each change and puts the ones you accept in their chapter.",
+  "obs.feature.wordReturn": "Corrections from Word: see each change your editor made, accept or reject it, and it goes into its chapter",
 } as const;
 
 export type Key = keyof typeof EN;
@@ -1805,6 +1812,13 @@ export const ES: Record<Key, string> = {
   "obs.set.tips": "Mostrar consejos de Pro",
   "obs.set.tipsDesc": "De vez en cuando, una línea sobre Book Studio Pro (de pago) justo donde ayudaría, como mucho una vez cada 14 días por lugar. Texto fijo: sin red ni rastreo.",
   "obs.bothOn": "Book Studio también está activado. Esta edición ya incluye todo lo suyo, así que puedes desactivar Book Studio en Ajustes → Complementos de la comunidad.",
+  "tab.word": "Word",
+  "wd.title": "Manda tu libro a tu editor",
+  "wd.intro": "Crea una copia en Word del libro entero: todos los capítulos en orden, con sus imágenes y notas al pie. Pide que se corrija con el control de cambios activado, así verás qué ha cambiado.",
+  "wd.make": "Crear la copia en Word",
+  "wd.making": "Creando la copia en Word…",
+  "tip.word": "¿Te la han devuelto corregida? Book Studio Pro lee el archivo de Word, te enseña cada cambio y pone los que aceptes en su capítulo.",
+  "obs.feature.wordReturn": "Correcciones de Word: ves cada cambio de tu editor, lo aceptas o lo rechazas, y va a su capítulo",
 };
 
 type Params = Record<string, string | number>;

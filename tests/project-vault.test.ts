@@ -5,7 +5,7 @@ import { loadBook } from "../src/engine/book";
 import { splitFrontmatter } from "../src/engine/markdown";
 import { isManifestFrontmatter } from "../src/engine/manifest";
 import { createProject, addChapter, setChapterBody } from "../src/project/ops";
-import { bodyStartLine, projectToVault, safeName } from "../src/project/to-vault";
+import { bodyStartLine, projectToVault, safeName, withNotes } from "../src/project/to-vault";
 import { fsVault } from "./helpers/fsVault";
 import { testFonts } from "./helpers/fonts";
 import { layoutHyphenated } from "./helpers/layout";
@@ -138,5 +138,21 @@ describe("parts", () => {
     const { importText } = await import("../src/project/import-text");
     const { chapters } = importText("# Part One\n\nAn epigraph.\n\n# Part Two\n\n## A\n\nText.\n");
     expect(chapters.find((c) => c.title === "Part One")?.kind).toBeUndefined();
+  });
+});
+
+describe("withNotes", () => {
+  it("puts changed notes back into their chapters, all or none", async () => {
+    const p = mk({ template: true });
+    const v = projectToVault(p);
+    const [one, two] = ["Chapters/Chapter One.md", "Chapters/Chapter Two.md"];
+    const from = await v.read(one);
+    const edit = { path: one, from, to: from.replace("# Chapter One", "# The first").trimEnd() + "\n\nOne more line.\n" };
+    const next = await withNotes(p, v, [edit], 9);
+    const chapter = next!.chapters.find((c) => c.title === "The first")!;
+    expect(chapter.body.endsWith("One more line.")).toBe(true);
+    expect(next!.chapters.filter((c) => !p.chapters.includes(c))).toEqual([chapter]);
+    expect(await withNotes(p, v, [edit, { path: two, from: "something older", to: "x" }], 9)).toBeNull();
+    expect(await withNotes(p, v, [{ path: v.bookPath, from: await v.read(v.bookPath), to: "x" }], 9)).toBeNull();
   });
 });

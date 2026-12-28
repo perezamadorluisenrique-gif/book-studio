@@ -18,13 +18,14 @@ import { EbookPanel } from "./ebook-preview";
 import { KdpPanel } from "./kdp-panel";
 import { mountMarketingPanel, type MarketingPanel } from "./marketing-panel";
 import { ReadersPanel } from "./readers-panel";
+import { WordPanel } from "./word-panel";
 import { StylePanel } from "./style-panel";
 import { bilingualField } from "./bilingual-field";
 import { openStyleWall, styleWallButton, type StyleWallContext } from "./style-wall";
 import { t, tn } from "./ui-i18n";
 import { buildBook, ebookBlockers, exportCover, exportEdition, exportEpub, exportPdf, exportReport, pdfBlockers, planEditions, spineWidth, type Built, type EpubChoices } from "./pipeline";
 
-type Tab = "preview" | "problems" | "kdp" | "ebook" | "readers" | "accessibility" | "kit";
+type Tab = "preview" | "problems" | "kdp" | "ebook" | "readers" | "word" | "accessibility" | "kit";
 type Zoom = "page" | "fit" | "0.5" | "0.75" | "1" | "1.5" | "2";
 
 const zooms = (): { value: Zoom; label: string }[] => [
@@ -74,6 +75,7 @@ export class Studio {
   private kit: MarketingPanel | null = null;
   private ebook: EbookPanel;
   private readers: ReadersPanel;
+  private word: WordPanel;
 
   private bookSelect = h("select", { cls: "bs-book", attr: { "aria-label": t("studio.book") } });
   private planBox = h("div", { cls: "bs-plan" });
@@ -98,7 +100,7 @@ export class Studio {
     container: HTMLElement,
     private license: LicenseManager,
   ) {
-    const tabIds: Tab[] = FREE_EDITION ? ["preview", "problems", "kdp", "ebook", "readers", "accessibility"] : ["preview", "problems", "kdp", "ebook", "readers", "accessibility", "kit"];
+    const tabIds: Tab[] = FREE_EDITION ? ["preview", "problems", "kdp", "ebook", "readers", "word", "accessibility"] : ["preview", "problems", "kdp", "ebook", "readers", "word", "accessibility", "kit"];
     const uid = Math.random().toString(36).slice(2, 8);
     this.tabs = {} as Record<Tab, HTMLButtonElement>;
     this.panels = {} as Record<Tab, HTMLElement>;
@@ -149,6 +151,13 @@ export class Studio {
     if (!FREE_EDITION) this.kit = mountMarketingPanel(this.panels.kit, { host: this.host, built: () => this.built, fonts: () => this.loadFonts(), painter: () => this.painter, plan: () => this.plan(), manifest: () => this.current, overrides: () => this.overrides() });
     this.ebook = new EbookPanel(this.panels.ebook, { built: () => this.built, fonts: () => this.loadFonts() });
     this.readers = new ReadersPanel(this.panels.readers, { host: this.host, built: () => this.built, plan: () => this.plan(), bookKey: () => this.current && this.key(this.current), write: (m, make) => this.write(m, make) });
+    this.word = new WordPanel(this.panels.word, {
+      host: this.host,
+      book: () => (this.built && this.current ? { path: this.current, title: this.built.book.meta.title, key: this.key(this.current) } : null),
+      plan: () => this.plan(),
+      write: (m, make) => this.write(m, make),
+      refresh: () => this.refresh(),
+    });
     container.appendChild(this.root);
     this.unsubscribe = this.license.onChange(() => this.planChanged());
     this.showTab("preview");
@@ -514,6 +523,7 @@ export class Studio {
     this.kit?.refresh();
     this.ebook.render();
     this.readers.render();
+    this.word.render();
     this.renderAccessibility();
     this.renderTabs();
   }
@@ -915,6 +925,7 @@ export class Studio {
     this.tabs.kdp.textContent = t("tab.kdp");
     this.tabs.ebook.textContent = t("tab.ebook");
     this.tabs.readers.textContent = t("tab.readers");
+    this.tabs.word.textContent = t("tab.word");
     // The free edition's EPUB has no accessibility pack, so there is nothing to show.
     this.tabs.accessibility.hidden = FREE_EDITION;
     this.tabs.accessibility.textContent = audit && pro && !audit.passed ? t("tab.accessibilityFix") : pro || FREE_EDITION ? t("tab.accessibility") : t("tab.accessibilityPro");
@@ -947,10 +958,11 @@ export class Studio {
     }
     this.ebook?.setActive(tab === "ebook");
     this.readers?.show(tab === "readers");
+    this.word?.show(tab === "word");
   }
 
   private tabKey(e: KeyboardEvent, tab: Tab): void {
-    const order: Tab[] = FREE_EDITION ? ["preview", "problems", "kdp", "ebook", "readers"] : ["preview", "problems", "kdp", "ebook", "readers", "accessibility", "kit"];
+    const order: Tab[] = FREE_EDITION ? ["preview", "problems", "kdp", "ebook", "readers", "word"] : ["preview", "problems", "kdp", "ebook", "readers", "word", "accessibility", "kit"];
     const i = order.indexOf(tab);
     let next: Tab | null = null;
     if (e.key === "ArrowRight") next = order[(i + 1) % order.length];

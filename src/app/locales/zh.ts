@@ -871,4 +871,11 @@ export const ZH: Record<Key, string> = {
   "rd.tag.slow": "节奏慢",
   "rd.tag.typo": "错别字",
   "obs.feature.readers": "多位试读读者汇总：他们在哪里意见一致、在哪里停下，并可导出一份列表",
+  "tab.word": "Word",
+  "wd.title": "把书稿发给编辑",
+  "wd.intro": "生成整本书的 Word 副本：所有章节按顺序排列，包含图片和脚注。请编辑保持“修订”功能开启，这样你就能看到改了哪些地方。",
+  "wd.make": "生成 Word 副本",
+  "wd.making": "正在生成 Word 副本…",
+  "tip.word": "编辑改好发回来了？Book Studio Pro 可以读取修改后的 Word 文件，逐条显示修改，并把你接受的内容放回对应章节。",
+  "obs.feature.wordReturn": "来自 Word 的修改：逐条查看编辑的改动，接受或拒绝，并自动回到对应章节",
 };

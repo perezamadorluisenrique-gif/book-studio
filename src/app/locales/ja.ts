@@ -871,4 +871,11 @@ export const JA: Record<Key, string> = {
   "rd.tag.slow": "テンポが遅い",
   "rd.tag.typo": "誤字",
   "obs.feature.readers": "複数のベータ読者をまとめて表示：意見が重なる場所、読むのをやめた場所、書き出せる一覧",
+  "tab.word": "Word",
+  "wd.title": "編集者に原稿を送る",
+  "wd.intro": "本全体の Word 版を作ります。すべての章が順番どおりに、画像と脚注つきで入ります。どこが変わったか確認できるように、「変更履歴の記録」をオンにしたまま編集してもらってください。",
+  "wd.make": "Word 版を作る",
+  "wd.making": "Word 版を作成しています…",
+  "tip.word": "修正された原稿が戻ってきましたか？Book Studio Pro なら Word ファイルを読み込み、変更を一つずつ表示し、承諾したものを元の章に反映します。",
+  "obs.feature.wordReturn": "Word からの修正：編集者の変更を一つずつ確認して承諾または却下すると、元の章に反映されます",
 };

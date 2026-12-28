@@ -871,4 +871,11 @@ export const FR: Record<Key, string> = {
   "rd.tag.slow": "Trop lent",
   "rd.tag.typo": "Coquille",
   "obs.feature.readers": "Plusieurs bêta-lecteurs ensemble : où ils se rejoignent, où ils s’arrêtent, et une seule liste à exporter",
+  "tab.word": "Word",
+  "wd.title": "Envoyer le livre à la correction",
+  "wd.intro": "Crée une copie Word du livre entier : tous les chapitres dans l’ordre, avec leurs images et leurs notes de bas de page. Demandez que le suivi des modifications reste activé, pour voir ce qui a été changé.",
+  "wd.make": "Créer la copie Word",
+  "wd.making": "Création de la copie Word…",
+  "tip.word": "Elle est revenue corrigée ? Book Studio Pro lit le fichier Word, vous montre chaque modification et place celles que vous acceptez dans leur chapitre.",
+  "obs.feature.wordReturn": "Corrections depuis Word : voyez chaque modification, acceptez-la ou refusez-la, et elle va dans son chapitre",
 };

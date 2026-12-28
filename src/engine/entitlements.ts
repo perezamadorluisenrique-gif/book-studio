@@ -5,10 +5,11 @@
 // Non-fiction and Large Print themes; print PDF with real footnotes at the foot of the
 // page; the full paperback cover; the KDP preflight and the KDP metadata sheet; EPUB 3
 // with its basic accessibility metadata; the readers' copy and the comments of one beta
-// reader per book; and the preview of everything. What an earlier
+// reader per book; the Word copy for an editor; and the preview of everything. What an earlier
 // version let people do is never taken away; tests/entitlements.test.ts holds that line.
 // Pro: the genre themes (Thriller, Romance, Fantasy and the ones to come), box sets, the
 // back-of-book index, several editions at once, bilingual editions, several beta readers together,
+// bringing an editor's corrections back from Word,
 // and the accessible-EPUB pack.
 
 import type { BookSettings } from "./model";
@@ -19,13 +20,13 @@ export type Plan = "free" | "pro";
 export const FREE_THEMES: readonly string[] = ["classic", "modern", "elegant", "nonfiction", "large-print", "literary", "minimal", "memoir", "textbook"];
 export { FREE_TRIMS };
 
-export type ProFeature = "theme" | "trim" | "accessiblePack" | "boxSets" | "largePrint" | "preflight" | "cover" | "footnotes" | "index" | "editions" | "kdpSheet" | "style" | "bilingual" | "readers";
+export type ProFeature = "theme" | "trim" | "accessiblePack" | "boxSets" | "largePrint" | "preflight" | "cover" | "footnotes" | "index" | "editions" | "kdpSheet" | "style" | "bilingual" | "readers" | "wordReturn";
 
 /** Features that were Pro and are now free; they stay in the type so an old export blocker still reads right. */
 export const FREE_FEATURES: readonly ProFeature[] = ["trim", "largePrint", "preflight", "cover", "footnotes", "kdpSheet", "style"];
 
 /** What only Pro has. */
-export type PaidFeature = "theme" | "index" | "editions" | "boxSets" | "bilingual" | "readers" | "accessiblePack";
+export type PaidFeature = "theme" | "index" | "editions" | "boxSets" | "bilingual" | "readers" | "wordReturn" | "accessiblePack";
 
 /** What Pro adds, for the license screens. */
 export const PRO_FEATURES: Record<PaidFeature, string> = {
@@ -36,6 +37,7 @@ export const PRO_FEATURES: Record<PaidFeature, string> = {
   bilingual: "Bilingual editions: the original and its translation on facing pages, matched paragraph by paragraph",
   accessiblePack: "Accessible EPUB pack: image-description audit, conformance claim and report",
   readers: "Several beta readers together: where they agree, where they stop, and one list to export",
+  wordReturn: "Corrections from Word: see each change your editor made, accept or reject it, and it goes into its chapter",
 };
 
 /** The eight free cover templates (the others are Pro). Listed here so a test can hold the line. */

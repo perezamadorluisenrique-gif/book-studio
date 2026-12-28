@@ -4,7 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
-import { projectToDocx } from "../src/project/export-docx";
+import { bookToDocx, projectToDocx } from "../src/project/export-docx";
 import { vaultToProjects, type ImportFiles } from "../src/project/from-vault";
 import { importDocx } from "../src/project/import-docx";
 import { projectFromImport, importText } from "../src/project/import-text";
@@ -121,4 +121,28 @@ describe("projectToDocx", () => {
       expect(back.report.words.missing).toEqual([]);
     }, 60_000);
   }
+});
+
+describe("bookToDocx", () => {
+  const notes: Record<string, string> = {
+    "Books/My Novel.md": "---\nbook: true\ntitle: My Novel\nauthor: Ana Ruiz\n---\n\n## Chapters\n\n1. [[One|The Lighthouse]]\n2. [[Two]]\n",
+    "Books/One.md": "# One\n\nThe *old* keeper said \"no\".[^1]\n\n![[Scene]]\n\n[^1]: He always did.\n",
+    "Books/Scene.md": "A scene in its own note.\n",
+    "Books/Two.md": "# Two\n\nAs [@smith2020] wrote.%% check this %%\n",
+  };
+  const source = {
+    read: async (p: string) => notes[p] ?? Promise.reject(new Error(p)),
+    readBinary: async () => new Uint8Array(),
+    resolve: (target: string) => Object.keys(notes).find((p) => p.endsWith(`/${target}.md`)) ?? null,
+  };
+
+  it("makes one Word file of a book that is several notes, with embedded notes in place and the text as typed", async () => {
+    const { name, data } = await bookToDocx(source, "Books/My Novel.md");
+    expect(name).toBe("My Novel.docx");
+    const zip = await JSZip.loadAsync(data);
+    const xml = await zip.file("word/document.xml")!.async("string");
+    const paragraphs = xml.split("</w:p>").map((p) => [...p.matchAll(/<w:t[ >][^<]*|<w:t>[^<]*/g)].map((m) => m[0].replace(/^<w:t[^>]*>/, "")).join("")).filter(Boolean);
+    expect(paragraphs).toEqual(["My Novel", "Ana Ruiz", expect.any(String), "The old keeper said &quot;no&quot;.", "A scene in its own note.", "Two", "As [@smith2020] wrote."]);
+    expect(await zip.file("word/footnotes.xml")!.async("string")).toContain("He always did.");
+  });
 });
