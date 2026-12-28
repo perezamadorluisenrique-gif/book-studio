@@ -41,8 +41,9 @@ in both cases the books would not open. Either open the database without a versi
 
 1. The shop serves a `book-studio-pro` zip that has `web/`, and allows the web app's address
    (`CORS_ALLOWED_ORIGINS`, for `api/v1/license/*`).
-2. Set `BOOK_STUDIO_PRO_SHOP` (the shop's https origin) in the "Build" step of `.github/workflows/pages.yml`, and in
-   `books-web` if the new address is on (`docs/DOMAIN-MOVE.md`).
+2. The app that opens Pro is built with `BOOK_STUDIO_PRO_SHOP` (the shop's https origin) and served by the shop at
+   `books.bolsterfy.com`, a host of its own: in a folder of the shop, a flaw here could read the buyers' accounts.
+   The website on GitHub Pages stays without it.
 3. In the same change, README "Network use" and "Privacy" say what the shop receives and when.
    The same variable shows what Pro adds on the front page and the landing pages, and the help pages' web
    activation and contact sections (`site/*.md`, between `<!-- pro-web -->` marks).

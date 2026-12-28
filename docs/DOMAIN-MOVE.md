@@ -1,5 +1,8 @@
 # Moving the web app to books.plugins.bolsterfy.com
 
+**Replaced on 2026-12-28 for the sale of Pro in the browser:** the shop's own server gives the app out at
+`books.bolsterfy.com`, with no second repository and nothing at GitHub. Kept for how books move between addresses.
+
 Not switched on: the owner is not ready yet (2026-12-23). Do not do any of the steps until he asks. Books written in the web app are stored by the browser **per address**, and GitHub Pages
 redirects `…github.io/book-studio/` for good once that repository gets a custom domain. So the domain must
 **not** be set on this repository: the old address would stop loading and authors could not reach their books.
