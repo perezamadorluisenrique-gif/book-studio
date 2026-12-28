@@ -92,6 +92,8 @@ export interface LoadOptions {
   pdfPages?: boolean;
   /** Read the translation the book names, for a bilingual edition (Pro). On unless false. */
   translation?: boolean;
+  /** Write the citations and the reference list. On unless false (then `[@key]` stays as it is typed). */
+  citations?: boolean;
 }
 
 /** The copyright line printed when the book gives none, in the book's language (Spanish or English). */
@@ -187,7 +189,7 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
   }
 
   const embeds = new Set<string>();
-  const library = await loadLibrary(source, manifestPath, fm, language, warnings, embeds);
+  const library = opts.citations === false ? null : await loadLibrary(source, manifestPath, fm, language, warnings, embeds);
   let blockCounter = 0;
   const pdfs = new Map<string, Uint8Array>();
   const ctxFor = (file: string): ParseContext => ({

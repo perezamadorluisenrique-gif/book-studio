@@ -9,7 +9,8 @@
 // Pure code: it gives back the bytes of the file.
 
 import JSZip from "jszip";
-import { parseMarkdown, parseNoteText, type NoteDef, type ParseContext } from "../engine/markdown";
+import { loadBook, type VaultSource } from "../engine/book";
+import { parseMarkdown, parseNoteText, type ParseContext } from "../engine/markdown";
 import type { Block, Inline, InlineStyle } from "../engine/model";
 import { chapterById, type Project, type ProjectChapter } from "./model";
 import { bookOrder } from "./ops";
@@ -50,9 +51,11 @@ interface Out {
   nextNum: number;
   nextDoc: number;
   assets: Map<string, { name: string; mime: string; data: Uint8Array }>;
-  noteDefs: Map<string, NoteDef>;
-  ctx: ParseContext;
+  /** The text of a footnote of the chapter being written, by its id. */
+  note: (id: string) => Promise<Block[] | null>;
 }
+
+const newOut = (): Out => ({ rels: [], media: [], notes: [], numbering: [], nextRel: 10, nextNum: 2, nextDoc: 1, assets: new Map(), note: async () => null });
 
 function ctxFor(): ParseContext {
   let n = 0;
@@ -100,14 +103,18 @@ async function inlineXml(o: Out, inlines: Inline[]): Promise<string> {
   return xml;
 }
 
+/** The paragraphs of a footnote, also those inside a list or a quote: a Word footnote here is one paragraph. */
+function noteParagraphs(blocks: Block[]): Inline[][] {
+  return blocks.flatMap((b) => (b.kind === "paragraph" ? [b.inlines] : b.kind === "blockquote" ? noteParagraphs(b.blocks) : b.kind === "list" ? b.items.flatMap(noteParagraphs) : []));
+}
+
 async function noteXml(o: Out, noteId: string): Promise<string> {
-  const def = o.noteDefs.get(noteId);
-  if (!def) return "";
+  const blocks = await o.note(noteId);
+  if (!blocks) return "";
   const id = o.notes.length + 1;
   o.notes.push(""); // reserve the number: the text may hold links that take relationship ids
-  const blocks = await parseNoteText(def.text, o.ctx, def.line);
   const paras: string[] = [];
-  for (const b of blocks) if (b.kind === "paragraph") paras.push(await inlineXml(o, b.inlines));
+  for (const inlines of noteParagraphs(blocks)) paras.push(await inlineXml(o, inlines.filter((i) => i.kind !== "noteRef")));
   const text = paras.join('<w:r><w:t xml:space="preserve"> </w:t></w:r>');
   o.notes[id - 1] = `<w:footnote w:id="${id}"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>${text}</w:p></w:footnote>`;
   return `<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="${id}"/></w:r>`;
@@ -229,28 +236,55 @@ function orderedChapters(p: Project): ProjectChapter[] {
 
 /** Make the .docx of a book project. */
 export async function projectToDocx(p: Project): Promise<Uint8Array> {
-  const o: Out = { rels: [], media: [], notes: [], numbering: [], nextRel: 10, nextNum: 2, nextDoc: 1, assets: new Map(), noteDefs: new Map(), ctx: ctxFor() };
+  const o = newOut();
+  const ctx = ctxFor();
   for (const a of p.assets) o.assets.set(a.name, a);
-  const lang = p.meta.language || "en";
-  let body = "";
   const title = p.meta.title?.trim() || p.name;
-  body += para("Title", plainRun(title));
-  if (p.meta.subtitle?.trim()) body += para("Subtitle", plainRun(p.meta.subtitle.trim()));
-  if (p.meta.author?.trim()) body += para("Author", plainRun(p.meta.author.trim()));
-
+  let body = "";
   for (const c of orderedChapters(p)) {
     body += para("Heading1", plainRun(c.title));
     if (c.kind === "part" || !c.body.trim()) continue;
     // Each chapter has its own footnote labels ([^1] in two chapters is two notes).
-    const parsed = await parseMarkdown(c.body, o.ctx);
-    o.noteDefs = parsed.noteDefs;
+    const parsed = await parseMarkdown(c.body, ctx);
+    o.note = async (id) => {
+      const def = parsed.noteDefs.get(id);
+      return def ? parseNoteText(def.text, ctx, def.line) : null;
+    };
     body += await blocksXml(o, parsed.blocks);
   }
+  return packDocx(o, { title, subtitle: p.meta.subtitle?.trim(), author: p.meta.author?.trim(), language: p.meta.language || "en" }, body);
+}
+
+/** How the words of a book are read for its Word copy: as they are written, without curly quotes, and with `[@key]` left alone. */
+export const loadForWord = (source: VaultSource, bookPath: string) => loadBook(source, bookPath, { smartTypography: false, footnotes: "end" }, { translation: false, citations: false });
+
+/** Make the .docx of a book that is a set of notes: the book note's title, and every chapter in order with the notes it embeds. */
+export async function bookToDocx(source: VaultSource, bookPath: string): Promise<{ name: string; data: Uint8Array }> {
+  const book = await loadForWord(source, bookPath);
+  const o = newOut();
+  for (const [path, image] of book.images) o.assets.set(path, { name: path, mime: image.mime, data: image.bytes });
+  let body = "";
+  for (const c of book.chapters) {
+    o.note = async (id) => c.notes.find((n) => n.id === id)?.blocks ?? null;
+    body += para("Heading1", await inlineXml(o, c.title));
+    body += await blocksXml(o, c.blocks);
+  }
+  const { title, subtitle, authors, language } = book.meta;
+  return { name: fileName(title), data: await packDocx(o, { title, subtitle, author: authors.join(", "), language }, body) };
+}
+
+/** The parts of the Word file around the chapters. */
+async function packDocx(o: Out, meta: { title: string; subtitle?: string; author?: string; language: string }, chapters: string): Promise<Uint8Array> {
+  const { title, language: lang } = meta;
+  let body = para("Title", plainRun(title));
+  if (meta.subtitle) body += para("Subtitle", plainRun(meta.subtitle));
+  if (meta.author) body += para("Author", plainRun(meta.author));
+  body += chapters;
 
   const zip = new JSZip();
   zip.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`);
   zip.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`);
-  zip.file("docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc(title)}</dc:title><dc:creator>${esc(p.meta.author ?? "")}</dc:creator><dc:language>${esc(lang)}</dc:language></cp:coreProperties>`);
+  zip.file("docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc(title)}</dc:title><dc:creator>${esc(meta.author ?? "")}</dc:creator><dc:language>${esc(lang)}</dc:language></cp:coreProperties>`);
   zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W_NS}><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`);
   zip.file("word/styles.xml", stylesXml(lang));
   zip.file("word/numbering.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${NUMBERING_BASE}${o.numbering.join("")}</w:numbering>`);
@@ -265,6 +299,7 @@ export async function projectToDocx(p: Project): Promise<Uint8Array> {
 
 /** The file name for the download: the book's name with .docx. */
 export function docxName(p: Project): string {
-  const base = (p.meta.title?.trim() || p.name).replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() || "book";
-  return `${base}.docx`;
+  return fileName(p.meta.title?.trim() || p.name);
 }
+
+const fileName = (title: string): string => `${title.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() || "book"}.docx`;

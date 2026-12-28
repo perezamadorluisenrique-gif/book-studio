@@ -395,8 +395,8 @@ export function inlinesOf(tokens: Token[] | undefined): Inline[] {
   return merged;
 }
 
-const SCENE_BREAK_TEXT = /^\s*(\*\s*){3,}$|^\s*[#⁂❦❧☙◆§~]\s*$|^\s*(\*|#|~)(\s+\2){2,}\s*$/;
-const PAGE_BREAK_TEXT = /^\s*(\\pagebreak|\\newpage|<!--\s*page-?break\s*-->|<div[^>]*page-break-(before|after):\s*always[^>]*>\s*<\/div>)\s*$/i;
+export const SCENE_BREAK_TEXT = /^\s*(\*\s*){3,}$|^\s*[#⁂❦❧☙◆§~]\s*$|^\s*(\*|#|~)(\s+\2){2,}\s*$/;
+export const PAGE_BREAK_TEXT = /^\s*(\\pagebreak|\\newpage|<!--\s*page-?break\s*-->|<div[^>]*page-break-(before|after):\s*always[^>]*>\s*<\/div>)\s*$/i;
 
 function plain(inlines: Inline[]): string {
   return inlines.map((i) => (i.kind === "text" ? i.text : i.kind === "break" ? "\n" : "")).join("");
