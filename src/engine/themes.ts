@@ -349,6 +349,15 @@ export function themeById(id: string): Theme {
   return THEMES.find((t) => t.id === id) ?? classic;
 }
 
+/**
+ * Size of the notes against the body text: about two points smaller, so a note is told from the text at a
+ * glance, but never under 7.5 points. Large print and easy reading lose less, which is their point.
+ */
+export function noteScale(theme: Theme, bodySize: number): number {
+  const ratio = bodySize >= 16 ? 0.92 : theme.easy ? 0.86 : 0.84;
+  return Math.min(1, Math.max(ratio, 7.5 / bodySize));
+}
+
 /** Limits of the body size in points; Large Print has its own. */
 export function sizeRange(themeId: string): { min: number; max: number } {
   return themeId === "large-print" ? { min: 16, max: 20 } : { min: 9, max: 14 };

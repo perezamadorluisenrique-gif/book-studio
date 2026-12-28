@@ -116,18 +116,30 @@ export function styleFromFrontmatter(fm: Record<string, unknown>, base?: StyleOv
   return Object.keys(out).length ? out : undefined;
 }
 
+const NOTE_PLACES = new Map<string, BookSettings["footnotes"]>([
+  ["page", "page"],
+  ["foot", "page"],
+  ["footnotes", "page"],
+  ["every-page", "every-page"],
+  ["end", "end"],
+  ["endnotes", "end"],
+  ["chapter", "chapter"],
+  ["chapter-end", "chapter"],
+  ["end-of-chapter", "chapter"],
+]);
+
 export function settingsFromFrontmatter(fm: Record<string, unknown>, base: BookSettings = DEFAULT_SETTINGS): BookSettings {
   const start = fmString(fm, "chapter-start")?.toLowerCase();
   const heads = fmString(fm, "running-heads")?.toLowerCase();
   const size = Number(fmString(fm, "font-size"));
   const paper = fmString(fm, "paper", "paper-color")?.toLowerCase();
-  const notes = fmString(fm, "footnotes", "note-placement")?.toLowerCase();
+  const notes = fmString(fm, "footnotes", "note-placement")?.trim().toLowerCase().replace(/\s+/g, "-") ?? "";
   return {
     theme: fmString(fm, "theme")?.toLowerCase() ?? base.theme,
     trim: fmString(fm, "trim", "trim-size")?.toLowerCase().replace(/\s|"|in/g, "").replace("×", "x") ?? base.trim,
     binding: ((b) => (b === "hardcover" || b === "paperback" ? b : base.binding))(fmString(fm, "binding")?.toLowerCase()),
     paper: paper === "white" || paper === "cream" || paper === "color" ? paper : base.paper,
-    footnotes: notes === "page" || notes === "foot" || notes === "footnotes" ? "page" : notes === "end" || notes === "endnotes" ? "end" : base.footnotes,
+    footnotes: NOTE_PLACES.get(notes) ?? base.footnotes,
     bleed: fmBool(fm, base.bleed, "bleed"),
     chapterStart: start === "any" || start === "recto" ? start : base.chapterStart,
     runningHeads: heads === "none" || heads === "author-title" || heads === "title-chapter" ? heads : base.runningHeads,

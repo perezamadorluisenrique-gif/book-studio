@@ -131,7 +131,7 @@ Chapter notes are ordinary Markdown:
 | `trim` | Any of the sixteen KDP trims, for example `6x9`, `5x8` or `5.5x8.5` |
 | `binding` | `paperback` (default) or `hardcover`: hardcover offers 5 trims (`5.5x8.5`, `6x9`, `6.14x9.21`, `7x10`, `8.25x11`), 75 to 550 pages and its own cover sheet (the sheet's total size is not on KDP's help pages, so check it against KDP's cover calculator) |
 | `paper` | `white`, `cream` or `color`: sets the spine width |
-| `footnotes` | `end` (default) or `page` for notes at the foot of the page |
+| `footnotes` | `end` (default) for notes at the end of the book, `chapter` for notes at the end of each chapter, or `page` for notes at the foot of the page. With `page`, a note called several times in a chapter is printed once, on the page of its first call, and later calls repeat its number; `every-page` prints it again on every page that calls it |
 | `bibliography` | One or more `.bib` or CSL-JSON files with your references |
 | `citation-style` | `apa` (default), `iso690` or `vancouver` |
 | `nocite` | Works to list without citing them: `"@garcia2020, @roe2019"`, or `"@*"` for all of them. Keep the quotes: YAML does not allow a value that starts with `@` |

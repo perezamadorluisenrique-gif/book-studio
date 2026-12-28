@@ -11,7 +11,7 @@ import { chapterLabel, partHeading, strings } from "./i18n";
 import type { Layout } from "./layout/types";
 import { NOTES_ID, notesHeadingId, type Block, type Book, type Chapter, type Inline, type InlineStyle, type Matter, type SectionType } from "./model";
 import { ornamentHeight, type VectorOrnament } from "./ornaments";
-import { isVector, resolveTheme, type TextStyle, type Theme } from "./themes";
+import { isVector, noteScale, resolveTheme, type TextStyle, type Theme } from "./themes";
 
 export interface EpubOptions {
   /** Pro: schema.org accessibility metadata, the print page list and the conformance claim. */
@@ -216,6 +216,8 @@ interface WriterCtx {
   noteNumber: Map<string, number>;
   /** Times each note has been referenced, for unique reference ids. */
   refCount: Map<string, number>;
+  /** Document that holds the notes, when it is not the chapter that calls them. */
+  notesDoc: string;
   /** Chapter document holding each note's first reference. */
   refDoc: Map<string, string>;
   sceneGlyph: string;
@@ -279,7 +281,9 @@ function renderInlines(ctx: WriterCtx, inlines: Inline[], slots: Slot[] = []): s
       continue;
     }
     if (inl.kind === "noteRef") {
-      out += noteRef(ctx, inl.noteId);
+      const call = noteRef(ctx, inl.noteId);
+      // Calls side by side keep apart: 6,8,14 and not 6814.
+      out += call && inlines[i - 1]?.kind === "noteRef" ? `<sup>,</sup>${call}` : call;
       i++;
       continue;
     }
@@ -308,7 +312,7 @@ function noteRef(ctx: WriterCtx, noteId: string): string {
   ctx.refCount.set(noteId, count);
   const id = count === 1 ? `${noteId}-ref` : `${noteId}-ref-${count}`;
   if (count === 1) ctx.refDoc.set(noteId, ctx.markers.href);
-  return `<a class="noteref" id="${id}" href="notes.xhtml#${noteId}" epub:type="noteref" role="doc-noteref"><sup>${n}</sup></a>`;
+  return `<a class="noteref" id="${id}" href="${ctx.notesDoc}#${noteId}" epub:type="noteref" role="doc-noteref"><sup>${n}</sup></a>`;
 }
 
 function renderBlocks(ctx: WriterCtx, blocks: Block[], state: ParaState, nested: boolean): string {
@@ -520,6 +524,8 @@ function usesCode(book: Book): boolean {
   return book.chapters.some((c) => inBlocks(c.blocks) || c.notes.some((n) => inBlocks(n.blocks)));
 }
 
+const notesAtChapter = (book: Book): boolean => book.settings.footnotes === "chapter";
+
 function bookCss(book: Book, theme: Theme, faces: { family: Family; file: FontFile; bold: boolean; italic: boolean }[], sceneGlyph: string): string {
   const size = theme.body.size;
   const base = theme.designBody?.size ?? theme.body.size;
@@ -600,6 +606,8 @@ function bookCss(book: Book, theme: Theme, faces: { family: Family; file: FontFi
   css.push("body.cover { margin: 0; padding: 0; text-align: center; } .cover img { max-width: 100%; max-height: 100%; }");
   css.push(`.toc h1 { ${t(ch.title)}; text-align: ${ch.title.align}; margin: ${em(ch.sink * 10)} 0 1.5em; font-size: ${em(ch.title.size / base)}; }`);
   css.push(".toc ol { list-style: none; padding-left: 0; margin: 0; } .toc ol ol { padding-left: 1.5em; } .toc li { margin: 0.35em 0; } .toc a { text-decoration: none; color: inherit; }");
+  if (book.chapters.some((c) => c.notes.length)) css.push(`.notes > section > ol, .chapter-notes > ol { font-size: ${em(noteScale(theme, size))}; }`);
+  if (notesAtChapter(book)) css.push(".chapter-notes { margin-top: 2em; }");
   css.push(".notes ol { padding-left: 2em; } .notes li { margin-bottom: 0.5em; } .notes li p { text-indent: 0; } a.backlink { text-decoration: none; }");
   if (book.chapters.some((c) => c.blocks.some((b) => b.kind === "paragraph" && b.entry))) {
     css.push(".references { list-style: none; margin: 0; padding: 0; } .references li { margin: 0 0 0.5em; padding-left: 1.8em; text-indent: -1.8em; text-align: left; } a.cite { color: inherit; text-decoration: none; }");
@@ -671,6 +679,9 @@ export async function epubParts(given: Book, opts: EpubOptions): Promise<Map<str
   const body = book.chapters.filter((c) => c.matter === "body");
   const back = book.chapters.filter((c) => c.matter === "back");
   const withNotes = book.chapters.filter((c) => c.notes.length);
+  const atChapter = notesAtChapter(book);
+  /** The notes have a document of their own. */
+  const notesPage = withNotes.length > 0 && !atChapter;
   const hasCover = !!(meta.cover?.path && book.images.has(meta.cover.path));
 
   // Images get stable, safe names.
@@ -699,7 +710,7 @@ export async function epubParts(given: Book, opts: EpubOptions): Promise<Map<str
     }
   }
   if (withNotes.length) {
-    anchors.add(NOTES_ID);
+    if (notesPage) anchors.add(NOTES_ID);
     for (const c of withNotes) anchors.add(notesHeadingId(c.id));
   }
   const translated = new Set<string>();
@@ -708,7 +719,7 @@ export async function epubParts(given: Book, opts: EpubOptions): Promise<Map<str
 
   const noteNumber = new Map<string, number>();
   for (const c of book.chapters) for (const n of c.notes) noteNumber.set(n.id, n.number);
-  const ctx: WriterCtx = { book, theme, lang, markers, imageHref, noteNumber, refCount: new Map(), refDoc: new Map(), sceneGlyph, entryDoc: new Map() };
+  const ctx: WriterCtx = { book, theme, lang, markers, imageHref, noteNumber, refCount: new Map(), refDoc: new Map(), notesDoc: atChapter ? "" : "notes.xhtml", sceneGlyph, entryDoc: new Map() };
   const findEntries = (blocks: Block[], doc: string): void => {
     for (const b of blocks) {
       if (b.kind === "paragraph" && b.entry) ctx.entryDoc.set(b.entry, doc);
@@ -770,7 +781,26 @@ export async function epubParts(given: Book, opts: EpubOptions): Promise<Map<str
     navMarkers = markers.before("toc");
   }
 
+  /** The notes of a chapter as a list; each goes back to the place that first called it. */
+  const noteList = (ch: Chapter): string => {
+    let out = "<ol>\n";
+    for (const n of ch.notes) {
+      const refDoc = ctx.refDoc.get(n.id);
+      const doc = atChapter ? "" : refDoc?.replace(/^text\//, "");
+      const back = refDoc ? `<a class="backlink" href="${doc}#${n.id}-ref" role="doc-backlink" aria-label="Back to the text of note ${n.number}">↩</a>` : "";
+      let content = renderBlocks(ctx, n.blocks, { noIndent: true, leadIn: 0, dropCap: false }, true).trim();
+      if (back) content = content.endsWith("</p>") ? `${content.slice(0, -4)} ${back}</p>` : `${content}\n<p>${back}</p>`;
+      out += `<li id="${n.id}" epub:type="endnote">${markers.before(n.id)}${content}</li>\n`;
+    }
+    return out + "</ol>\n";
+  };
+
   // ── Chapters ──
+  const chapterNotes = (ch: Chapter): string => {
+    if (!ch.notes.length) return "";
+    const hid = notesHeadingId(ch.id);
+    return `<section id="${hid}" epub:type="endnotes" role="doc-endnotes" aria-labelledby="${hid}-h" class="notes chapter-notes">\n${markers.before(hid)}<h2 id="${hid}-h">${esc(s.notes)}</h2>\n${noteList(ch)}</section>\n`;
+  };
   const chapterDoc = (ch: Chapter) => {
     const file = `${ch.id}.xhtml`;
     markers.href = `text/${file}`;
@@ -790,7 +820,7 @@ export async function epubParts(given: Book, opts: EpubOptions): Promise<Map<str
     }
     const opening = ch.matter === "body" || ch.type === "prologue";
     const state: ParaState = { noIndent: true, leadIn: theme.firstParagraph.leadInWords, dropCap: opening && theme.firstParagraph.dropCap > 0 };
-    const inner = `${section({ id: ch.id, type: sem.type, role: sem.role, labelledBy: titleId })}\n${markers.before(ch.id)}${head}${renderBlocks(ctx, ch.blocks, state, false)}</section>\n`;
+    const inner = `${section({ id: ch.id, type: sem.type, role: sem.role, labelledBy: titleId })}\n${markers.before(ch.id)}${head}${renderBlocks(ctx, ch.blocks, state, false)}${atChapter ? chapterNotes(ch) : ""}</section>\n`;
     page(ch.id, file, ch.titleText || meta.title, inner, { matter: ch.matter });
   };
   front.forEach(chapterDoc);
@@ -798,21 +828,13 @@ export async function epubParts(given: Book, opts: EpubOptions): Promise<Map<str
   back.forEach(chapterDoc);
 
   // ── Endnotes ──
-  if (withNotes.length) {
+  if (notesPage) {
     markers.href = "text/notes.xhtml";
     let inner = `${section({ id: NOTES_ID, type: "endnotes", role: "doc-endnotes", labelledBy: "notes-title", cls: "notes" })}\n${markers.before(NOTES_ID)}<header class="chapter-head"><h1 id="notes-title"><span class="title">${esc(s.notes)}</span></h1></header>\n`;
     for (const ch of withNotes) {
       const hid = notesHeadingId(ch.id);
       const heading = ch.number !== undefined ? `${chapterLabel(ch.number, lang, "numeral", true)}. ${ch.titleText}` : ch.titleText;
-      inner += `<section id="${hid}" aria-labelledby="${hid}-h">\n${markers.before(hid)}<h2 id="${hid}-h">${esc(heading)}</h2>\n<ol>\n`;
-      for (const n of ch.notes) {
-        const refDoc = ctx.refDoc.get(n.id);
-        const back = refDoc ? `<a class="backlink" href="${refDoc.replace(/^text\//, "")}#${n.id}-ref" role="doc-backlink" aria-label="Back to the text of note ${n.number}">↩</a>` : "";
-        let content = renderBlocks(ctx, n.blocks, { noIndent: true, leadIn: 0, dropCap: false }, true).trim();
-        if (back) content = content.endsWith("</p>") ? `${content.slice(0, -4)} ${back}</p>` : `${content}\n<p>${back}</p>`;
-        inner += `<li id="${n.id}" epub:type="endnote">${markers.before(n.id)}${content}</li>\n`;
-      }
-      inner += "</ol>\n</section>\n";
+      inner += `<section id="${hid}" aria-labelledby="${hid}-h">\n${markers.before(hid)}<h2 id="${hid}-h">${esc(heading)}</h2>\n${noteList(ch)}</section>\n`;
     }
     inner += markers.before(END);
     page("notes", "notes.xhtml", s.notes, inner + "</section>\n", { matter: "back" });
@@ -838,7 +860,7 @@ export async function epubParts(given: Book, opts: EpubOptions): Promise<Map<str
     } else (currentPart ? currentPart.children : navTree).push({ label: tocLabel(ch), href: docHref(ch), children: [] });
   }
   for (const ch of back) navTree.push({ label: tocLabel(ch), href: docHref(ch), children: [] });
-  if (withNotes.length) navTree.push({ label: s.notes, href: "text/notes.xhtml", children: [] });
+  if (notesPage) navTree.push({ label: s.notes, href: "text/notes.xhtml", children: [] });
 
   const navList = (entries: NavEntry[], depth: number): string => {
     const pad = "  ".repeat(depth);
@@ -850,7 +872,7 @@ export async function epubParts(given: Book, opts: EpubOptions): Promise<Map<str
   if (settings.toc) landmarks.push(["toc", "nav.xhtml#toc", s.contents]);
   const firstBody = body[0] ?? back[0] ?? front[0];
   if (firstBody) landmarks.push(["bodymatter", docHref(firstBody), "Start of content"]);
-  if (withNotes.length) landmarks.push(["endnotes", "text/notes.xhtml", s.notes]);
+  if (notesPage) landmarks.push(["endnotes", "text/notes.xhtml", s.notes]);
 
   let navBody = `${navMarkers}<nav epub:type="toc" id="toc" role="doc-toc" class="toc">\n<h1 id="toc-title">${esc(s.contents)}</h1>\n${navList(navTree, 0)}</nav>\n`;
   navBody += `<nav epub:type="landmarks" id="landmarks" hidden="hidden">\n<ol>\n${landmarks.map(([type, href, label]) => `  <li><a epub:type="${type}" href="${href}">${esc(label)}</a></li>\n`).join("")}</ol>\n</nav>\n`;

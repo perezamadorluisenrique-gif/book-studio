@@ -164,9 +164,9 @@ class Walker {
 function piece(inlines: Inline[], from: number, to: number, numbers: Map<string, number>, sentence: boolean): string {
   let out = "";
   let at = 0;
-  for (const i of inlines) {
+  for (const [k, i] of inlines.entries()) {
     if (i.kind === "noteRef") {
-      if (at <= to && (at > from || (at === 0 && from === 0 && !sentence))) out += `<sup>${numbers.get(i.noteId) ?? "*"}</sup>`;
+      if (at <= to && (at > from || (at === 0 && from === 0 && !sentence))) out += `<sup>${inlines[k - 1]?.kind === "noteRef" ? "," : ""}${numbers.get(i.noteId) ?? "*"}</sup>`;
       continue;
     }
     const length = i.kind === "break" ? 1 : i.text.length;

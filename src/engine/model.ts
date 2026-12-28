@@ -29,7 +29,8 @@ export interface InlineStyle {
 export type Inline =
   | { kind: "text"; text: string; style: InlineStyle }
   | { kind: "break" }
-  | { kind: "noteRef"; noteId: string };
+  /** `again` marks a later call of a note already printed where it was first called: it prints the number alone. */
+  | { kind: "noteRef"; noteId: string; again?: true };
 
 export interface ImageRef {
   /** Vault path of the image, or "" when the link could not be resolved. */
@@ -206,8 +207,12 @@ export type RunningHeads = "author-title" | "title-chapter" | "none";
 
 export type Paper = "white" | "cream" | "color";
 
-/** Where notes go in print: all together at the end of the book, or at the foot of the page that calls them. */
-export type NotePlacement = "end" | "page";
+/**
+ * Where the printed notes go: at the end of the book, at the end of each chapter, or at the foot of the page.
+ * A note called more than once is printed at its first call with "page", and on every page that calls it with
+ * "every-page". The EPUB has no page feet: it puts them at the end of the chapter with "chapter", else at the end.
+ */
+export type NotePlacement = "end" | "chapter" | "page" | "every-page";
 
 /** What a person may change about the style they picked. Every field is optional; resolveTheme() applies and limits them. */
 export interface StyleOverrides {

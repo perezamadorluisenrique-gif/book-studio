@@ -146,7 +146,9 @@ export function tocPages(fb: FlowBuilder, theme: Theme, lines: TocLine[], lang: 
   items.push(strut(2 * L));
   const body = fb.base;
   const folioW = fb.textWidth("0000", body);
-  const numW = fb.base.size * 2;
+  const numberOf = (n: number) => (theme.chapter.label.format === "roman" ? roman(n) : String(n));
+  // The titles start past the widest number: LXXXVIII takes much more room than 88.
+  const numW = Math.max(body.size * 2, ...lines.map(({ chapter: c }) => (c.number === undefined || c.type === "part" ? 0 : fb.textWidth(numberOf(c.number), body) + body.size * 0.6)));
   lines.forEach(({ chapter, folio }, i) => {
     if (chapter.type === "part") {
       if (i > 0) items.push({ type: "space", height: L });
@@ -162,8 +164,7 @@ export function tocPages(fb: FlowBuilder, theme: Theme, lines: TocLine[], lang: 
     set.lines.forEach((_, k) => {
       const draws = fb.drawsFor(set, k, left, fb.baseline);
       if (k === 0 && numbered) {
-        const n = theme.chapter.label.format === "roman" ? roman(chapter.number!) : String(chapter.number);
-        draws.push(...fb.textLine(n, body, numW, "left", fb.baseline));
+        draws.push(...fb.textLine(numberOf(chapter.number!), body, numW, "left", fb.baseline));
       }
       if (k === set.lines.length - 1) draws.push(...fb.textLine(folio, body, fb.width, "right", fb.baseline));
       items.push({ type: "box", height: L, draws, breakAfter: k === set.lines.length - 1 ? 0 : NO_BREAK });

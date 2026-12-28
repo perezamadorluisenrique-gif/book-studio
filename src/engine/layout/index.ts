@@ -213,7 +213,7 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
     warn: (w) => warnings.push(w),
   };
   const fb = new FlowBuilder(env);
-  const atFoot = settings.footnotes === "page";
+  const atFoot = settings.footnotes === "page" || settings.footnotes === "every-page";
   const noteById = new Map<string, Note>();
   for (const ch of book.chapters) for (const n of ch.notes) noteById.set(n.id, n);
   const footCache = new Map<string, { height: number; draws: Draw[] }>();
@@ -222,8 +222,8 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
     if (!hit) {
       const note = noteById.get(id);
       // A note can't take more than half the text block, or the line that calls it would have no room.
-      const set = note ? (facing?.builderFor(note) ?? fb).footnote(note, Math.max(2, Math.floor(capacity / 2 / leading))) : { height: 0, draws: [], cut: false };
-      if (note && set.cut) warnings.push({ severity: "warning", message: `Footnote ${note.number} is longer than half a page, so it was cut short at the foot of the page. Shorten it, or set notes at the end of the book.`, src: note.src });
+      const set = note ? (facing?.builderFor(note) ?? fb).footnote(note, Math.max(2, Math.floor(capacity / 2 / fb.noteLeading))) : { height: 0, draws: [], cut: false };
+      if (note && set.cut) warnings.push({ severity: "warning", message: `Footnote ${note.number} is longer than half a page, so it was cut short at the foot of the page. Shorten it, or set notes at the end of the chapter or the book.`, src: note.src });
       hit = { height: set.height, draws: set.draws };
       footCache.set(id, hit);
     }
@@ -259,6 +259,8 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
     noteById.set(n.id, n);
     noteNumbers.set(n.id, n.number);
   }
+  // Facing pages end where their paragraphs do, so a bilingual edition keeps its notes together at the end of the book.
+  const atChapter = settings.footnotes === "chapter" && !facing;
   const frontMeta = facing?.front ?? { half: meta, title: meta, legal: meta };
 
   const display = (p: DisplayPage, matter: Matter): RawPage => ({ role: p.role, matter, draws: p.draws, start: p.start, showFolio: false });
@@ -291,7 +293,8 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
     if (!hit) {
       const before = warnings.length;
       const own = facing?.builderFor(ch) ?? fb;
-      const pages = paginate([...own.opener(ch), ...own.chapterBody(ch, { dropCap: dropCapIn(ch) })], capacity, foot, { unit: leading, balance: !cache.plain, firstRecto, maxLong });
+      const notes = atChapter && ch.notes.length ? own.notesFor(ch, notesHeadingId(ch.id), strings(lang).notes, 2) : [];
+      const pages = paginate([...own.opener(ch), ...own.chapterBody(ch, { dropCap: dropCapIn(ch) }), ...notes], capacity, foot, { unit: leading, balance: !cache.plain, firstRecto, maxLong });
       hit = { pages, warnings: warnings.slice(before) };
       cache.keepChapter(key, hit);
     } else {
@@ -341,7 +344,7 @@ function compose(book: Book, fonts: FontSet, insideIn: number, hyphenator: Hyphe
   }
   for (const ch of backChapters) placeChapter(ch, body, "back");
 
-  const withNotes = atFoot ? [] : [...chaptersIn("front"), ...bodyChapters, ...backChapters].filter((c) => c.notes.length || facing?.counterpart(c)?.notes.length);
+  const withNotes = atFoot || atChapter ? [] : [...chaptersIn("front"), ...bodyChapters, ...backChapters].filter((c) => c.notes.length || facing?.counterpart(c)?.notes.length);
   let notesChapter: Chapter | undefined;
   if (withNotes.length) {
     const title = strings(lang).notes;

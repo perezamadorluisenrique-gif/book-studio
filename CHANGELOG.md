@@ -4,6 +4,14 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.10.0
+
+- Footnotes are set clearly smaller than the text (12 pt text, 10 pt notes), with lines closer together, in the PDF and the EPUB, so a note is told from the text at a glance.
+- Note calls side by side are separated: ⁶,⁸,¹⁴ instead of ⁶⁸¹⁴.
+- `footnotes: page` prints a note called several times in a chapter once, on the page of its first call; later calls repeat its number. `footnotes: every-page` keeps the old way, the note again on every page that calls it.
+- New: `footnotes: chapter` puts the notes at the end of each chapter, in the PDF and the EPUB.
+- Fixed: in the contents of the styles with Roman chapter numbers, a long number (LXXXVIII) printed over the title.
+
 ## 0.9.0
 
 - Beta readers without accounts or a server, free for one reader per book. The new Readers tab makes a copy of the book that opens in any browser; the reader comments on its sentences, on a computer or a phone, and sends back a small text file. You see each comment beside its sentence, also after you changed the text, and tick it off when done.

@@ -323,7 +323,7 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
       const decorative = /^(decorative|-)$/i.test(alt);
       chapter.openerImage = { path: found, target, alt: decorative ? "" : alt, decorative };
     }
-    await attachNotes(chapter, parsed.noteDefs, ctx);
+    await attachNotes(chapter, parsed.noteDefs, ctx, settings.footnotes === "page");
     chapters.push(chapter);
   };
 
@@ -367,7 +367,8 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
   return book;
 }
 
-async function attachNotes(chapter: Chapter, defs: Map<string, NoteDef>, ctx: ParseContext): Promise<void> {
+/** `once`: a note called again keeps its number but is not printed a second time. */
+async function attachNotes(chapter: Chapter, defs: Map<string, NoteDef>, ctx: ParseContext, once: boolean): Promise<void> {
   const order: string[] = [];
   walkInlines(chapter.blocks, (inlines) => {
     for (const i of inlines) if (i.kind === "noteRef" && !order.includes(i.noteId)) order.push(i.noteId);
@@ -388,11 +389,15 @@ async function attachNotes(chapter: Chapter, defs: Map<string, NoteDef>, ctx: Pa
     const file = def.file ?? ctx.file;
     notes.push({ id, number, blocks: await parseNoteText(def.text, { ...ctx, file }, def.line), src: { file, line: def.line } });
   }
+  const called = new Set<string>();
   walkInlines(chapter.blocks, (inlines) =>
     inlines.flatMap<Inline>((i) => {
       if (i.kind !== "noteRef") return [i];
       const id = renamed.get(i.noteId);
-      return id ? [{ ...i, noteId: id }] : [];
+      if (!id) return [];
+      const again = once && called.has(id);
+      called.add(id);
+      return [{ ...i, noteId: id, ...(again ? { again } : {}) }];
     }),
   );
   chapter.notes = notes;

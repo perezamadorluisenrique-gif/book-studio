@@ -5,7 +5,7 @@ import { chapterLabel } from "../i18n";
 import { formatPages, type IndexEntry } from "../index-terms";
 import type { Block, Chapter, ImageAsset, Inline, Note, PdfInsert, SourceRef } from "../model";
 import { ornamentHeight, scaleOps, type VectorOrnament } from "../ornaments";
-import { isVector, type Theme, type TextStyle } from "../themes";
+import { isVector, noteScale, type Theme, type TextStyle } from "../themes";
 import type { Align, ParagraphSetter, SetOptions, SetParagraph } from "./inline";
 import { NO_BREAK, offsetDraw, type VBox, type VItem } from "./paginate";
 import { fromTextStyle, type RunStyle, type Styler } from "./style";
@@ -239,9 +239,9 @@ export class FlowBuilder {
   }
 
   /** The endnotes for one chapter, under a subheading. */
-  notesFor(chapter: Chapter, headingId: string, heading: string): VItem[] {
+  notesFor(chapter: Chapter, headingId: string, heading: string, level = 3): VItem[] {
     const items: VItem[] = [];
-    items.push(...this.heading([{ kind: "text", text: heading, style: {} }], 3, headingId, chapter.src, { left: 0, width: this.env.width, base: this.base, nested: false }));
+    items.push(...this.heading([{ kind: "text", text: heading, style: {} }], level, headingId, chapter.src, { left: 0, width: this.env.width, base: this.base, nested: false }));
     for (const note of chapter.notes) items.push(...this.note(note));
     return items;
   }
@@ -309,9 +309,24 @@ export class FlowBuilder {
     return [...boxes, { type: "space", height: this.L * 0.5 }];
   }
 
+  /** Line height of the notes, which are set smaller than the text. */
+  get noteLeading(): number {
+    return this.L * noteScale(this.env.theme, this.env.bodySize);
+  }
+
+  /** The builder of the notes: the same page with smaller type and lines closer together. */
+  private noteBuilder?: FlowBuilder;
+
   note(note: Note): VItem[] {
+    const { env } = this;
+    const scale = noteScale(env.theme, env.bodySize);
+    this.noteBuilder ??= new FlowBuilder({ ...env, bodySize: env.bodySize * scale, leading: this.noteLeading, baseline: env.baseline && env.baseline * scale });
+    return this.noteBuilder.numberedNote(note);
+  }
+
+  private numberedNote(note: Note): VItem[] {
     const hang = this.env.bodySize * 1.8;
-    const base: RunStyle = { ...this.base, size: this.env.bodySize * 0.92 };
+    const base = this.base;
     const frame: Frame = { left: hang, width: this.env.width - hang, base, nested: true };
     const items = this.blocks(note.blocks, frame, { noIndent: true, leadIn: 0, dropCap: false });
     const first = items.find((i): i is VBox => i.type === "box");

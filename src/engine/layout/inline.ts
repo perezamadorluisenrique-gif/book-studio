@@ -707,7 +707,9 @@ function tokenize(inlines: Inline[], noteNumber?: (id: string) => number | undef
       const n = noteNumber?.(inl.noteId);
       if (n !== undefined) {
         word ??= [];
-        word.push({ text: String(n), style: { sup: true }, offset, note: true, noteId: inl.noteId });
+        // Calls side by side keep apart: 6,8,14 and not 6814.
+        const joined = word[word.length - 1]?.note;
+        word.push({ text: `${joined ? "," : ""}${n}`, style: { sup: true }, offset, note: true, noteId: inl.again ? undefined : inl.noteId });
       }
     }
   }
