@@ -547,6 +547,7 @@ export const JA: Record<Key, string> = {
   "pub.todo": "要対応",
   "pub.tip": "ヒント",
   "pub.close": "閉じる",
+  "web.undoStale": "以前の本は「{versions}」に保存されています。",
   "ver.open": "バージョン",
   "ver.openLabel": "この本の保存済みバージョン",
   "ver.title": "保存済みバージョン",

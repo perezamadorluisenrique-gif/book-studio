@@ -547,6 +547,7 @@ export const FR: Record<Key, string> = {
   "pub.todo": "À faire",
   "pub.tip": "Astuce",
   "pub.close": "Fermer",
+  "web.undoStale": "Le livre d’avant est conservé dans « {versions} ».",
   "ver.open": "Versions",
   "ver.openLabel": "Versions enregistrées de ce livre",
   "ver.title": "Versions enregistrées",

@@ -23,6 +23,7 @@ export class WordPanel {
   private back = new WordReturn();
   private active = false;
   private stale = true;
+  private held: HTMLElement | null = null;
 
   constructor(
     private panel: HTMLElement,
@@ -44,6 +45,10 @@ export class WordPanel {
     const { host } = this.ctx;
     const book = this.ctx.book();
     const source = host.source();
+    // The review goes back in as it was: so does the keyboard, which leaves with it.
+    const focused = this.panel.ownerDocument.activeElement;
+    if (focused && this.panel.contains(focused)) this.held = focused as HTMLElement;
+    else if (focused !== this.panel.ownerDocument.body) this.held = null;
     clear(this.panel);
     if (!book || !source) return;
     this.stale = false;
@@ -68,5 +73,7 @@ export class WordPanel {
       h("section", { cls: "bs-section" }, h("h3", { text: t("wd.title") }), h("p", { text: t("wd.intro") }), h("div", { cls: "bs-bar" }, make), tip),
       this.back.draw({ host, source, ...book, paid: hasFeature(this.ctx.plan(), "wordReturn"), refresh: () => this.ctx.refresh() }),
     );
+    if (this.held && this.panel.contains(this.held)) this.held.focus({ preventScroll: true });
+    this.held = null;
   }
 }

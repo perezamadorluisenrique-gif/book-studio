@@ -321,7 +321,8 @@ const workspace = new Workspace($("workspace"), {
   stored: getProject,
   changed: (project, saved) => {
     current = { project, vault: projectToVault(project) };
-    studio.scheduleBuild(saved ? 200 : 900);
+    // The book's note is named after its title: a new title is a new path.
+    studio.scheduleBuild(saved ? 200 : 900, studio.bookPath !== current.vault.bookPath);
   },
   ask: (d) => host.ask(d),
   notify: toast,
@@ -516,7 +517,10 @@ async function writeNotes(edits: NoteEdit[], why: string): Promise<(() => Promis
   workspace.replaceProject(next);
   await workspace.flush();
   return async () => {
-    if (!current || current.project.id !== next.id || !sameContent(contentOf(current.project), contentOf(next))) return false;
+    if (!current || current.project.id !== next.id || !sameContent(contentOf(current.project), contentOf(next))) {
+      toast(t("web.undoStale", { versions: t("ver.open") }));
+      return false;
+    }
     workspace.replaceProject({ ...before, updatedAt: Date.now() });
     await workspace.flush();
     return true;

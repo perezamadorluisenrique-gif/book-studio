@@ -552,6 +552,18 @@
   max-width: 46rem;
 }
 
+/* On a phone the settings above leave no room: the whole studio scrolls, and what is in this tab is read in full. */
+@media (max-width: 640px) {
+  .bs-studio:has(> .bs-panel-word:not([hidden])) {
+    overflow: auto;
+  }
+
+  .bs-panel-word {
+    flex: none;
+    overflow: visible;
+  }
+}
+
 .bs-panel-readers .bs-bar,
 .bs-panel-word .bs-bar {
   padding: 8px 0;

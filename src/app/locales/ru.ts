@@ -547,6 +547,7 @@ export const RU: Record<Key, string> = {
   "pub.todo": "Исправить",
   "pub.tip": "Совет",
   "pub.close": "Закрыть",
+  "web.undoStale": "Прежняя книга сохранена в разделе «{versions}».",
   "ver.open": "Версии",
   "ver.openLabel": "Сохранённые версии этой книги",
   "ver.title": "Сохранённые версии",

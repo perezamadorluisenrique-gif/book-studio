@@ -53,6 +53,7 @@ Book Studio is free: unlimited books, every KDP trim size, the Classic, Modern, 
 - **EPUB 3 for every store.** Semantic XHTML, a navigable table of contents and landmarks, embedded fonts, the cover, and the book's language on every page. Exports pass [EPUBCheck](https://www.w3.org/publishing/epubcheck/) with no messages.
 - **Diagrams.** ```` ```mermaid ```` blocks print as figures, sized to the page, with their `accTitle`/`accDescr` as the description. See [Diagrams (Mermaid)](#diagrams-mermaid).
 - **Beta readers without accounts.** In the *Readers* tab, make a copy of the book that opens in any browser. Your reader comments on any sentence, on a computer or a phone, and sends you back a small text file; you see each comment beside its sentence, even if you changed the text since. Nothing goes through a server. One reader per book. See [Beta readers](#beta-readers).
+- **A Word copy for your editor.** The *Word* tab makes one Word document of the whole book: every chapter in order, with its pictures and footnotes.
 - **In your language.** The interface is in English, Spanish, German, French, Brazilian Portuguese, Russian, Simplified Chinese, Japanese and Korean.
 - **Problems tab.** Broken links, missing images and chapters that can't be found are listed with the note and line they come from; in Obsidian, a click opens it.
 
@@ -241,6 +242,7 @@ This repository and its releases are the **free edition**, and everything above 
 - A **back-of-book index** built from `index-terms`.
 - **Editions**: describe a paperback, a large-print edition and an ebook in the manifest and export them together, each with its own ISBN, cover and report.
 - **Several beta readers together**: every reader's comments in one list, the paragraphs where they agree, how far each one read, and the list saved as Markdown.
+- **Your editor's corrections back from Word**: choose the document your editor sent back and see each tracked change and comment in its chapter; accept or reject them one by one, and the accepted ones are written in your notes, with one button to undo. What has no exact place is listed for you to do by hand, never guessed.
 - **Bilingual editions**: the original on left-hand pages and your translation facing it, each paragraph level with its counterpart; in the ebook, each translated paragraph comes under its original.
 - **Box sets**, twelve more cover templates and the **accessible EPUB pack**.
 

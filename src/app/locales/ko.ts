@@ -547,6 +547,7 @@ export const KO: Record<Key, string> = {
   "pub.todo": "할 일",
   "pub.tip": "팁",
   "pub.close": "닫기",
+  "web.undoStale": "이전 책은 ‘{versions}’에 보관되어 있습니다.",
   "ver.open": "버전",
   "ver.openLabel": "이 책의 저장된 버전",
   "ver.title": "저장된 버전",

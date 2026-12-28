@@ -547,6 +547,7 @@ export const DE: Record<Key, string> = {
   "pub.todo": "Offen",
   "pub.tip": "Tipp",
   "pub.close": "Schließen",
+  "web.undoStale": "Das Buch von vorher liegt unter „{versions}“.",
   "ver.open": "Versionen",
   "ver.openLabel": "Gespeicherte Versionen dieses Buches",
   "ver.title": "Gespeicherte Versionen",

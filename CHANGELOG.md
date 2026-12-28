@@ -4,6 +4,11 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.11.0
+
+- New Word tab: make a Word copy of the whole book for an editor who works in Word, with every chapter in order, its pictures and its footnotes. In Obsidian the notes a chapter embeds are written in their place. Free. Bringing the editor's tracked changes and comments back into each chapter is part of Book Studio Pro.
+- Fixed in the web app: after changing the book's title, the preview said "No such file" until you pressed Rebuild.
+
 ## 0.10.0
 
 - Footnotes are set clearly smaller than the text (12 pt text, 10 pt notes), with lines closer together, in the PDF and the EPUB, so a note is told from the text at a glance.

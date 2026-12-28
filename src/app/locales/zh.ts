@@ -547,6 +547,7 @@ export const ZH: Record<Key, string> = {
   "pub.todo": "待办",
   "pub.tip": "建议",
   "pub.close": "关闭",
+  "web.undoStale": "之前的书稿保存在“{versions}”中。",
   "ver.open": "版本",
   "ver.openLabel": "本书的已保存版本",
   "ver.title": "已保存的版本",

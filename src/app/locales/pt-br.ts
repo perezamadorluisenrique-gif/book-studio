@@ -547,6 +547,7 @@ export const PTBR: Record<Key, string> = {
   "pub.todo": "A fazer",
   "pub.tip": "Dica",
   "pub.close": "Fechar",
+  "web.undoStale": "O livro de antes está guardado em “{versions}”.",
   "ver.open": "Versões",
   "ver.openLabel": "Versões salvas deste livro",
   "ver.title": "Versões salvas",
