@@ -227,7 +227,7 @@ A ready-to-copy technical book with that workflow is in `examples/technical-book
 
 ## Beta readers
 
-1. In the *Readers* tab, write a note and your questions if you like, choose how much of the book to send, and press *Make the readers' copy*. You get one `.html` file and a message to send with it.
+1. In the *Readers* tab, write a note and your questions if you like, choose how much of the book to send, and press *Make the readers' copy*. You get one `.html` file and a message to send with it. The copy ends with a small "Made with Book Studio" link; untick it if you prefer the copy without it.
 2. On a computer the reader opens the file. On a phone they open the reader page named in the message and choose the file there, because phones show attached pages without letting them work. The page keeps the book on the phone, so it also opens without a connection.
 3. The reader touches a sentence, marks it (loved it, confusing, slow, typo) or writes a comment, and at the end sends you a small `.txt` file, or its text pasted in a mail.
 4. Add that file in the *Readers* tab. Comments on sentences you have changed say what the reader read; comments on sentences you removed are kept too.

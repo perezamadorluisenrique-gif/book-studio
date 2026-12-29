@@ -8,6 +8,7 @@ type Data = Record<string, unknown>;
 type Fields = Record<string, unknown>;
 
 const object = (v: unknown): Fields => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Fields) : {});
+const text = (v: unknown): string => (typeof v === "string" ? v : "");
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 /** The same person's comments, kept twice: the newer file counts. */
@@ -24,7 +25,7 @@ function mergeReaders(older: unknown[], newer: unknown[]): unknown[] {
 /** Two records of one book's readers as one. Every copy's id is remembered, so its comments are still recognised. */
 function mergeKept(older: Fields, newer: Fields): Fields {
   const written = Object.fromEntries(Object.entries(newer).filter(([, v]) => v !== undefined && v !== ""));
-  const id = String(newer.id || older.id || "");
+  const id = text(newer.id) || text(older.id);
   const also = [...new Set([older.id, ...list(older.also), ...list(newer.also)])].filter((o) => o && o !== id);
   return {
     ...older,

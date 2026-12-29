@@ -4,6 +4,12 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.12.0
+
+- Fixed in the web app: after changing a book's title, its beta readers' comments and the choices made above the preview (theme, size, paper) seemed to be gone. They stay now, and the ones hidden by an earlier change of title come back when you open the book.
+- The readers' copy ends with a small "Made with Book Studio" link. Untick it before making the copy to leave it out.
+- Word copy: footnote numbers side by side are separated by a comma (⁶,⁸,¹⁴), as in the PDF and the EPUB.
+
 ## 0.11.0
 
 - New Word tab: make a Word copy of the whole book for an editor who works in Word, with every chapter in order, its pictures and its footnotes. In Obsidian the notes a chapter embeds are written in their place. Free. Bringing the editor's tracked changes and comments back into each chapter is part of Book Studio Pro.

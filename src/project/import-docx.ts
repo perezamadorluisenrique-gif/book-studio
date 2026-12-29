@@ -134,6 +134,8 @@ function runSegments(c: Ctx, p: El, out: Seg[], fmt = { b: false, i: false }): v
     const n = node.localName;
     if (n === "r") {
       const rpr = child(node, "rPr");
+      // The comma Book Studio's own Word copy puts between two footnote calls.
+      if (attr(child(rpr, "rStyle"), "val") === "NoteSeparator" && node.textContent?.trim() === ",") continue;
       const b = fmt.b || on(child(rpr, "b"));
       const i = fmt.i || on(child(rpr, "i"));
       const va = attr(child(rpr, "vertAlign"), "val");
