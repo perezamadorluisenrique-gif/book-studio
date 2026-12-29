@@ -815,6 +815,7 @@ export const ZH: Record<Key, string> = {
   "rd.notePlaceholder": "这是一本什么书、您担心什么、希望何时收到反馈。",
   "rd.questions": "书末的问题，每行一个（可选）",
   "rd.questionsPlaceholder": "您最喜欢哪个人物？\n您读到哪里放下了书？",
+  "rd.credit": "在副本末尾显示“使用 Book Studio 制作”",
   "rd.include": "包含",
   "rd.whole": "整本书",
   "rd.upTo": "到“{chapter}”为止",

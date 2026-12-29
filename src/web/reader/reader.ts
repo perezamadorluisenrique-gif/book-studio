@@ -1,7 +1,7 @@
 // The program of the readers' copy: tap a sentence, write a comment, send them all in one small file. It runs inside
 // the copy itself (embed.ts) and on the page that opens a copy on a phone (page.ts). It makes no request at all.
 
-import type { CopyData } from "../../readers/copy";
+import { CREDIT_URL, type CopyData } from "../../readers/copy";
 import { AROUND_MAX, QUOTE_MAX, TAGS, writeReaderFile, type ReaderComment, type ReaderFile, type Tag } from "../../readers/comments";
 
 interface Kept {
@@ -326,6 +326,7 @@ export function startReader(book: HTMLElement, data: CopyData, extra: { back?: (
   });
   finish.append(el("button", { type: "button", class: "main", click: () => openSend() }, w.send));
   book.append(finish);
+  if (data.credit) book.append(el("p", { class: "made" }, el("a", { href: CREDIT_URL, target: "_blank", rel: "noopener noreferrer" }, w.madeWith)));
 
   // A phone's keyboard covers the foot of the page, where the comment box is: lift the box above it.
   const view = window.visualViewport;

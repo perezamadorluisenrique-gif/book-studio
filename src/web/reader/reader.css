@@ -170,6 +170,8 @@ input[type="checkbox"] { width: 1.4rem; height: 1.4rem; margin: 0; accent-color:
 #nojs li { margin: .4rem 0; overflow-wrap: anywhere; }
 .sheet:focus, .send h2:focus { outline: none; }
 a { color: var(--act); }
+.made { margin: 3rem 0 0; text-align: center; font: .85rem/1.5 system-ui, sans-serif; }
+.made a { color: var(--soft); }
 
 /* The page that opens a copy */
 #home { max-width: 34rem; margin: 0 auto; padding: 14vh 1.25rem 4rem; }

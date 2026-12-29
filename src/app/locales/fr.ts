@@ -815,6 +815,7 @@ export const FR: Record<Key, string> = {
   "rd.notePlaceholder": "Quel genre de livre c’est, ce qui vous inquiète, pour quand il vous faut leur retour.",
   "rd.questions": "Questions pour la fin, une par ligne (facultatif)",
   "rd.questionsPlaceholder": "Quel personnage avez-vous préféré ?\nOù avez-vous posé le livre ?",
+  "rd.credit": "Terminer la copie par « Créé avec Book Studio »",
   "rd.include": "Inclure",
   "rd.whole": "Tout le livre",
   "rd.upTo": "Jusqu’à « {chapter} »",

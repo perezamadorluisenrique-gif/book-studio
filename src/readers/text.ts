@@ -51,6 +51,7 @@ export const READER_EN = {
   file: "comments",
   heading: "Comments on “{title}” by {name}",
   keep: "Keep the lines below: Book Studio reads them",
+  madeWith: "Made with Book Studio",
   // The page that opens a copy.
   openTitle: "Read and comment on a book",
   openIntro: "An author sent you a copy of their book to comment on. Choose the file you saved and start reading. The book stays on this device: it isn’t uploaded.",

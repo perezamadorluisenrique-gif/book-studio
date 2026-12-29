@@ -815,6 +815,7 @@ export const PTBR: Record<Key, string> = {
   "rd.notePlaceholder": "Que tipo de livro é, o que preocupa você, para quando precisa do retorno.",
   "rd.questions": "Perguntas para o final, uma por linha (opcional)",
   "rd.questionsPlaceholder": "De quem você mais gostou?\nOnde você largou o livro?",
+  "rd.credit": "Terminar a cópia com “Feito com o Book Studio”",
   "rd.include": "Incluir",
   "rd.whole": "O livro inteiro",
   "rd.upTo": "Até “{chapter}”",

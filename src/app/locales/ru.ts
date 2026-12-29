@@ -815,6 +815,7 @@ export const RU: Record<Key, string> = {
   "rd.notePlaceholder": "Что это за книга, что вас беспокоит, к какому сроку нужен ответ.",
   "rd.questions": "Вопросы в конце, по одному в строке (необязательно)",
   "rd.questionsPlaceholder": "Кто вам понравился больше всех?\nГде вы отложили книгу?",
+  "rd.credit": "В конце копии: «Сделано в Book Studio»",
   "rd.include": "Включить",
   "rd.whole": "Вся книга",
   "rd.upTo": "До «{chapter}»",

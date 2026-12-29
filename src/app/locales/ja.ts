@@ -815,6 +815,7 @@ export const JA: Record<Key, string> = {
   "rd.notePlaceholder": "どんな本か、気になっている点、いつまでに返事が欲しいか。",
   "rd.questions": "最後にたずねる質問、1 行に 1 つ（任意）",
   "rd.questionsPlaceholder": "いちばん好きな人物は？\nどこで読むのをやめましたか？",
+  "rd.credit": "コピーの末尾に「Book Studio で作成」と表示",
   "rd.include": "範囲",
   "rd.whole": "本全体",
   "rd.upTo": "「{chapter}」まで",

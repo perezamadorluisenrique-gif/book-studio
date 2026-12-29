@@ -33,6 +33,8 @@ interface Kept {
   also?: string[];
   note?: string;
   questions?: string;
+  /** False when the author left "Made with Book Studio" out of the copies. */
+  credit?: boolean;
   last?: number;
   readers: ReaderFile[];
   /** Comments the author has dealt with. */
@@ -120,6 +122,7 @@ export class ReadersPanel {
       kept.last !== undefined && kept.last < chapters.length - 1 ? String(kept.last) : "",
       { on: { change: () => this.keep({ last: last.value ? Number(last.value) : undefined }) } },
     );
+    const credit = h("input", { attr: { type: "checkbox", checked: kept.credit !== false }, on: { change: () => this.keep({ credit: credit.checked }) } });
     const done = h("div");
     const showMessage = () => {
       clear(done);
@@ -145,7 +148,7 @@ export class ReadersPanel {
       text: t("rd.make"),
       on: {
         click: () => {
-          this.keep({ note: note.value, questions: questions.value, last: last.value ? Number(last.value) : undefined });
+          this.keep({ note: note.value, questions: questions.value, last: last.value ? Number(last.value) : undefined, credit: credit.checked });
           void this.makeCopy(built).then(showMessage);
         },
       },
@@ -157,6 +160,7 @@ export class ReadersPanel {
       h("p", { text: t("rd.sendIntro") }),
       h("label", { cls: "bs-rd-label" }, h("span", { text: t("rd.note") }), note),
       h("label", { cls: "bs-rd-label" }, h("span", { text: t("rd.questions") }), questions),
+      h("label", { cls: "bs-check" }, credit, t("rd.credit")),
       h("div", { cls: "bs-bar" }, h("label", { cls: "bs-field" }, h("span", { text: t("rd.include") }), last), make),
       done,
     );
@@ -175,6 +179,7 @@ export class ReadersPanel {
         note: kept.note ?? "",
         questions: (kept.questions ?? "").split("\n").map((q) => q.trim()).filter(Boolean),
         last: kept.last,
+        credit: kept.credit !== false,
         page,
         words,
         wordsLang: lang,

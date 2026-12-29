@@ -121,6 +121,8 @@ describe("beta readers", () => {
     page.once("dialog", (d) => void d.accept());
     await page.getByRole("button", { name: "Cancel" }).click();
     expect(await page.locator(".s.has").count()).toBe(2);
+    const made = page.getByRole("link", { name: "Made with Book Studio" });
+    expect(await made.getAttribute("href")).toBe("https://plugins.bolsterfy.com/plugins/book-studio-pro?ref=readers-copy");
     expect(await axe(page)).toEqual([]);
     // Nothing may be wider than the smallest phone: the whole page would slide sideways under the finger.
     const { width, height } = page.viewportSize()!;
@@ -184,6 +186,20 @@ describe("beta readers", () => {
     await ctx.close();
   });
 
+  it("leaves the signature out when the author says so", async () => {
+    await author.getByRole("tab", { name: "Readers" }).click();
+    await author.getByLabel("End the copy with “Made with Book Studio”").uncheck();
+    const [download] = await Promise.all([author.waitForEvent("download"), author.getByRole("button", { name: "Make the readers’ copy" }).click()]);
+    const path = join(dir, "unsigned.html");
+    await download.saveAs(path);
+    const page = watch(await (await browser.newContext({ locale: "en-US" })).newPage());
+    await page.goto(pathToFileURL(path).href);
+    await page.getByRole("button", { name: /Send comments/ }).first().waitFor();
+    expect(await page.getByText("Made with Book Studio").count()).toBe(0);
+    await author.getByLabel("End the copy with “Made with Book Studio”").check();
+    await page.context().close();
+  });
+
   it("does not run anything a changed file carries", async () => {
     const page = await (await browser.newContext({ locale: "en-US" })).newPage();
     await page.goto(`${base}read/`);
@@ -191,7 +207,7 @@ describe("beta readers", () => {
     await page.locator("#file").setInputFiles({ name: "x.html", mimeType: "text/html", buffer: Buffer.from(bad) });
     await page.locator("#book h1").waitFor();
     expect(await page.evaluate(() => (window as unknown as { hacked?: number }).hacked)).toBeUndefined();
-    expect(await page.locator("#book :is(a, iframe, svg, style, [onclick], [onerror], img[src^=http], img[src=x])").count()).toBe(0);
+    expect(await page.locator("#book :is(a:not(.made a), iframe, svg, style, [onclick], [onerror], img[src^=http], img[src=x])").count()).toBe(0);
   });
 
   it("shows the author each comment beside its sentence, one reader at a time", async () => {

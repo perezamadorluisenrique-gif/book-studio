@@ -61,5 +61,6 @@ function asCopyData(raw: unknown): CopyData | null {
     questions: strings(r.questions),
     page: s(r.page),
     words: asWords(r.words),
+    credit: r.credit === true,
   };
 }

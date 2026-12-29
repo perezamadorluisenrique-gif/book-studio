@@ -815,6 +815,7 @@ export const KO: Record<Key, string> = {
   "rd.notePlaceholder": "어떤 책인지, 걱정되는 점, 언제까지 답이 필요한지.",
   "rd.questions": "마지막에 물어볼 질문, 한 줄에 하나씩(선택)",
   "rd.questionsPlaceholder": "가장 마음에 든 인물은 누구인가요?\n어디에서 책을 내려놓았나요?",
+  "rd.credit": "사본 끝에 “Book Studio로 만들었습니다” 표시",
   "rd.include": "범위",
   "rd.whole": "책 전체",
   "rd.upTo": "“{chapter}”까지",
