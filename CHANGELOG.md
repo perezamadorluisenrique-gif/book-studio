@@ -4,7 +4,7 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
-## Unreleased
+## 0.13.0
 
 - Longform projects open as books. In Obsidian, right-click a project's index note and choose Create book from this Longform project (Create book from current folder does the same in its folder): the chapters follow the project's order, live. The web app opens a folder or .zip with a Longform project directly. The project itself is never changed.
 - A note whose name is only a number, such as "19", keeps it as its chapter title.
