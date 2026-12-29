@@ -1,6 +1,7 @@
 // The "Book: details" form of the web app: title, author, ISBN, keywords, theme, trim size and the front
 // cover picture. It draws the form and reports each change as a new project; the workspace saves it.
 
+import { proDetailGroups } from "../app/details-pro";
 import { clear, h } from "../app/dom";
 import { t, getLocale } from "../app/ui-i18n";
 import { FREE_EDITION } from "../config";
@@ -94,7 +95,8 @@ export class DetailsForm {
       }
       form.append(set);
     }
-    form.append(this.layoutGroup(project), this.citeGroup(project), this.coverGroup());
+    const pro = proDetailGroups({ current: () => this.project, change: (next) => this.deps.change(next), say: (message) => this.say(message) });
+    form.append(this.layoutGroup(project), ...pro, this.citeGroup(project), this.coverGroup());
     this.box.append(form, this.live);
     this.drawCover();
     this.drawCite();

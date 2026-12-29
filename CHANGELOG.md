@@ -4,6 +4,11 @@ The release workflow uses the section named after the version being released
 as the release description, so every version needs one. `npm version <x.y.z>`
 renames the `Unreleased` heading below to that version.
 
+## 0.12.1
+
+- Obsidian: renaming or moving the book note, or a folder above it, no longer leaves the beta readers' comments and the preview choices behind.
+- Opening a folder of notes keeps the `editions:` block and index terms with commas or "and" in them, and the downloaded copy writes them back.
+
 ## 0.12.0
 
 - Fixed in the web app: after changing a book's title, its beta readers' comments and the choices made above the preview (theme, size, paper) seemed to be gone. They stay now, and the ones hidden by an earlier change of title come back when you open the book.

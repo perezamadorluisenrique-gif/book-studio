@@ -26,6 +26,23 @@ function yamlValue(v: string): string {
   return plain ? v : JSON.stringify(v);
 }
 
+/** One front matter property. Index terms kept one per line become a list, the editions block a mapping. */
+function propertyLines(k: string, v: string): string[] {
+  if (k === "index-terms" && v.includes("\n")) return [`${k}:`, ...v.split("\n").map((t) => t.trim()).filter(Boolean).map((t) => `  - ${JSON.stringify(t)}`)];
+  // JSON is valid YAML, so the block goes back as it is.
+  if (k === "editions" && isObject(v)) return [`${k}: ${v}`];
+  return [`${yamlKey(k)}: ${yamlValue(v)}`];
+}
+
+function isObject(json: string): boolean {
+  try {
+    const v: unknown = JSON.parse(json);
+    return !!v && typeof v === "object" && !Array.isArray(v);
+  } catch {
+    return false;
+  }
+}
+
 function yamlKey(k: string): string {
   return /^[\w-]+$/.test(k) ? k : JSON.stringify(k);
 }
@@ -70,7 +87,7 @@ export function projectToVault(p: Project): ProjectVault {
   const bookPath = `${bookName}.md`;
 
   const lines: string[] = ["---", "book: true"];
-  for (const [k, v] of Object.entries({ ...p.meta, title })) if (v.trim()) lines.push(`${yamlKey(k)}: ${yamlValue(v)}`);
+  for (const [k, v] of Object.entries({ ...p.meta, title })) if (v.trim()) lines.push(...propertyLines(k, v));
   for (const [k, v] of Object.entries(p.settings)) if (v.trim()) lines.push(`${yamlKey(k)}: ${yamlValue(v)}`);
   if (p.coverDesign) lines.push(`cover-design: ${yamlValue(COVER_DESIGN_FILE)}`);
   lines.push("---", "");

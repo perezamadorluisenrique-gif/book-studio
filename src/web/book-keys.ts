@@ -23,7 +23,7 @@ function mergeReaders(older: unknown[], newer: unknown[]): unknown[] {
 }
 
 /** Two records of one book's readers as one. Every copy's id is remembered, so its comments are still recognised. */
-function mergeKept(older: Fields, newer: Fields): Fields {
+export function mergeKept(older: Fields, newer: Fields): Fields {
   const written = Object.fromEntries(Object.entries(newer).filter(([, v]) => v !== undefined && v !== ""));
   const id = text(newer.id) || text(older.id);
   const also = [...new Set([older.id, ...list(older.also), ...list(newer.also)])].filter((o) => o && o !== id);

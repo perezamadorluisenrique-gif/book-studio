@@ -83,7 +83,7 @@ describe("folder to projects", () => {
   it("reads an Obsidian book: sections, aliases, missing notes, details and settings", async () => {
     const r = await vaultToProjects(
       files({
-        "My Book.md": "---\nbook: true\ntitle: My Book\nauthor: Ana\ntheme: modern\ntrim: 5x8\neditions:\n  a:\n    b: 1\n---\n## Front matter\n- [[Foreword]]\n## Chapters\n### Part One\n1. [[Notes/One]]\n2. [[Two|Second]]\n3. [[Ghost]]\n## Back matter\n- [[Thanks]]\n",
+        "My Book.md": "---\nbook: true\ntitle: My Book\nauthor: Ana\ntheme: modern\ntrim: 5x8\neditions:\n  a:\n    b: 1\nnested:\n  c: 1\n---\n## Front matter\n- [[Foreword]]\n## Chapters\n### Part One\n1. [[Notes/One]]\n2. [[Two|Second]]\n3. [[Ghost]]\n## Back matter\n- [[Thanks]]\n",
         "Foreword.md": "Hello.\n",
         "Notes/One.md": "# First\n\nText one.\n",
         "Two.md": "Plain text, no heading.\n",
@@ -93,10 +93,10 @@ describe("folder to projects", () => {
       opts,
     );
     expect(r.missing).toEqual(["Ghost"]);
-    expect(r.skipped).toEqual(["editions"]);
+    expect(r.skipped).toEqual(["nested"]);
     const p = r.projects[0];
     expect(p.settings).toEqual({ theme: "modern", trim: "5x8" });
-    expect(p.meta).toEqual({ title: "My Book", author: "Ana" });
+    expect(p.meta).toEqual({ title: "My Book", author: "Ana", editions: '{"a":{"b":1}}' });
     expect(p.chapters.map((c) => [c.title, c.body])).toEqual([
       ["Foreword", "Hello."],
       ["Part One", ""],

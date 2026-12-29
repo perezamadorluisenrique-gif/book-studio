@@ -3,7 +3,7 @@
 
 import { bibliographyTargets } from "../engine/book-citations";
 import { parseCoverDesign, type CoverDesign } from "../engine/cover/design";
-import { fmString, isManifestFrontmatter, parseManifest } from "../engine/manifest";
+import { fmList, fmString, isManifestFrontmatter, parseManifest } from "../engine/manifest";
 import { splitFrontmatter } from "../engine/markdown";
 import { createResolver } from "../engine/resolve";
 import { isNotionExport, isNotionHtml, notionToProjects, type NotionReport } from "./from-notion";
@@ -43,6 +43,20 @@ function plain(v: unknown): string | null {
   if (typeof v === "number" || typeof v === "boolean") return String(v);
   if (v instanceof Date) return v.toISOString().slice(0, 10);
   if (Array.isArray(v) && v.every((x) => typeof x === "string" || typeof x === "number")) return v.join(", ");
+  return null;
+}
+
+/**
+ * The two properties that are not one line of text. Index terms are kept one per line, ending in a line break,
+ * so a comma inside a term stays; the editions block is kept as JSON. `projectToVault` writes both back.
+ */
+function structured(key: string, v: unknown): [string, string] | null {
+  const name = key.toLowerCase().replace(/[\s_-]/g, "");
+  if (name === "indexterms") {
+    const terms = fmList({ [key]: v }, key);
+    return terms.length ? ["index-terms", `${terms.join("\n")}\n`] : null;
+  }
+  if (name === "editions" && v && typeof v === "object" && !Array.isArray(v)) return ["editions", JSON.stringify(v)];
   return null;
 }
 
@@ -99,6 +113,11 @@ export async function vaultToProjects(files: ImportFiles, opts: { now: number; n
     const settings: Record<string, string> = {};
     for (const [k, v] of Object.entries(manifest.frontmatter)) {
       if (SKIPPED_KEYS.has(k.toLowerCase())) continue;
+      const kept = structured(k, v);
+      if (kept) {
+        meta[kept[0]] = kept[1];
+        continue;
+      }
       const s = plain(v);
       if (s === null) result.skipped.push(k);
       else (isSetting(k) ? settings : meta)[k] = s;

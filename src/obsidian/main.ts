@@ -11,6 +11,7 @@ import { detectLocale, setLocale, t } from "../app/ui-i18n";
 import { LicenseError, LicenseManager } from "../app/license-manager";
 import { pickLicenseFile } from "../app/license-panel";
 import { Studio } from "../app/studio";
+import { movedKeys } from "../app/renamed";
 import { createDiagramRenderer, type MermaidLike } from "../app/diagram-render";
 import type { VaultSource } from "../engine/book";
 import { PRO_FEATURES, type PaidFeature } from "../engine/entitlements";
@@ -100,7 +101,7 @@ export default class BookStudioPlugin extends Plugin {
     // Live preview: rebuild when a note or image the book uses changes.
     this.registerEvent(this.app.vault.on("modify", (f) => this.fileChanged(f.path)));
     this.registerEvent(this.app.vault.on("delete", (f) => this.fileChanged(f.path)));
-    this.registerEvent(this.app.vault.on("rename", (_f, old) => this.fileChanged(old)));
+    this.registerEvent(this.app.vault.on("rename", (f, old) => this.fileRenamed(old, f.path)));
     // A note gaining or losing book: true changes the list of books.
     this.registerEvent(
       this.app.metadataCache.on("changed", (file, _data, cache) => {
@@ -174,6 +175,13 @@ export default class BookStudioPlugin extends Plugin {
 
   private fileChanged(path: string): void {
     for (const s of this.studios()) if (s.usesFile(path)) s.scheduleBuild(path === s.bookPath ? 600 : 1000, path === s.bookPath);
+  }
+
+  private fileRenamed(from: string, to: string): void {
+    // The readers' comments and preview choices are kept under the book note's path, so they move with it.
+    for (const [key, value] of movedKeys(this.settings.data, from, to)) this.store.set(key, value);
+    for (const s of this.studios()) s.renamed(from, to);
+    this.fileChanged(from);
   }
 
   async openStudio(): Promise<Studio | null> {
