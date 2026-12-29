@@ -770,6 +770,8 @@ export const PTBR: Record<Key, string> = {
   "obs.cmd.styles": "Experimentar todos os estilos",
   "obs.cmd.create": "Criar livro da pasta atual",
   "obs.menu.create": "Criar livro desta pasta",
+  "obs.menu.longform": "Criar um livro a partir deste projeto do Longform",
+  "obs.createdLongform": "{path} criado. Os capítulos seguem o seu projeto do Longform.",
   "obs.saved": "{path} salvo",
   "obs.noNotes": "Esta pasta não tem notas para colocar em um livro.",
   "obs.created": "{path} criado. Reordene os links para reordenar os capítulos.",

@@ -6,8 +6,9 @@ export function createResolver(paths: string[]): (target: string, from: string) 
   const byPath = new Map<string, string>();
   const byName = new Map<string, string[]>();
   for (const p of paths) {
-    byPath.set(p.toLowerCase(), p);
-    const name = p.split("/").pop()!.toLowerCase();
+    const key = p.normalize("NFC").toLowerCase();
+    byPath.set(key, p);
+    const name = key.split("/").pop()!;
     const add = (k: string) => {
       const list = byName.get(k) ?? [];
       list.push(p);
@@ -21,7 +22,7 @@ export function createResolver(paths: string[]): (target: string, from: string) 
   return (target, from) => {
     const t = target.trim().replace(/^\.\//, "");
     if (!t) return null;
-    const lower = t.toLowerCase();
+    const lower = t.normalize("NFC").toLowerCase();
     const candidates = [lower, lower + ".md"];
     for (const c of candidates) {
       const hit = byPath.get(c);
@@ -33,11 +34,21 @@ export function createResolver(paths: string[]): (target: string, from: string) 
       const hit = byPath.get(rel);
       if (hit) return hit;
     }
+    // The folder at hand may start below the vault's root: then the longest end of the link that fits wins.
+    const parts = lower.split("/");
+    for (let from = 1; from < parts.length - 1; from++) {
+      const rest = parts.slice(from).join("/");
+      for (const c of [rest, rest + ".md"]) {
+        const hit = byPath.get(c);
+        if (hit) return hit;
+      }
+    }
     const name = lower.split("/").pop()!;
     const list = byName.get(name);
     if (list?.length) {
       // Prefer a match whose path ends with the written partial path.
-      return list.find((p) => p.toLowerCase().endsWith(lower) || p.toLowerCase().endsWith(lower + ".md")) ?? list[0];
+      const key = (p: string) => p.normalize("NFC").toLowerCase();
+      return list.find((p) => key(p).endsWith(lower) || key(p).endsWith(lower + ".md")) ?? list[0];
     }
     return null;
   };

@@ -27,6 +27,14 @@ export interface ManifestEntry {
   title?: string;
   unnumbered: boolean;
   line: number;
+  /** `target` is a full path, not a link to look up by name. The fields below come from a Longform project. */
+  exact?: boolean;
+  /** Notes that follow this one in the same chapter, each after a scene break. */
+  scenes?: string[];
+  /** Start a new chapter at each level-1 heading, when there are two or more. */
+  splitHeadings?: boolean;
+  /** Leave the chapter out when its note has no text. */
+  onlyWithText?: boolean;
 }
 
 export interface ManifestPart {

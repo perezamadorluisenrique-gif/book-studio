@@ -770,6 +770,8 @@ export const JA: Record<Key, string> = {
   "obs.cmd.styles": "すべてのスタイルを試す",
   "obs.cmd.create": "現在のフォルダーから本を作成",
   "obs.menu.create": "このフォルダーから本を作成",
+  "obs.menu.longform": "この Longform プロジェクトから本を作成",
+  "obs.createdLongform": "{path} を作成しました。章は Longform プロジェクトに従います。",
   "obs.saved": "{path} を保存しました",
   "obs.noNotes": "このフォルダーに本に入れるノートがありません。",
   "obs.created": "{path} を作成しました。リンクの順番を変えると章の順番が変わります。",

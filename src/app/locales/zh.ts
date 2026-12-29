@@ -770,6 +770,8 @@ export const ZH: Record<Key, string> = {
   "obs.cmd.styles": "试用所有样式",
   "obs.cmd.create": "从当前文件夹创建书籍",
   "obs.menu.create": "从此文件夹创建书籍",
+  "obs.menu.longform": "用此 Longform 项目创建书籍",
+  "obs.createdLongform": "已创建 {path}。章节跟随你的 Longform 项目。",
   "obs.saved": "已保存 {path}",
   "obs.noNotes": "此文件夹中没有可放入书中的笔记。",
   "obs.created": "已创建 {path}。调整链接顺序即可调整章节顺序。",

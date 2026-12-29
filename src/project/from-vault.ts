@@ -3,10 +3,12 @@
 
 import { bibliographyTargets } from "../engine/book-citations";
 import { parseCoverDesign, type CoverDesign } from "../engine/cover/design";
-import { fmList, fmString, isManifestFrontmatter, parseManifest } from "../engine/manifest";
+import { longformLink, longformProject, longformTitle, readManifest, samePath } from "../engine/longform";
+import { fmList, fmString, isManifestFrontmatter, type ManifestEntry } from "../engine/manifest";
 import { splitFrontmatter } from "../engine/markdown";
 import { createResolver } from "../engine/resolve";
 import { isNotionExport, isNotionHtml, notionToProjects, type NotionReport } from "./from-notion";
+import { joinScenes, splitHeadings } from "./from-longform";
 import type { Project, ProjectAsset, ProjectChapter, SectionKind } from "./model";
 
 /** Files to read from, whatever they came from (a zip, a folder the person picked). */
@@ -21,6 +23,8 @@ export interface ImportResult {
   projects: Project[];
   /** Notes listed in a book that could not be found. */
   missing: string[];
+  /** What could not be brought along from a Longform project, in words. */
+  warnings?: string[];
   /** Front matter lines that cannot be kept (lists of settings, nested values). */
   skipped: string[];
   /** What happened to a Notion export. */
@@ -35,7 +39,9 @@ const SETTING_KEYS = new Set(
   ["theme", "trim", "trim-size", "paper", "paper-color", "footnotes", "note-placement", "bleed", "chapter-start", "running-heads", "toc", "table-of-contents", "half-title", "hyphenate", "hyphenation", "easy-read", "easy-reading", "dyslexia", "font-size", "smart-quotes", "smart-typography", "scene-break", "style-size", "style-leading", "style-indent", "style-drop-cap", "style-scene-break", "style-margin-top", "style-margin-bottom", "style-margin-outside", "style-margin-inside"].map((k) => k.replace(/[\s_-]/g, "")),
 );
 const isSetting = (k: string) => SETTING_KEYS.has(k.toLowerCase().replace(/[\s_-]/g, ""));
-const SKIPPED_KEYS = new Set(["book", "type", "cover-design", "cover-layout"]);
+const SKIPPED_KEYS = new Set(["book", "type", "cover-design", "cover-layout", "longform", "longform-project", "longform-chapter-level"]);
+/** Properties of a Longform index note that are about the note, not the book. */
+const NOTE_KEYS = new Set(["tags", "aliases", "cssclasses"]);
 
 /** A front matter value as the plain text the project keeps, or null when it has no plain form. */
 function plain(v: unknown): string | null {
@@ -76,16 +82,25 @@ function baseName(path: string): string {
   return (path.split("/").pop() ?? path).replace(/\.(md|markdown)$/i, "");
 }
 
-/** Every book note in the files, with its front matter, in path order. */
-async function findBooks(files: ImportFiles): Promise<string[]> {
+/**
+ * Every book note in the files, in path order, then every Longform project that no book note names.
+ */
+async function findBooks(files: ImportFiles, resolve: (target: string, from: string) => string | null): Promise<string[]> {
   const books: string[] = [];
+  const projects: string[] = [];
+  const named = new Set<string>();
   for (const path of [...files.paths].sort()) {
     if (!/\.(md|markdown)$/i.test(path)) continue;
     const text = await files.text(path);
     if (!text.startsWith("---")) continue;
-    if (isManifestFrontmatter(splitFrontmatter(text).frontmatter)) books.push(path);
+    const { frontmatter } = splitFrontmatter(text);
+    if (isManifestFrontmatter(frontmatter)) books.push(path);
+    else if (longformProject(frontmatter)) projects.push(path);
+    const link = longformLink(frontmatter);
+    const target = link ? resolve(link, path) : null;
+    if (target) named.add(target);
   }
-  return books;
+  return [...books, ...projects.filter((p) => !named.has(p))];
 }
 
 /** Make the images of the folder into project assets (the first one wins when two folders use a name). */
@@ -103,16 +118,17 @@ async function readAssets(files: ImportFiles): Promise<ProjectAsset[]> {
 export async function vaultToProjects(files: ImportFiles, opts: { now: number; newId(): string }): Promise<ImportResult> {
   const result: ImportResult = { projects: [], missing: [], skipped: [] };
   const resolve = createResolver(files.paths);
-  const bookPaths = await findBooks(files);
+  const bookPaths = await findBooks(files, resolve);
   if (!bookPaths.length) return result;
   const assets = await readAssets(files);
 
   for (const bookPath of bookPaths) {
-    const manifest = parseManifest(await files.text(bookPath));
+    const { manifest, longform, warnings } = await readManifest({ read: (p) => files.text(p), resolve, list: () => files.paths }, bookPath);
+    if (warnings.length) (result.warnings ??= []).push(...warnings);
     const meta: Record<string, string> = {};
     const settings: Record<string, string> = {};
     for (const [k, v] of Object.entries(manifest.frontmatter)) {
-      if (SKIPPED_KEYS.has(k.toLowerCase())) continue;
+      if (SKIPPED_KEYS.has(k.toLowerCase()) || (longform === bookPath && NOTE_KEYS.has(k.toLowerCase()))) continue;
       const kept = structured(k, v);
       if (kept) {
         meta[kept[0]] = kept[1];
@@ -143,6 +159,44 @@ export async function vaultToProjects(files: ImportFiles, opts: { now: number; n
 
     const chapters: ProjectChapter[] = [];
     const lists: Record<SectionKind, string[]> = { front: [], body: [], back: [] };
+    const find = (target: string, exact?: boolean): string | null => {
+      const path = resolve(target, bookPath);
+      return path && /\.(md|markdown)$/i.test(path) && (!exact || samePath(path) === samePath(target)) ? path : null;
+    };
+    const push = (matter: SectionKind, title: string, body: string, kind?: string) => {
+      const id = `c${chapters.length + 1}`;
+      chapters.push({ id, title, body, ...(kind ? { kind } : {}) });
+      lists[matter].push(id);
+    };
+    const addChapter = async (e: ManifestEntry): Promise<void> => {
+      const path = find(e.target, e.exact);
+      if (!path) {
+        result.missing.push(e.target);
+        return;
+      }
+      const text = await files.text(path);
+      if (e.splitHeadings) {
+        const pieces = splitHeadings(text);
+        if (pieces) {
+          for (const p of pieces) push(e.matter, p.title ?? baseName(path), p.body);
+          return;
+        }
+      }
+      const note = splitChapterNote(text);
+      let body = note.body;
+      if (e.scenes) {
+        const scenes: string[] = [];
+        for (const target of e.scenes) {
+          const scene = find(target, true);
+          if (scene) scenes.push(await files.text(scene));
+          else result.missing.push(target);
+        }
+        body = joinScenes([body, ...scenes]);
+      }
+      if (e.onlyWithText && !body.trim()) return;
+      // An unnumbered chapter is kept that way by its kind, which a project's notes can say.
+      push(e.matter, note.title ?? e.title ?? fmString(splitFrontmatter(text).frontmatter, "title") ?? baseName(path).replace(/^\d+[\s._-]+(?=\S)/, ""), body, note.section ?? (e.onlyWithText ? "other" : undefined));
+    };
     for (const e of manifest.entries) {
       // A part is a line of the book note, not a note of its own.
       if (e.kind === "part") {
@@ -151,16 +205,7 @@ export async function vaultToProjects(files: ImportFiles, opts: { now: number; n
         lists.body.push(id);
         continue;
       }
-      if (e.kind !== "chapter") continue;
-      const path = resolve(e.target, bookPath);
-      if (!path || !/\.(md|markdown)$/i.test(path)) {
-        result.missing.push(e.target);
-        continue;
-      }
-      const note = splitChapterNote(await files.text(path));
-      const id = `c${chapters.length + 1}`;
-      chapters.push({ id, title: note.title ?? e.title ?? baseName(path), body: note.body, ...(note.section ? { kind: note.section } : {}) });
-      lists[e.matter].push(id);
+      await addChapter(e);
     }
 
     let coverDesign: CoverDesign | undefined;
@@ -176,9 +221,10 @@ export async function vaultToProjects(files: ImportFiles, opts: { now: number; n
 
     const title = (meta.title ?? "").trim() || baseName(bookPath);
     meta.title = title;
+    const name = longform === bookPath ? longformTitle(bookPath, manifest.frontmatter) : title;
     const sections = (["front", "body", "back"] as SectionKind[]).filter((k) => lists[k].length).map((kind) => ({ kind, chapterIds: lists[kind] }));
     // Only the cover is a picture the book needs by name; the rest travel along so `![[image]]` links keep working.
-    result.projects.push({ id: opts.newId(), name: title, meta, settings, sections, chapters, assets: own, updatedAt: opts.now, ...(coverDesign ? { coverDesign } : {}) });
+    result.projects.push({ id: opts.newId(), name, meta, settings, sections, chapters, assets: own, updatedAt: opts.now, ...(coverDesign ? { coverDesign } : {}) });
   }
   return result;
 }

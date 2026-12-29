@@ -770,6 +770,8 @@ export const FR: Record<Key, string> = {
   "obs.cmd.styles": "Essayer tous les styles",
   "obs.cmd.create": "Créer un livre depuis le dossier actuel",
   "obs.menu.create": "Créer un livre depuis ce dossier",
+  "obs.menu.longform": "Créer un livre à partir de ce projet Longform",
+  "obs.createdLongform": "{path} créé. Les chapitres suivent votre projet Longform.",
   "obs.saved": "{path} enregistré",
   "obs.noNotes": "Ce dossier n’a pas de notes à mettre dans un livre.",
   "obs.created": "{path} créé. Réordonnez les liens pour réordonner les chapitres.",

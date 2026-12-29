@@ -770,6 +770,8 @@ export const DE: Record<Key, string> = {
   "obs.cmd.styles": "Alle Stile ausprobieren",
   "obs.cmd.create": "Buch aus aktuellem Ordner erstellen",
   "obs.menu.create": "Buch aus diesem Ordner erstellen",
+  "obs.menu.longform": "Buch aus diesem Longform-Projekt erstellen",
+  "obs.createdLongform": "{path} erstellt. Die Kapitel folgen deinem Longform-Projekt.",
   "obs.saved": "{path} gespeichert",
   "obs.noNotes": "Dieser Ordner hat keine Notizen für ein Buch.",
   "obs.created": "{path} erstellt. Ordne die Links neu, um die Kapitel neu zu ordnen.",

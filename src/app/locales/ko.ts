@@ -770,6 +770,8 @@ export const KO: Record<Key, string> = {
   "obs.cmd.styles": "모든 스타일 사용해 보기",
   "obs.cmd.create": "현재 폴더로 책 만들기",
   "obs.menu.create": "이 폴더로 책 만들기",
+  "obs.menu.longform": "이 Longform 프로젝트로 책 만들기",
+  "obs.createdLongform": "{path}을(를) 만들었습니다. 장은 Longform 프로젝트를 따릅니다.",
   "obs.saved": "{path} 저장함",
   "obs.noNotes": "이 폴더에는 책에 넣을 노트가 없습니다.",
   "obs.created": "{path}을(를) 만들었습니다. 링크 순서를 바꾸면 장 순서가 바뀝니다.",

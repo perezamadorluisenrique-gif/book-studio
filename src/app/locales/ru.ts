@@ -770,6 +770,8 @@ export const RU: Record<Key, string> = {
   "obs.cmd.styles": "Попробовать все стили",
   "obs.cmd.create": "Создать книгу из текущей папки",
   "obs.menu.create": "Создать книгу из этой папки",
+  "obs.menu.longform": "Создать книгу из этого проекта Longform",
+  "obs.createdLongform": "Создан файл {path}. Главы следуют вашему проекту Longform.",
   "obs.saved": "Сохранено: {path}",
   "obs.noNotes": "В этой папке нет заметок для книги.",
   "obs.created": "Создано {path}. Меняйте порядок ссылок, чтобы менять порядок глав.",
