@@ -245,3 +245,87 @@ describe("beta readers", () => {
     expect(errors).toEqual([]);
   });
 });
+
+describe("beta readers and a new title", () => {
+  const startBook = async (page: Page) => {
+    await page.goto(`${base}?sample=oz`);
+    await page.getByRole("button", { name: "Export print PDF" }).waitFor();
+    await page.getByRole("button", { name: "My books" }).click();
+    await page.getByLabel("Book name").fill("Night");
+    await page.getByLabel("The Starter Book template").check();
+    await page.getByRole("button", { name: "Create book" }).click();
+    await page.locator("#ed-text").waitFor();
+  };
+  /** After a reload: open the only book again. */
+  const reopen = async (page: Page) => {
+    await page.getByRole("button", { name: "My books" }).click().catch(() => undefined);
+    await page.locator(".proj-item").getByRole("button", { name: /^Open / }).first().click();
+    await page.locator("#ed-text").waitFor();
+  };
+  const retitle = async (page: Page, title: string) => {
+    await page.getByRole("button", { name: "Edit the book's details and cover" }).click();
+    await page.locator(".dt").getByLabel("Title", { exact: true }).fill(title);
+    await page.locator(".ed-status", { hasText: "Saved" }).waitFor({ state: "attached" });
+    // A reload reads the book again, so nothing on screen is left over from the old title.
+    await page.reload();
+    await reopen(page);
+  };
+  /** One reader comments on the first chapter and the author adds the file. */
+  const readOnce = async (page: Page) => {
+    await page.getByRole("tab", { name: "Readers" }).click({ timeout: 60_000 });
+    const [made] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Make the readers’ copy" }).click()]);
+    const file = join(dir, "night.html");
+    await made.saveAs(file);
+    const ctx = await browser.newContext({ acceptDownloads: true, locale: "en-US" });
+    const reader = watch(await ctx.newPage());
+    await reader.goto(pathToFileURL(file).href);
+    await touch(reader, (await reader.locator("#book .s").nth(3).innerText()).trim());
+    await reader.getByRole("button", { name: "Loved it", exact: true }).click();
+    await reader.getByLabel("Your comment").last().fill("Keep this line.");
+    await reader.getByRole("button", { name: "Save", exact: true }).click();
+    await reader.getByRole("button", { name: /Send comments/ }).first().click();
+    await reader.getByLabel(/Your name/).fill("Cleo");
+    const [sent] = await Promise.all([reader.waitForEvent("download"), reader.getByRole("button", { name: "Save the file" }).click()]);
+    await sent.saveAs(join(dir, "cleo.txt"));
+    await ctx.close();
+    await addFile(page, join(dir, "cleo.txt"));
+    await page.getByText("Keep this line.").waitFor();
+  };
+  const newAuthor = async () => watch(await (await browser.newContext({ acceptDownloads: true, locale: "en-US", viewport: { width: 1280, height: 900 } })).newPage());
+
+  it("keeps the comments and the preview choices when the title changes", async () => {
+    const page = await newAuthor();
+    await startBook(page);
+    await page.getByRole("combobox", { name: "Trim size" }).selectOption("5x8", { timeout: 60_000 });
+    await readOnce(page);
+    await retitle(page, "A Longer Night");
+    await page.getByRole("tab", { name: "Readers" }).click({ timeout: 60_000 });
+    await page.getByText("Keep this line.").waitFor();
+    expect(await page.getByRole("combobox", { name: "Trim size" }).inputValue()).toBe("5x8");
+    await page.context().close();
+  });
+
+  it("brings back the comments of a title changed before this was fixed", async () => {
+    const page = await newAuthor();
+    await startBook(page);
+    await page.getByRole("combobox", { name: "Trim size" }).selectOption("5x8", { timeout: 60_000 });
+    await readOnce(page);
+    // Put what was kept where earlier versions left it: under the name of the book's note.
+    await page.evaluate(() => {
+      const data = JSON.parse(localStorage.getItem("book-studio")!) as Record<string, unknown>;
+      for (const key of Object.keys(data)) {
+        const m = /^(settings|readers):(project:[^/]+)(\/.*)?$/.exec(key);
+        if (!m) continue;
+        data[`${m[1]}:${m[2]}/Old Name.md`] = data[key];
+        delete data[key];
+      }
+      localStorage.setItem("book-studio", JSON.stringify(data));
+    });
+    await page.reload();
+    await reopen(page);
+    await page.getByRole("tab", { name: "Readers" }).click({ timeout: 60_000 });
+    await page.getByText("Keep this line.").waitFor();
+    expect(await page.getByRole("combobox", { name: "Trim size" }).inputValue()).toBe("5x8");
+    await page.context().close();
+  });
+});

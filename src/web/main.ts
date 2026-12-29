@@ -32,6 +32,7 @@ import { fetchPost } from "./post";
 import { readLocal, writeLocal } from "./storage";
 import { renderProjects } from "./projects";
 import { mountCatalogPanel } from "../app/catalog-panel";
+import { adoptOldKeys, projectKey } from "./book-keys";
 import { openCoverEditor } from "./cover-editor";
 import { coverThumbnail, designFor } from "./cover-thumbs";
 import { showPublishChecklist } from "./publish";
@@ -297,7 +298,7 @@ const host: StudioHost = {
     renderLicensePanel(box, license, host, fetchPost);
     void showDialog("Book Studio Pro", [box], [{ label: t("web.done"), value: "ok", primary: true }]);
   },
-  bookKey: (path) => (current ? `project:${current.project.id}/${path}` : `${folder?.name ?? ""}/${path}`),
+  bookKey: (path) => (current ? projectKey(current.project.id) : `${folder?.name ?? ""}/${path}`),
   renderEmpty: (box) => {
     append(
       box,
@@ -392,7 +393,7 @@ const workspace = new Workspace($("workspace"), {
   exportWord: (p) => exportWordFile(p),
   // The preview bar remembers theme and trim per book; a choice made in the book form must not be hidden by an older one.
   layoutChanged: (project, keys) => {
-    const key = `settings:project:${project.id}/${projectToVault(project).bookPath}`;
+    const key = `settings:${projectKey(project.id)}`;
     const saved = store.get<Record<string, unknown>>(key);
     if (!saved) return;
     const rest = Object.fromEntries(Object.entries(saved).filter(([k]) => !keys.includes(k)));
@@ -483,6 +484,9 @@ async function openProject(listed: Project, report?: string[]): Promise<void> {
   await refreshing;
   folder = null;
   current = { project, vault: projectToVault(project) };
+  // Comments and preview choices left under an earlier title of this book come back.
+  const kept = JSON.parse(readLocal("book-studio") ?? "{}") as Record<string, unknown>;
+  for (const [k, v] of adoptOldKeys(kept, project.id, current.vault.bookPath)) store.set(k, v);
   doc.title = t("web.pageTitle", { name: project.name });
   placeStudio(true);
   showStudio();

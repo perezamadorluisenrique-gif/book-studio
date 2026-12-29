@@ -29,6 +29,8 @@ export interface ReadersContext {
 interface Kept {
   /** Travels in every copy and comes back in every reader's file. */
   id: string;
+  /** Ids of earlier copies of this book, whose comments are taken without asking. */
+  also?: string[];
   note?: string;
   questions?: string;
   last?: number;
@@ -237,7 +239,7 @@ export class ReadersPanel {
     const { file } = read;
     if (!file.comments.length && !file.answers.length) return refuse(t("rd.bad.empty", { name: file.reader.name }));
     // Another id with the same title is this book too: it was opened on another device, or its settings were lost.
-    if (file.book !== kept.id && !sameName(file.title, built.book.meta.title)) {
+    if (file.book !== kept.id && !kept.also?.includes(file.book) && !sameName(file.title, built.book.meta.title)) {
       const answer = await host.ask({ title: t("rd.otherTitle"), message: t("rd.otherMessage", { name: file.reader.name, title: file.title, open: built.book.meta.title }), ok: t("rd.addAnyway"), cancel: t("export.cancel") });
       if (answer !== "ok") return "";
     }
