@@ -121,6 +121,8 @@ describe("beta readers", () => {
     page.once("dialog", (d) => void d.accept());
     await page.getByRole("button", { name: "Cancel" }).click();
     expect(await page.locator(".s.has").count()).toBe(2);
+    const made = page.getByRole("link", { name: "Made with Book Studio" });
+    expect(await made.getAttribute("href")).toBe("https://plugins.bolsterfy.com/plugins/book-studio-pro?ref=readers-copy");
     expect(await axe(page)).toEqual([]);
     // Nothing may be wider than the smallest phone: the whole page would slide sideways under the finger.
     const { width, height } = page.viewportSize()!;
@@ -184,6 +186,20 @@ describe("beta readers", () => {
     await ctx.close();
   });
 
+  it("leaves the signature out when the author says so", async () => {
+    await author.getByRole("tab", { name: "Readers" }).click();
+    await author.getByLabel("End the copy with “Made with Book Studio”").uncheck();
+    const [download] = await Promise.all([author.waitForEvent("download"), author.getByRole("button", { name: "Make the readers’ copy" }).click()]);
+    const path = join(dir, "unsigned.html");
+    await download.saveAs(path);
+    const page = watch(await (await browser.newContext({ locale: "en-US" })).newPage());
+    await page.goto(pathToFileURL(path).href);
+    await page.getByRole("button", { name: /Send comments/ }).first().waitFor();
+    expect(await page.getByText("Made with Book Studio").count()).toBe(0);
+    await author.getByLabel("End the copy with “Made with Book Studio”").check();
+    await page.context().close();
+  });
+
   it("does not run anything a changed file carries", async () => {
     const page = await (await browser.newContext({ locale: "en-US" })).newPage();
     await page.goto(`${base}read/`);
@@ -191,7 +207,7 @@ describe("beta readers", () => {
     await page.locator("#file").setInputFiles({ name: "x.html", mimeType: "text/html", buffer: Buffer.from(bad) });
     await page.locator("#book h1").waitFor();
     expect(await page.evaluate(() => (window as unknown as { hacked?: number }).hacked)).toBeUndefined();
-    expect(await page.locator("#book :is(a, iframe, svg, style, [onclick], [onerror], img[src^=http], img[src=x])").count()).toBe(0);
+    expect(await page.locator("#book :is(a:not(.made a), iframe, svg, style, [onclick], [onerror], img[src^=http], img[src=x])").count()).toBe(0);
   });
 
   it("shows the author each comment beside its sentence, one reader at a time", async () => {
@@ -243,5 +259,89 @@ describe("beta readers", () => {
     await author.getByRole("button", { name: "Replace" }).click();
     await author.getByText("Too many beds.").waitFor();
     expect(errors).toEqual([]);
+  });
+});
+
+describe("beta readers and a new title", () => {
+  const startBook = async (page: Page) => {
+    await page.goto(`${base}?sample=oz`);
+    await page.getByRole("button", { name: "Export print PDF" }).waitFor();
+    await page.getByRole("button", { name: "My books" }).click();
+    await page.getByLabel("Book name").fill("Night");
+    await page.getByLabel("The Starter Book template").check();
+    await page.getByRole("button", { name: "Create book" }).click();
+    await page.locator("#ed-text").waitFor();
+  };
+  /** After a reload: open the only book again. */
+  const reopen = async (page: Page) => {
+    await page.getByRole("button", { name: "My books" }).click().catch(() => undefined);
+    await page.locator(".proj-item").getByRole("button", { name: /^Open / }).first().click();
+    await page.locator("#ed-text").waitFor();
+  };
+  const retitle = async (page: Page, title: string) => {
+    await page.getByRole("button", { name: "Edit the book's details and cover" }).click();
+    await page.locator(".dt").getByLabel("Title", { exact: true }).fill(title);
+    await page.locator(".ed-status", { hasText: "Saved" }).waitFor({ state: "attached" });
+    // A reload reads the book again, so nothing on screen is left over from the old title.
+    await page.reload();
+    await reopen(page);
+  };
+  /** One reader comments on the first chapter and the author adds the file. */
+  const readOnce = async (page: Page) => {
+    await page.getByRole("tab", { name: "Readers" }).click({ timeout: 60_000 });
+    const [made] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Make the readers’ copy" }).click()]);
+    const file = join(dir, "night.html");
+    await made.saveAs(file);
+    const ctx = await browser.newContext({ acceptDownloads: true, locale: "en-US" });
+    const reader = watch(await ctx.newPage());
+    await reader.goto(pathToFileURL(file).href);
+    await touch(reader, (await reader.locator("#book .s").nth(3).innerText()).trim());
+    await reader.getByRole("button", { name: "Loved it", exact: true }).click();
+    await reader.getByLabel("Your comment").last().fill("Keep this line.");
+    await reader.getByRole("button", { name: "Save", exact: true }).click();
+    await reader.getByRole("button", { name: /Send comments/ }).first().click();
+    await reader.getByLabel(/Your name/).fill("Cleo");
+    const [sent] = await Promise.all([reader.waitForEvent("download"), reader.getByRole("button", { name: "Save the file" }).click()]);
+    await sent.saveAs(join(dir, "cleo.txt"));
+    await ctx.close();
+    await addFile(page, join(dir, "cleo.txt"));
+    await page.getByText("Keep this line.").waitFor();
+  };
+  const newAuthor = async () => watch(await (await browser.newContext({ acceptDownloads: true, locale: "en-US", viewport: { width: 1280, height: 900 } })).newPage());
+
+  it("keeps the comments and the preview choices when the title changes", async () => {
+    const page = await newAuthor();
+    await startBook(page);
+    await page.getByRole("combobox", { name: "Trim size" }).selectOption("5x8", { timeout: 60_000 });
+    await readOnce(page);
+    await retitle(page, "A Longer Night");
+    await page.getByRole("tab", { name: "Readers" }).click({ timeout: 60_000 });
+    await page.getByText("Keep this line.").waitFor();
+    expect(await page.getByRole("combobox", { name: "Trim size" }).inputValue()).toBe("5x8");
+    await page.context().close();
+  });
+
+  it("brings back the comments of a title changed before this was fixed", async () => {
+    const page = await newAuthor();
+    await startBook(page);
+    await page.getByRole("combobox", { name: "Trim size" }).selectOption("5x8", { timeout: 60_000 });
+    await readOnce(page);
+    // Put what was kept where earlier versions left it: under the name of the book's note.
+    await page.evaluate(() => {
+      const data = JSON.parse(localStorage.getItem("book-studio")!) as Record<string, unknown>;
+      for (const key of Object.keys(data)) {
+        const m = /^(settings|readers):(project:[^/]+)(\/.*)?$/.exec(key);
+        if (!m) continue;
+        data[`${m[1]}:${m[2]}/Old Name.md`] = data[key];
+        delete data[key];
+      }
+      localStorage.setItem("book-studio", JSON.stringify(data));
+    });
+    await page.reload();
+    await reopen(page);
+    await page.getByRole("tab", { name: "Readers" }).click({ timeout: 60_000 });
+    await page.getByText("Keep this line.").waitFor();
+    expect(await page.getByRole("combobox", { name: "Trim size" }).inputValue()).toBe("5x8");
+    await page.context().close();
   });
 });

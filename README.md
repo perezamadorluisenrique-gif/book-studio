@@ -154,6 +154,18 @@ The studio's toolbar can override the theme and trim for a single export without
 
 **Hyphenation.** Words are split by language patterns (Spanish, Catalan, Galician, Basque, English, French, German, Italian, Portuguese and Dutch), never in capitalised acronyms or in words with digits, and a name in the middle of a sentence is split less willingly. To say where a word may split, put a soft hyphen (U+00AD) there: the word then splits only at those points. To keep a word whole, put a word joiner (U+2060) anywhere inside it. Neither character is printed.
 
+## Longform projects
+
+If you write with the [Longform](https://github.com/kevboh/longform) plugin, right-click the project's index note and choose **Create book from this Longform project**. It adds one book note, for the title, author, size and front and back matter; the chapters and their order are read from the project every time, so what you change in Longform changes in the book. Your project is not touched.
+
+- A scene with no scenes under it is a chapter.
+- Scenes indented under another are part of its chapter, after a scene break.
+- With two levels of indent, the top one becomes parts. `longform-chapter-level` in the book note changes which level is the chapter.
+- A single-note project is cut into chapters at its `#` headings.
+- Notes that Longform does not list are left out, and Book Studio names them in its list of problems.
+
+In the web app, open or import the folder (or a .zip) that holds the project. A book imported into My books is a copy: later changes in Longform do not reach it.
+
 ## Citations and bibliography
 
 Free, in the plugin and in the web app. Export your references from Zotero (with or without Better BibTeX), Mendeley, JabRef or another manager as `.bib` or CSL-JSON, and name the file in the book note:
@@ -227,7 +239,7 @@ A ready-to-copy technical book with that workflow is in `examples/technical-book
 
 ## Beta readers
 
-1. In the *Readers* tab, write a note and your questions if you like, choose how much of the book to send, and press *Make the readers' copy*. You get one `.html` file and a message to send with it.
+1. In the *Readers* tab, write a note and your questions if you like, choose how much of the book to send, and press *Make the readers' copy*. You get one `.html` file and a message to send with it. The copy ends with a small "Made with Book Studio" link; untick it if you prefer the copy without it.
 2. On a computer the reader opens the file. On a phone they open the reader page named in the message and choose the file there, because phones show attached pages without letting them work. The page keeps the book on the phone, so it also opens without a connection.
 3. The reader touches a sentence, marks it (loved it, confusing, slow, typo) or writes a comment, and at the end sends you a small `.txt` file, or its text pasted in a mail.
 4. Add that file in the *Readers* tab. Comments on sentences you have changed say what the reader read; comments on sentences you removed are kept too.

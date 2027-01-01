@@ -18,6 +18,7 @@ import { EbookPanel } from "./ebook-preview";
 import { KdpPanel } from "./kdp-panel";
 import { mountMarketingPanel, type MarketingPanel } from "./marketing-panel";
 import { ReadersPanel } from "./readers-panel";
+import { renamedPath } from "./renamed";
 import { WordPanel } from "./word-panel";
 import { StylePanel } from "./style-panel";
 import { bilingualField } from "./bilingual-field";
@@ -204,6 +205,14 @@ export class Studio {
 
   get bookPath(): string | null {
     return this.current;
+  }
+
+  /** A note or folder took a new name: if the book on show went with it, keep showing it. */
+  renamed(from: string, to: string): void {
+    const next = this.current ? renamedPath(this.current, from, to) : null;
+    if (!next) return;
+    this.current = next;
+    this.scheduleBuild(600, true);
   }
 
   /** True if `path` is one of the books in the picker. */

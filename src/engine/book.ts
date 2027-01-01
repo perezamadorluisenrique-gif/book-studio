@@ -4,7 +4,8 @@
 import type { Block, Book, BookMeta, BookSettings, BookWarning, Chapter, ImageAsset, ImageRef, Inline, Note, SectionType } from "./model";
 import { inlineText } from "./model";
 import { fmGet, fmList, fmString, isManifestFrontmatter, parseManifest, type Manifest, type ManifestEntry } from "./manifest";
-import { parseMarkdown, parseNoteText, splitFrontmatter, type NoteDef, type ParseContext } from "./markdown";
+import { readManifest, samePath } from "./longform";
+import { parseMarkdown, parseNoteText, splitFrontmatter, type NoteDef, type ParseContext, type ParsedNote } from "./markdown";
 import { loadTranslation } from "./bilingual";
 import { imageInfo } from "./images";
 import { applyCitations, loadLibrary } from "./book-citations";
@@ -20,6 +21,8 @@ export interface VaultSource {
   readBinary(path: string): Promise<Uint8Array>;
   /** Resolve a link target written in note `from` to a vault path. */
   resolve(target: string, from: string): string | null;
+  /** Every file path, when the host can tell. */
+  list?(): string[];
 }
 
 const SECTION_TYPES: [RegExp, SectionType][] = [
@@ -50,7 +53,7 @@ function basename(path: string): string {
 
 /** "03 - The Storm" → "The Storm"; "Chapter 3" stays. */
 export function titleFromFilename(path: string): string {
-  const b = basename(path).replace(/^\d+[\s._-]*(?=\S)/, "");
+  const b = basename(path).replace(/^\d+[\s._-]+(?=\S)/, "");
   return b || basename(path);
 }
 
@@ -104,11 +107,10 @@ export function defaultCopyright(language: string, year: string, authors: string
 }
 
 export async function loadBook(source: VaultSource, manifestPath: string, overrides: Partial<BookSettings> = {}, opts: LoadOptions = {}): Promise<Book> {
-  const manifestText = await source.read(manifestPath);
-  const manifest = parseManifest(manifestText);
+  const { manifest, longform, warnings: longformWarnings } = await readManifest(source, manifestPath);
   const fm = manifest.frontmatter;
   const settings: BookSettings = { ...manifest.settings, ...stripUndefined(overrides) };
-  const warnings: BookWarning[] = [];
+  const warnings: BookWarning[] = longformWarnings.map((message) => ({ message, src: { file: manifestPath, line: 1 } }));
   const language = fmString(fm, "language", "lang") ?? "en";
   const smart = (s: string | undefined) => (s && settings.smartTypography ? smartenText(s, language) : s);
 
@@ -188,7 +190,13 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
     }
   }
 
-  const embeds = new Set<string>();
+  // Notes the book depends on besides its chapters' own: embedded ones, and a Longform project and its scenes.
+  const embeds = new Set<string>(longform ? [longform] : []);
+  // A project's scene is the note at that exact path, never another note that happens to have its name.
+  const find = (target: string, from: string, exact?: boolean): string | null => {
+    const path = source.resolve(target, from);
+    return path && (!exact || samePath(path) === samePath(target)) ? path : null;
+  };
   const library = opts.citations === false ? null : await loadLibrary(source, manifestPath, fm, language, warnings, embeds);
   let blockCounter = 0;
   const pdfs = new Map<string, Uint8Array>();
@@ -246,7 +254,7 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
         addPart(smart(written) ?? written, entry.line, from);
         continue;
       }
-      const path = source.resolve(entry.target, from);
+      const path = find(entry.target, from, entry.exact);
       if (!path) {
         warnings.push({ message: `Chapter note not found: ${entry.target}`, src: { file: from, line: entry.line } });
         continue;
@@ -283,10 +291,40 @@ export async function loadBook(source: VaultSource, manifestPath: string, overri
     let blocks = parsed.blocks;
     let title: Inline[] | undefined;
     const first = blocks[0];
-    if (first?.kind === "heading" && first.level === 1) {
+    if (first?.kind === "heading" && first.level === 1 && !(entry.splitHeadings && blocks.filter((b) => b.kind === "heading" && b.level === 1).length > 1)) {
       title = first.inlines;
       blocks = blocks.slice(1);
     }
+    let sceneNumber = 0;
+    for (const target of entry.scenes ?? []) {
+      const scene = find(target, path, true);
+      if (!scene) {
+        warnings.push({ message: `Scene note not found: ${target}`, src: { file: path, line: 1 } });
+        continue;
+      }
+      embeds.add(scene);
+      const part = await parseMarkdown(await source.read(scene), ctxFor(scene));
+      // Two scenes may both use [^1]: give each scene's footnotes names of their own.
+      const prefix = `scene${++sceneNumber}-`;
+      for (const [id, def] of part.noteDefs) parsed.noteDefs.set(prefix + id, { ...def, file: def.file ?? scene });
+      walkInlines(part.blocks, (inlines) => inlines.map((i) => (i.kind === "noteRef" && part.noteDefs.has(i.noteId) ? { ...i, noteId: prefix + i.noteId } : i)));
+      if (blocks.length && part.blocks.length) blocks = [...blocks, { kind: "sceneBreak", id: ctx.nextId(), src: { file: scene, line: 1 } }];
+      blocks = [...blocks, ...part.blocks];
+    }
+    if (entry.onlyWithText && !blocks.length) return;
+
+    // A Longform project of one note: each level-1 heading is a chapter, when there are several.
+    const cuts = entry.splitHeadings ? blocks.flatMap((b, i) => (b.kind === "heading" && b.level === 1 ? [i] : [])) : [];
+    if (cuts.length < 2) return pushChapter(entry, path, parsed, ctx, title, blocks, inVolume);
+    if (cuts[0] > 0) await pushChapter(entry, path, parsed, ctx, undefined, blocks.slice(0, cuts[0]), inVolume);
+    for (const [n, at] of cuts.entries()) {
+      const heading = blocks[at] as Extract<Block, { kind: "heading" }>;
+      await pushChapter(entry, path, parsed, ctx, heading.inlines, blocks.slice(at + 1, cuts[n + 1]), inVolume);
+    }
+  };
+
+  const pushChapter = async (entry: ManifestEntry, path: string, parsed: ParsedNote, ctx: ParseContext, heading: Inline[] | undefined, blocks: Block[], inVolume: boolean): Promise<void> => {
+    let title = heading;
     if (entry.title) title = [{ kind: "text", text: smart(entry.title) ?? entry.title, style: {} }];
     if (!title) {
       const t = fmString(parsed.frontmatter, "title") ?? titleFromFilename(path);

@@ -32,6 +32,7 @@ import { fetchPost } from "./post";
 import { readLocal, writeLocal } from "./storage";
 import { renderProjects } from "./projects";
 import { mountCatalogPanel } from "../app/catalog-panel";
+import { adoptOldKeys, projectKey } from "./book-keys";
 import { openCoverEditor } from "./cover-editor";
 import { coverThumbnail, designFor } from "./cover-thumbs";
 import { showPublishChecklist } from "./publish";
@@ -44,6 +45,7 @@ import { createDiagramRenderer } from "../app/diagram-render";
 import type { VaultSource } from "../engine/book";
 import type { SourceRef } from "../engine/model";
 import type { FontFile } from "../engine/fonts";
+import { longformLink, longformProject, longformTitle } from "../engine/longform";
 import { fmString, isManifestFrontmatter } from "../engine/manifest";
 import { splitFrontmatter } from "../engine/markdown";
 import { createResolver } from "../engine/resolve";
@@ -154,11 +156,16 @@ function vaultFor(folder: Folder): VaultSource {
     read: async (p) => (await folder.file(p)).text(),
     readBinary: async (p) => new Uint8Array(await (await folder.file(p)).arrayBuffer()),
     resolve: createResolver(folder.paths),
+    list: () => folder.paths,
   };
 }
 
 async function findBooks(folder: Folder): Promise<BookChoice[]> {
   const books: BookChoice[] = [];
+  // Longform projects are books too, unless a book note already takes its chapters from them.
+  const projects: BookChoice[] = [];
+  const named = new Set<string>();
+  const resolve = createResolver(folder.paths);
   for (const path of folder.paths) {
     if (!/\.(md|markdown)$/i.test(path)) continue;
     // Frontmatter sits at the top; a manifest's is rarely longer than this.
@@ -166,7 +173,12 @@ async function findBooks(folder: Folder): Promise<BookChoice[]> {
     if (!head.startsWith("---")) continue;
     const { frontmatter } = splitFrontmatter(head);
     if (isManifestFrontmatter(frontmatter)) books.push({ path, title: fmString(frontmatter, "title") ?? path.replace(/^.*\//, "").replace(/\.md$/i, "") });
+    else if (longformProject(frontmatter)) projects.push({ path, title: longformTitle(path, frontmatter) });
+    const link = longformLink(frontmatter);
+    const target = link ? resolve(link, path) : null;
+    if (target) named.add(target);
   }
+  books.push(...projects.filter((p) => !named.has(p.path)));
   return books.sort((a, b) => a.title.localeCompare(b.title));
 }
 
@@ -297,7 +309,7 @@ const host: StudioHost = {
     renderLicensePanel(box, license, host, fetchPost);
     void showDialog("Book Studio Pro", [box], [{ label: t("web.done"), value: "ok", primary: true }]);
   },
-  bookKey: (path) => (current ? `project:${current.project.id}/${path}` : `${folder?.name ?? ""}/${path}`),
+  bookKey: (path) => (current ? projectKey(current.project.id) : `${folder?.name ?? ""}/${path}`),
   renderEmpty: (box) => {
     append(
       box,
@@ -392,7 +404,7 @@ const workspace = new Workspace($("workspace"), {
   exportWord: (p) => exportWordFile(p),
   // The preview bar remembers theme and trim per book; a choice made in the book form must not be hidden by an older one.
   layoutChanged: (project, keys) => {
-    const key = `settings:project:${project.id}/${projectToVault(project).bookPath}`;
+    const key = `settings:${projectKey(project.id)}`;
     const saved = store.get<Record<string, unknown>>(key);
     if (!saved) return;
     const rest = Object.fromEntries(Object.entries(saved).filter(([k]) => !keys.includes(k)));
@@ -483,6 +495,9 @@ async function openProject(listed: Project, report?: string[]): Promise<void> {
   await refreshing;
   folder = null;
   current = { project, vault: projectToVault(project) };
+  // Comments and preview choices left under an earlier title of this book come back.
+  const kept = JSON.parse(readLocal("book-studio") ?? "{}") as Record<string, unknown>;
+  for (const [k, v] of adoptOldKeys(kept, project.id, current.vault.bookPath)) store.set(k, v);
   doc.title = t("web.pageTitle", { name: project.name });
   placeStudio(true);
   showStudio();
@@ -593,6 +608,8 @@ async function saveImported(r: ImportResult): Promise<void> {
   toast(r.projects.length === 1 ? t("proj.importedOne", { name: r.projects[0].name }) : t("proj.importedMany", { n: r.projects.length }));
   if (r.missing.length) toast(t("proj.importMissing", { n: r.missing.length }));
   if (r.skipped.length) toast(t("proj.importSkipped", { keys: [...new Set(r.skipped)].join(", ") }));
+  // Names of notes are worth more than a passing message.
+  if (r.warnings) await host.ask({ title: t("imp.reportTitle"), message: r.warnings.join("\n\n"), ok: t("imp.reportOk") });
 }
 
 function filesOf(f: Folder): ImportFiles {

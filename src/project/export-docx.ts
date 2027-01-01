@@ -64,6 +64,9 @@ function ctxFor(): ParseContext {
 
 // ── Runs ──
 
+/** The style of the comma between two footnote calls; it is not part of the book's text. */
+export const NOTE_SEPARATOR = "NoteSeparator";
+
 function runProps(s: InlineStyle): string {
   let out = "";
   if (s.code) out += '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/>';
@@ -78,11 +81,17 @@ function runProps(s: InlineStyle): string {
 
 async function inlineXml(o: Out, inlines: Inline[]): Promise<string> {
   let xml = "";
+  // Where the last footnote call ended, to tell two calls side by side.
+  let called = -1;
   for (let k = 0; k < inlines.length; k++) {
     const i = inlines[k];
     if (i.kind === "break") xml += "<w:r><w:br/></w:r>";
-    else if (i.kind === "noteRef") xml += await noteXml(o, i.noteId);
-    else if (i.style.href) {
+    else if (i.kind === "noteRef") {
+      const call = await noteXml(o, i.noteId);
+      // Word would print 6, 8 and 14 as 6814. The comma has its own style, so reading the file back drops it.
+      if (call) xml += (xml.length === called ? `<w:r><w:rPr><w:rStyle w:val="${NOTE_SEPARATOR}"/></w:rPr><w:t>,</w:t></w:r>` : "") + call;
+      if (call) called = xml.length;
+    } else if (i.style.href) {
       // Runs that share one link go inside one hyperlink.
       const href = i.style.href;
       let group = "";
@@ -223,6 +232,7 @@ function stylesXml(lang: string): string {
     style("ListParagraph", "List Paragraph", '<w:pPr><w:spacing w:after="60"/><w:ind w:left="720"/></w:pPr>'),
     style("FootnoteText", "footnote text", '<w:pPr><w:spacing w:after="0"/></w:pPr><w:rPr><w:sz w:val="20"/></w:rPr>'),
     style("FootnoteReference", "footnote reference", '<w:rPr><w:vertAlign w:val="superscript"/></w:rPr>', "character", "DefaultParagraphFont"),
+    style(NOTE_SEPARATOR, "Note Separator", '<w:rPr><w:vertAlign w:val="superscript"/></w:rPr>', "character", "DefaultParagraphFont"),
     style("TableGrid", "Table Grid", '<w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>', "table", "TableNormal"),
   ].join("")}</w:styles>`;
 }

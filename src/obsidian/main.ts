@@ -11,11 +11,13 @@ import { detectLocale, setLocale, t } from "../app/ui-i18n";
 import { LicenseError, LicenseManager } from "../app/license-manager";
 import { pickLicenseFile } from "../app/license-panel";
 import { Studio } from "../app/studio";
+import { movedKeys } from "../app/renamed";
 import { createDiagramRenderer, type MermaidLike } from "../app/diagram-render";
 import type { VaultSource } from "../engine/book";
 import { PRO_FEATURES, type PaidFeature } from "../engine/entitlements";
 import type { Post } from "../engine/license-online";
 import { SALES_PAGE } from "../engine/pro-config";
+import { longformBook, longformLink, longformProject, sceneFolderOf, type LongformProject } from "../engine/longform";
 import { fmString, isManifestFrontmatter, manifestTemplate } from "../engine/manifest";
 import type { SourceRef } from "../engine/model";
 import { cleanHintSettings, HINT_DEFAULTS } from "../pro-hint";
@@ -94,13 +96,14 @@ export default class BookStudioPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
         if (file instanceof TFolder) menu.addItem((item) => item.setTitle(t("obs.menu.create")).setIcon("book-plus").onClick(() => void this.createBook(file)));
+        else if (file instanceof TFile && this.longformOf(file)) menu.addItem((item) => item.setTitle(t("obs.menu.longform")).setIcon("book-plus").onClick(() => void this.createLongformBook(file)));
       }),
     );
 
     // Live preview: rebuild when a note or image the book uses changes.
     this.registerEvent(this.app.vault.on("modify", (f) => this.fileChanged(f.path)));
     this.registerEvent(this.app.vault.on("delete", (f) => this.fileChanged(f.path)));
-    this.registerEvent(this.app.vault.on("rename", (_f, old) => this.fileChanged(old)));
+    this.registerEvent(this.app.vault.on("rename", (f, old) => this.fileRenamed(old, f.path)));
     // A note gaining or losing book: true changes the list of books.
     this.registerEvent(
       this.app.metadataCache.on("changed", (file, _data, cache) => {
@@ -176,6 +179,13 @@ export default class BookStudioPlugin extends Plugin {
     for (const s of this.studios()) if (s.usesFile(path)) s.scheduleBuild(path === s.bookPath ? 600 : 1000, path === s.bookPath);
   }
 
+  private fileRenamed(from: string, to: string): void {
+    // The readers' comments and preview choices are kept under the book note's path, so they move with it.
+    for (const [key, value] of movedKeys(this.settings.data, from, to)) this.store.set(key, value);
+    for (const s of this.studios()) s.renamed(from, to);
+    this.fileChanged(from);
+  }
+
   async openStudio(): Promise<Studio | null> {
     const { workspace } = this.app;
     let leaf = workspace.getLeavesOfType(this.viewType)[0];
@@ -208,6 +218,7 @@ export default class BookStudioPlugin extends Plugin {
       read: (p) => vault.cachedRead(file(p)),
       readBinary: async (p) => new Uint8Array(await vault.readBinary(file(p))),
       resolve: (target, from) => metadataCache.getFirstLinkpathDest(getLinkpath(target), from)?.path ?? null,
+      list: () => vault.getMarkdownFiles().map((f) => f.path),
     };
   }
 
@@ -274,7 +285,59 @@ export default class BookStudioPlugin extends Plugin {
     new LicenseModal(this.app, this).open();
   }
 
+  /** A note's Longform project, or null. */
+  private longformOf(file: TFile): LongformProject | null {
+    return longformProject(this.app.metadataCache.getFileCache(file)?.frontmatter);
+  }
+
+  /** The Longform project whose index or scenes are in this folder. */
+  private longformIn(folder: TFolder): TFile | null {
+    const here = folder.isRoot() ? "" : folder.path;
+    const found = this.app.vault.getMarkdownFiles().filter((f) => {
+      const project = this.longformOf(f);
+      const parent = f.parent && !f.parent.isRoot() ? f.parent.path : "";
+      return project && (parent === here || (project.format === "scenes" && sceneFolderOf(f.path, project) === here));
+    });
+    const active = this.app.workspace.getActiveFile();
+    return found.find((f) => f === active) ?? found.sort((a, b) => a.path.localeCompare(b.path))[0] ?? null;
+  }
+
+  /** A book note that takes its chapters from a Longform project. The project itself is not touched. */
+  async createLongformBook(index: TFile): Promise<void> {
+    const project = this.longformOf(index);
+    if (!project) return;
+    const { vault, metadataCache, workspace } = this.app;
+    const files = vault.getMarkdownFiles();
+    let file = files.find((f) => {
+      const fm = metadataCache.getFileCache(f)?.frontmatter;
+      const link = fm && isManifestFrontmatter(fm) ? longformLink(fm) : null;
+      return link !== null && metadataCache.getFirstLinkpathDest(link, f.path) === index;
+    });
+    if (!file) {
+      const fm = metadataCache.getFileCache(index)?.frontmatter ?? {};
+      const title = fmString(fm, "title") ?? project.title ?? index.basename;
+      // A note next to the scenes would show up in Longform as a new scene, so it goes in a folder of its own.
+      const home = index.parent && !index.parent.isRoot() ? index.parent.path : "";
+      const taken = files.some((f) => {
+        const p = this.longformOf(f);
+        return p?.format === "scenes" && sceneFolderOf(f.path, p) === home;
+      });
+      const dir = [home, taken ? "Book Studio" : ""].filter(Boolean).join("/");
+      if (dir && !vault.getAbstractFileByPath(dir)) await vault.createFolder(dir);
+      const base = title.replace(/[\\/:*?"<>|#^[\]]/g, "-").trim() || "Book";
+      let path = normalizePath(`${dir}/${base} (book).md`);
+      for (let n = 2; vault.getAbstractFileByPath(path); n++) path = normalizePath(`${dir}/${base} (book ${n}).md`);
+      file = await vault.create(path, longformBook(index.path, { title, author: fmString(fm, "author") ?? this.settings.author, language: fmString(fm, "language", "lang") ?? "en" }));
+      new Notice(t("obs.createdLongform", { path: file.path }));
+    }
+    await workspace.getLeaf(false).openFile(file);
+    const studio = await this.openStudio();
+    studio?.scheduleBuild(300, true);
+  }
+
   async createBook(folder: TFolder): Promise<void> {
+    const index = this.longformIn(folder);
+    if (index) return this.createLongformBook(index);
     const notes = folder.children
       .filter((f): f is TFile => f instanceof TFile && f.extension === "md")
       .filter((f) => !isManifestFrontmatter(this.app.metadataCache.getFileCache(f)?.frontmatter))

@@ -34,7 +34,12 @@ export interface CopyData {
   /** Where a phone opens the copy. */
   page: string;
   words: ReaderWords;
+  /** Whether the copy ends with "Made with Book Studio"; the author can leave it out. */
+  credit?: boolean;
 }
+
+/** Where "Made with Book Studio" leads. A fixed address, never one read from a copy. */
+export const CREDIT_URL = "https://plugins.bolsterfy.com/plugins/book-studio-pro?ref=readers-copy";
 
 export interface CopyOptions {
   book: string;
@@ -42,6 +47,7 @@ export interface CopyOptions {
   /** The author's words to the readers, and the questions they answer at the end. */
   note: string;
   questions: string[];
+  credit?: boolean;
   /** Index of the last chapter to include; every chapter when absent. */
   last?: number;
   page: string;
@@ -258,7 +264,7 @@ export async function buildCopy(book: Book, o: CopyOptions): Promise<string> {
     .join("\n");
 
   const author = meta.authors.join(", ");
-  const data: CopyData = { v: 1, book: o.book, copy: o.copy, title: meta.title, author, lang: meta.language, chapters, titles: chapters.map((c) => c.title), questions: o.questions, page: o.page, words: o.words };
+  const data: CopyData = { v: 1, book: o.book, copy: o.copy, title: meta.title, author, lang: meta.language, chapters, titles: chapters.map((c) => c.title), questions: o.questions, page: o.page, words: o.words, credit: o.credit };
   // "<" is written as an escape so nothing in the book can close the script element.
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
   const w = o.words;

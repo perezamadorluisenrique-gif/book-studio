@@ -146,3 +146,28 @@ describe("bookToDocx", () => {
     expect(await zip.file("word/footnotes.xml")!.async("string")).toContain("He always did.");
   });
 });
+
+describe("footnote calls side by side", () => {
+  const body = "One.[^a][^b][^c] Two.[^d] Three, then[^e].\n\n[^a]: A.\n[^b]: B.\n[^c]: C.\n[^d]: D.\n[^e]: E.\n";
+  const notes: Record<string, string> = {
+    "B.md": "---\nbook: true\ntitle: B\n---\n\n## Chapters\n\n1. [[One]]\n",
+    "One.md": `# One\n\n${body}`,
+  };
+  const source = {
+    read: async (p: string) => notes[p] ?? Promise.reject(new Error(p)),
+    readBinary: async () => new Uint8Array(),
+    resolve: (target: string) => Object.keys(notes).find((p) => p === `${target}.md`) ?? null,
+  };
+
+  it("get a comma between them in Word, which reading the file back drops", async () => {
+    const { data } = await bookToDocx(source, "B.md");
+    const xml = await (await JSZip.loadAsync(data)).file("word/document.xml")!.async("string");
+    const paragraph = xml.split("</w:p>").find((p) => p.includes("One."))!;
+    // What Word shows in the line: the calls are N, the typed text stays as it is.
+    const shown = [...paragraph.matchAll(/<w:footnoteReference[^>]*\/>|<w:t(?: [^>]*)?>([^<]*)/g)].map((m) => m[1] ?? "N").join("");
+    expect(shown).toBe("One.N,N,N Two.N Three, thenN.");
+
+    const back = await importDocx(data, parseXml, "B.docx");
+    expect(canonical(back.chapters[0].body)).toBe(canonical(body));
+  });
+});

@@ -29,8 +29,12 @@ export interface ReadersContext {
 interface Kept {
   /** Travels in every copy and comes back in every reader's file. */
   id: string;
+  /** Ids of earlier copies of this book, whose comments are taken without asking. */
+  also?: string[];
   note?: string;
   questions?: string;
+  /** False when the author left "Made with Book Studio" out of the copies. */
+  credit?: boolean;
   last?: number;
   readers: ReaderFile[];
   /** Comments the author has dealt with. */
@@ -118,6 +122,7 @@ export class ReadersPanel {
       kept.last !== undefined && kept.last < chapters.length - 1 ? String(kept.last) : "",
       { on: { change: () => this.keep({ last: last.value ? Number(last.value) : undefined }) } },
     );
+    const credit = h("input", { attr: { type: "checkbox", checked: kept.credit !== false }, on: { change: () => this.keep({ credit: credit.checked }) } });
     const done = h("div");
     const showMessage = () => {
       clear(done);
@@ -143,7 +148,7 @@ export class ReadersPanel {
       text: t("rd.make"),
       on: {
         click: () => {
-          this.keep({ note: note.value, questions: questions.value, last: last.value ? Number(last.value) : undefined });
+          this.keep({ note: note.value, questions: questions.value, last: last.value ? Number(last.value) : undefined, credit: credit.checked });
           void this.makeCopy(built).then(showMessage);
         },
       },
@@ -155,6 +160,7 @@ export class ReadersPanel {
       h("p", { text: t("rd.sendIntro") }),
       h("label", { cls: "bs-rd-label" }, h("span", { text: t("rd.note") }), note),
       h("label", { cls: "bs-rd-label" }, h("span", { text: t("rd.questions") }), questions),
+      h("label", { cls: "bs-check" }, credit, t("rd.credit")),
       h("div", { cls: "bs-bar" }, h("label", { cls: "bs-field" }, h("span", { text: t("rd.include") }), last), make),
       done,
     );
@@ -173,6 +179,7 @@ export class ReadersPanel {
         note: kept.note ?? "",
         questions: (kept.questions ?? "").split("\n").map((q) => q.trim()).filter(Boolean),
         last: kept.last,
+        credit: kept.credit !== false,
         page,
         words,
         wordsLang: lang,
@@ -237,7 +244,7 @@ export class ReadersPanel {
     const { file } = read;
     if (!file.comments.length && !file.answers.length) return refuse(t("rd.bad.empty", { name: file.reader.name }));
     // Another id with the same title is this book too: it was opened on another device, or its settings were lost.
-    if (file.book !== kept.id && !sameName(file.title, built.book.meta.title)) {
+    if (file.book !== kept.id && !kept.also?.includes(file.book) && !sameName(file.title, built.book.meta.title)) {
       const answer = await host.ask({ title: t("rd.otherTitle"), message: t("rd.otherMessage", { name: file.reader.name, title: file.title, open: built.book.meta.title }), ok: t("rd.addAnyway"), cancel: t("export.cancel") });
       if (answer !== "ok") return "";
     }
