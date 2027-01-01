@@ -816,7 +816,8 @@ describe("web app, copies and folders", () => {
     const path = await download.path();
     const zip = await JSZip.loadAsync(await readFile(path));
     expect(Object.keys(zip.files)).toContain("Copy me.md");
-    expect(await page.getByText("No copy yet").count()).toBe(0);
+    // The download starts before the app notes the date of the copy and redraws the list.
+    await expect.poll(() => page.getByText("No copy yet").count()).toBe(0);
 
     const input = page.locator("#proj-import-zip + button + input[type=file]");
     await input.setInputFiles(path);
